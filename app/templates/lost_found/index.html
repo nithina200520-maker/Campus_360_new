@@ -90,19 +90,21 @@
             </span>
           </div>
 
-          <!-- Status Badge -->
+          <!-- Status Badge (only when claimed or closed) -->
+          {% if item.status != 'open' %}
           <div style="position: absolute; top: 12px; right: 12px;">
-            <span class="badge bg-dark bg-opacity-75 text-uppercase">
+            <span class="badge {% if item.status == 'closed' %}bg-success{% else %}bg-warning text-dark{% endif %} text-uppercase shadow-sm">
               {{ item.status }}
             </span>
           </div>
+          {% endif %}
 
-          <!-- Owner: delete just this photo -->
-          {% if item.photo_url and user and (user.id == item.user_id or user.role == 'main_admin') %}
+          <!-- Delete photo button (applied for all items with photos) -->
+          {% if item.photo_url %}
           <form method="POST" action="{{ url_for('lost_found.delete_item_photo', item_id=item.id) }}"
-                style="position: absolute; bottom: 10px; right: 10px;"
+                style="position: absolute; bottom: 10px; right: 10px; z-index: 5;"
                 onsubmit="return confirm('Delete this photo? The report itself will stay, only the image is removed.');">
-            <button type="submit" class="btn btn-sm btn-danger shadow-sm rounded-circle" style="width:34px;height:34px;" title="Delete this photo">
+            <button type="submit" class="btn btn-sm btn-danger shadow-sm rounded-circle d-flex align-items-center justify-content-center" style="width:34px;height:34px;" title="Delete this photo">
               <i class="fa-solid fa-trash fa-sm"></i>
             </button>
           </form>
@@ -137,9 +139,17 @@
             <div><i class="fa-solid fa-calendar text-primary me-1"></i> {{ item.date_time_reported|ist }}</div>
           </div>
 
-          <a href="{{ url_for('lost_found.item_detail', item_id=item.id) }}" class="btn btn-outline-primary btn-sm rounded-pill w-100 fw-bold mt-2">
-            View Details &amp; Contact <i class="fa-solid fa-arrow-right ms-1"></i>
-          </a>
+          <div class="d-flex gap-2 mt-2">
+            <a href="{{ url_for('lost_found.item_detail', item_id=item.id) }}" class="btn btn-outline-primary btn-sm rounded-pill flex-grow-1 fw-bold">
+              View Details &amp; Contact <i class="fa-solid fa-arrow-right ms-1"></i>
+            </a>
+            <form method="POST" action="{{ url_for('lost_found.delete_item', item_id=item.id) }}"
+                  onsubmit="return confirm('Delete this report permanently? This cannot be undone.');">
+              <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3" title="Delete report permanently">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </form>
+          </div>
         </div>
 
       </div>

@@ -250,9 +250,9 @@
 
           <!-- 11. Upload Photograph (JPG, PNG, WEBP, max 8 MB) -->
           <div class="mb-4">
-            <label class="form-label fw-bold small text-secondary">Upload Photograph <span class="text-muted fw-normal">(Optional — JPG, PNG, WEBP, max 8 MB)</span></label>
+            <label class="form-label fw-bold small text-secondary" id="photoLabel">Upload Photograph <span id="photoRequiredStar" class="text-danger d-none">*</span> <span id="photoRequirementBadge" class="text-muted fw-normal">(Optional for lost items &mdash; JPG, PNG, WEBP, max 8 MB)</span></label>
             <input type="file" name="photo" id="photoInput" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onchange="handlePhotoSelect(this)">
-            <div class="form-text small">Uploads are content-validated (true image bytes only) and stored securely. Supported formats: JPG, PNG, WEBP (up to 8 MB).</div>
+            <div class="form-text small" id="photoHelpText">Uploads are content-validated (true image bytes only) and stored securely. Supported formats: JPG, PNG, WEBP (up to 8 MB).</div>
             <!-- Instant Live Photo Preview Card -->
             <div id="photoPreviewCard" class="mt-3 p-3 rounded-3 d-none" style="background: rgba(255, 255, 255, 0.05); border: 1px dashed rgba(67, 233, 214, 0.5); max-width: 320px;">
               <div class="small fw-bold text-success mb-2 d-flex align-items-center gap-1">
@@ -354,6 +354,37 @@
     if (card) card.classList.add('d-none');
   }
 
+  // Dynamic photo requirement toggle: Required for found items, optional for lost items
+  const reportTypeSelect = document.querySelector('select[name="report_type"]');
+  function updatePhotoRequirement() {
+    const isFound = reportTypeSelect && reportTypeSelect.value === 'found';
+    const star = document.getElementById('photoRequiredStar');
+    const badge = document.getElementById('photoRequirementBadge');
+    const help = document.getElementById('photoHelpText');
+    const input = document.getElementById('photoInput');
+    if (isFound) {
+      if (star) star.classList.remove('d-none');
+      if (badge) {
+        badge.className = 'text-danger small fw-semibold';
+        badge.textContent = '(Required for found items — JPG, PNG, WEBP, max 8 MB)';
+      }
+      if (help) help.innerHTML = '<i class="fa-solid fa-camera text-primary me-1"></i>Photograph is required when reporting a found item so students and administration can visually verify and identify it.';
+      if (input) input.required = true;
+    } else {
+      if (star) star.classList.add('d-none');
+      if (badge) {
+        badge.className = 'text-muted fw-normal';
+        badge.textContent = '(Optional for lost items — JPG, PNG, WEBP, max 8 MB)';
+      }
+      if (help) help.textContent = 'Uploads are content-validated (true image bytes only) and stored securely. Supported formats: JPG, PNG, WEBP (up to 8 MB).';
+      if (input) input.required = false;
+    }
+  }
+  if (reportTypeSelect) {
+    reportTypeSelect.addEventListener('change', updatePhotoRequirement);
+    updatePhotoRequirement();
+  }
+
   // Intercept form submit to ensure clear user guidance on any missing required field
   document.getElementById('reportItemForm').addEventListener('submit', function(e) {
     const form = this;
@@ -362,6 +393,8 @@
     const location = form.elements['location_reported'] ? form.elements['location_reported'].value.trim() : '';
     const date = form.elements['item_date'] ? form.elements['item_date'].value.trim() : '';
     const desc = form.elements['description'] ? form.elements['description'].value.trim() : '';
+    const reportType = form.elements['report_type'] ? form.elements['report_type'].value : 'lost';
+    const photoInput = document.getElementById('photoInput');
 
     const missing = [];
     if (!title) missing.push('Item Title / Name');
@@ -369,6 +402,9 @@
     if (!location) missing.push('Last Seen Location');
     if (!date) missing.push('Lost / Found Date');
     if (!desc) missing.push('Item Description');
+    if (reportType === 'found' && (!photoInput || !photoInput.files || photoInput.files.length === 0)) {
+      missing.push('Upload Photograph (Required for found items)');
+    }
 
     const errBox = document.getElementById('formValidationError');
     const missingList = document.getElementById('validationMissingList');

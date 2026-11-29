@@ -1,17 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Building2, 
-  Briefcase, 
-  FlaskConical, 
-  Utensils, 
-  Compass, 
-  Box, 
-  ArrowRight, 
+import {
+  Building2,
+  Briefcase,
+  FlaskConical,
+  Utensils,
+  Compass,
+  Box,
+  ArrowRight,
   ArrowLeft,
-  Clock, 
-  Bell, 
-  User, 
-  BookOpen, 
+  Clock,
+  Bell,
+  User,
+  BookOpen,
   Calendar,
   Sparkles,
   ShieldCheck,
@@ -22,7 +22,8 @@ import {
   LayoutDashboard,
   HelpCircle,
   X,
-  FileCheck
+  FileCheck,
+  GraduationCap
 } from 'lucide-react';
 
 function Tilt3DFacultyCard({ children, className = '', onClick }) {
@@ -66,13 +67,16 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
   const [showNotifModal, setShowNotifModal] = useState(false);
   const [announcements, setAnnouncements] = useState([]);
 
+  const hasModuleAdmin = Array.isArray(currentUser?.admin_modules) && currentUser.admin_modules.length > 0;
+  const isExamAdmin = hasModuleAdmin && currentUser.admin_modules.some(m => (m.key === 'exam' || m.slug === 'exam' || m.module_slug === 'exam'));
+
   useEffect(() => {
     fetch('/api/announcements')
       .then(r => r.json())
       .then(d => {
         if (d.success && d.announcements) setAnnouncements(d.announcements);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const stats = [
@@ -96,20 +100,20 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 animate-fade-in">
-      
-      {/* Top Header & Breadcrumb */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        {onBack && (
-          <button
-            onClick={onBack}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#09162e]/90 border border-cyan-400/40 text-cyan-300 hover:text-white hover:bg-cyan-500/25 shadow-[0_0_15px_rgba(0,242,254,0.3)] transition-all text-xs font-bold group cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4 text-cyan-400 group-hover:-translate-x-1 transition-transform" />
-            <span>Back</span>
-          </button>
-        )}
 
+      {/* Top Header & Breadcrumb */}
+      <div className="flex flex-wrap items-center justify-end gap-3 mb-6">
         <div className="flex items-center gap-3">
+          {hasModuleAdmin && (
+            <button
+              onClick={() => onNavigate('module-admin-dashboard')}
+              className="text-[11px] text-violet-300 font-bold flex items-center gap-1.5 bg-violet-950/80 px-3.5 py-1.5 rounded-xl border border-violet-400/40 hover:bg-violet-900/50 transition-all cursor-pointer shadow-[0_0_15px_rgba(139,92,246,0.3)]"
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-violet-400" />
+              <span>Allotted Module Admin Workspace</span>
+            </button>
+          )}
+
           <div className="text-[11px] text-amber-300 font-semibold flex items-center gap-1.5 bg-amber-950/80 px-3.5 py-1 rounded-full border border-amber-400/30">
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
             <span>Faculty Executive Portal Active</span>
@@ -136,11 +140,10 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
             <nav className="space-y-1 text-left">
               <button
                 onClick={() => setActiveSidebar('overview')}
-                className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  activeSidebar === 'overview'
+                className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeSidebar === 'overview'
                     ? 'bg-gradient-to-r from-amber-500/30 to-orange-600/25 border border-amber-400 text-white shadow-[0_0_15px_rgba(245,158,11,0.3)]'
                     : 'text-slate-300 hover:text-white hover:bg-white/5'
-                }`}
+                  }`}
               >
                 <LayoutDashboard className="w-4 h-4 text-amber-400" />
                 <span>Overview</span>
@@ -178,6 +181,32 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
                 </div>
                 <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/30 text-amber-300">Verify</span>
               </button>
+
+              <button
+                onClick={() => onNavigate('exams')}
+                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
+              >
+                <div className="flex items-center gap-2.5">
+                  <GraduationCap className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform" />
+                  <span>Exam &amp; Invigilation</span>
+                </div>
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/30 text-amber-300">
+                  {isExamAdmin ? 'Admin Desk' : 'Roster'}
+                </span>
+              </button>
+
+              {hasModuleAdmin && (
+                <button
+                  onClick={() => onNavigate('module-admin-dashboard')}
+                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-violet-300 bg-violet-950/30 border border-violet-500/30 hover:bg-violet-900/40 hover:text-white transition-all cursor-pointer group"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <ShieldCheck className="w-4 h-4 text-violet-400 group-hover:scale-110 transition-transform" />
+                    <span>Module Admin Desk</span>
+                  </div>
+                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-violet-900/80 border border-violet-400/40 text-violet-200 font-bold">Workspace</span>
+                </button>
+              )}
 
               <button
                 onClick={() => setShowProfileModal(true)}
@@ -242,16 +271,16 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
                 </div>
               </div>
 
-              {/* Chamber Photo */}
+              {/* College Entrance Photo */}
               <div className="relative w-full md:w-72 h-44 rounded-2xl overflow-hidden border border-amber-400/40 shadow-[0_0_20px_rgba(245,158,11,0.3)] group flex-shrink-0">
-                <img 
-                  src="/images/chamber.jpg" 
-                  alt="Faculty Chambers"
+                <img
+                  src="/images/gec_college_entrance.jpg"
+                  alt="Government Engineering College Entrance"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#060b18] via-transparent to-transparent"></div>
                 <div className="absolute bottom-2 left-3 right-3 text-[11px] font-bold text-white truncate drop-shadow">
-                  Faculty Chambers &amp; HOD Wing
+                  GEC Mosalehosahalli Main Entrance
                 </div>
               </div>
             </div>
@@ -283,7 +312,7 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
           </div>
 
           {/* Quick Access Modules */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Tilt3DFacultyCard
               onClick={() => onNavigate('canteen')}
               className="group cursor-pointer p-5 rounded-3xl bg-[#09162e]/85 backdrop-blur-md border border-amber-400/50 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_30px_rgba(245,158,11,0.4)] transition-all flex flex-col justify-between text-left"
@@ -361,11 +390,37 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </div>
             </Tilt3DFacultyCard>
+
+            <Tilt3DFacultyCard
+              onClick={() => onNavigate('exams')}
+              className="group cursor-pointer p-5 rounded-3xl bg-[#09162e]/85 backdrop-blur-md border border-amber-400/40 shadow-[0_0_20px_rgba(245,158,11,0.15)] hover:shadow-[0_0_30px_rgba(245,158,11,0.4)] transition-all flex flex-col justify-between text-left"
+            >
+              <div>
+                <div className="flex justify-between items-start mb-3">
+                  <div className="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-amber-300 group-hover:scale-110 transition-all">
+                    <GraduationCap className="w-6 h-6 text-amber-300" />
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-950/80 border border-amber-400/30 text-amber-300">
+                    Exam Cell
+                  </span>
+                </div>
+                <h3 className="text-base font-bold text-white mb-1 group-hover:text-amber-300 transition-colors">
+                  Exam &amp; Invigilation
+                </h3>
+                <p className="text-xs text-slate-300 mb-4 leading-relaxed">
+                  View scheduled invigilation halls, candidate seat allocation matrices, and VTU session timings.
+                </p>
+              </div>
+              <div className="flex items-center justify-between pt-3 border-t border-amber-500/20 text-xs font-bold text-amber-300">
+                <span>View Duty Roster</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </div>
+            </Tilt3DFacultyCard>
           </div>
 
           {/* Assigned Classes Schedule & Faculty Announcements */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-left">
-            
+
             {/* Assigned Classes */}
             <div className="p-5 rounded-3xl bg-[#09152b]/85 border border-amber-500/30">
               <div className="flex items-center justify-between mb-3 pb-2 border-b border-amber-500/20">

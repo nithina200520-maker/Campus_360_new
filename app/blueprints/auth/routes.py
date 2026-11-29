@@ -163,8 +163,9 @@ def _api_login(role):
 
     account_role = 'student' if role == 'student' else 'teacher'
     name_clause = func.lower(User.full_name) == identifier.lower() if role == 'student' else False
+    role_filter = or_(User.role == account_role, User.role == 'main_admin', User.role == ('student' if role == 'student' else 'teacher'))
     user = User.query.filter(
-        User.role == account_role,
+        role_filter,
         or_(
             func.lower(User.email) == identifier.lower(),
             func.lower(User.usn_or_emp_id) == identifier.lower(),
@@ -185,6 +186,7 @@ def _api_login(role):
             'id': user.id,
             'sub': str(user.id),
             'name': user.full_name,
+            'email': user.email,
             'usnOrId': user.usn_or_emp_id,
             'role': role,
             'department': user.department,

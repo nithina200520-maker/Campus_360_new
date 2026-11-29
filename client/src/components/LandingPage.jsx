@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MapPin, Box, UtensilsCrossed, ArrowRight, Sparkles, Shield, Compass } from 'lucide-react';
+import { MapPin, Box, UtensilsCrossed, ArrowRight, Sparkles, Shield, Compass, GraduationCap } from 'lucide-react';
 
 function TiltCard({ children, onClick, className = '' }) {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
@@ -36,13 +36,29 @@ function TiltCard({ children, onClick, className = '' }) {
   );
 }
 
-export default function LandingPage({ onGetStarted, onMainAdminLogin }) {
+export default function LandingPage({ onGetStarted, onMainAdminLogin, onNavigate, currentUser }) {
+  const handleCardClick = (moduleTarget) => {
+    // STRICT ACCESS GUARD: Without register or login, no one can access any module.
+    // If not logged in, directly redirect to the 2nd slide (Auth Portal).
+    if (!currentUser) {
+      onGetStarted(moduleTarget);
+      return;
+    }
+
+    // Authenticated user can proceed directly to the selected module
+    if (onNavigate) {
+      onNavigate(moduleTarget);
+    } else {
+      onGetStarted(moduleTarget);
+    }
+  };
+
   return (
     <div className="relative min-h-[calc(100vh-80px)] flex flex-col justify-between overflow-hidden">
       {/* Background with real GEC Hassan campus photograph and neon gradient overlays */}
-      <div 
+      <div
         className="absolute inset-0 bg-cover bg-center -z-10 scale-105 transition-transform duration-1000"
-        style={{ 
+        style={{
           backgroundImage: `url('/images/campus_bg.jpg')`,
         }}
       >
@@ -77,54 +93,78 @@ export default function LandingPage({ onGetStarted, onMainAdminLogin }) {
           AI-Powered Campus Navigation, Lost &amp; Found and Smart Canteen Booking
         </p>
 
-        {/* 3 Main Feature Cards (matching reference image with 3D tilt effects) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-4xl w-full mb-10">
+        {/* 4 Main Feature Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl w-full mb-10">
           {/* Card 1: Navigation */}
-          <TiltCard 
-            onClick={onGetStarted}
-            className="group cursor-pointer p-6 rounded-2xl bg-[#0a1832]/80 backdrop-blur-md border border-cyan-500/30 hover:border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_35px_rgba(0,242,254,0.45)] transition-all duration-300 hover:-translate-y-1.5"
+          <TiltCard
+            onClick={() => handleCardClick('navigation')}
+            className="group cursor-pointer p-6 rounded-2xl bg-[#0a1832]/80 backdrop-blur-md border border-cyan-500/30 hover:border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_35px_rgba(0,242,254,0.45)] transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between"
           >
-            <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-tr from-cyan-600/30 to-blue-500/30 border border-cyan-400/60 flex items-center justify-center text-cyan-300 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(0,242,254,0.6)] transition-all">
-              <MapPin className="w-7 h-7 text-cyan-300" />
+            <div>
+              <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-tr from-cyan-600/30 to-blue-500/30 border border-cyan-400/60 flex items-center justify-center text-cyan-300 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(0,242,254,0.6)] transition-all">
+                <MapPin className="w-7 h-7 text-cyan-300" />
+              </div>
+              <h3 className="text-base font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">
+                Campus Navigation
+              </h3>
+              <p className="text-xs text-slate-300/80 tracking-wide font-medium">
+                Find Rooms • Get Directions
+              </p>
             </div>
-            <h3 className="text-lg font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">
-              Campus Navigation
-            </h3>
-            <p className="text-xs text-slate-300/80 tracking-wide font-medium">
-              Find Rooms • Get Directions
-            </p>
           </TiltCard>
 
           {/* Card 2: Lost & Found */}
-          <TiltCard 
-            onClick={onGetStarted}
-            className="group cursor-pointer p-6 rounded-2xl bg-[#0a1832]/80 backdrop-blur-md border border-cyan-500/30 hover:border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_35px_rgba(0,242,254,0.45)] transition-all duration-300 hover:-translate-y-1.5"
+          <TiltCard
+            onClick={() => handleCardClick('lost-found')}
+            className="group cursor-pointer p-6 rounded-2xl bg-[#0a1832]/80 backdrop-blur-md border border-cyan-500/30 hover:border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_35px_rgba(0,242,254,0.45)] transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between"
           >
-            <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-tr from-cyan-600/30 to-blue-500/30 border border-cyan-400/60 flex items-center justify-center text-cyan-300 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(0,242,254,0.6)] transition-all">
-              <Box className="w-7 h-7 text-cyan-300" />
+            <div>
+              <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-tr from-cyan-600/30 to-blue-500/30 border border-cyan-400/60 flex items-center justify-center text-cyan-300 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(0,242,254,0.6)] transition-all">
+                <Box className="w-7 h-7 text-cyan-300" />
+              </div>
+              <h3 className="text-base font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">
+                Lost &amp; Found
+              </h3>
+              <p className="text-xs text-slate-300/80 tracking-wide font-medium">
+                Report • Search • Claim
+              </p>
             </div>
-            <h3 className="text-lg font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">
-              Lost &amp; Found
-            </h3>
-            <p className="text-xs text-slate-300/80 tracking-wide font-medium">
-              Report • Search • Claim
-            </p>
           </TiltCard>
 
           {/* Card 3: Smart Canteen */}
-          <TiltCard 
-            onClick={onGetStarted}
-            className="group cursor-pointer p-6 rounded-2xl bg-[#0a1832]/80 backdrop-blur-md border border-cyan-500/30 hover:border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_35px_rgba(0,242,254,0.45)] transition-all duration-300 hover:-translate-y-1.5"
+          <TiltCard
+            onClick={() => handleCardClick('canteen')}
+            className="group cursor-pointer p-6 rounded-2xl bg-[#0a1832]/80 backdrop-blur-md border border-cyan-500/30 hover:border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_35px_rgba(0,242,254,0.45)] transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between"
           >
-            <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-tr from-cyan-600/30 to-blue-500/30 border border-cyan-400/60 flex items-center justify-center text-cyan-300 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(0,242,254,0.6)] transition-all">
-              <UtensilsCrossed className="w-7 h-7 text-cyan-300" />
+            <div>
+              <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-tr from-cyan-600/30 to-blue-500/30 border border-cyan-400/60 flex items-center justify-center text-cyan-300 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(0,242,254,0.6)] transition-all">
+                <UtensilsCrossed className="w-7 h-7 text-cyan-300" />
+              </div>
+              <h3 className="text-base font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">
+                Smart Canteen
+              </h3>
+              <p className="text-xs text-slate-300/80 tracking-wide font-medium">
+                Pre-Book • Priority • Queue
+              </p>
             </div>
-            <h3 className="text-lg font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">
-              Smart Canteen
-            </h3>
-            <p className="text-xs text-slate-300/80 tracking-wide font-medium">
-              Pre-Book • Priority • Refund
-            </p>
+          </TiltCard>
+
+          {/* Card 4: Exam Updates & Seating */}
+          <TiltCard
+            onClick={() => handleCardClick('exams')}
+            className="group cursor-pointer p-6 rounded-2xl bg-[#0a1832]/80 backdrop-blur-md border border-cyan-500/30 hover:border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_35px_rgba(0,242,254,0.45)] transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between"
+          >
+            <div>
+              <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-tr from-cyan-600/30 to-blue-500/30 border border-cyan-400/60 flex items-center justify-center text-cyan-300 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(0,242,254,0.6)] transition-all">
+                <GraduationCap className="w-7 h-7 text-cyan-300" />
+              </div>
+              <h3 className="text-base font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">
+                Exam Management System
+              </h3>
+              <p className="text-xs text-slate-300/80 tracking-wide font-medium">
+                Timetable • Room Seating • Navigation
+              </p>
+            </div>
           </TiltCard>
         </div>
 

@@ -8,6 +8,7 @@ import AdminDashboard from './components/AdminDashboard';
 import CampusNavigation from './components/CampusNavigation';
 import LostFound from './components/LostFound';
 import SmartCanteen from './components/SmartCanteen';
+import ExamSystem from './components/ExamSystem';
 import ThreeCanvasBackground from './components/ThreeCanvasBackground';
 import ModuleAdminDashboard from './components/ModuleAdminDashboard';
 
@@ -16,8 +17,88 @@ const hasModuleAdminAccess = (user) => (
 );
 const isMainAdmin = (user) => user?.role === 'admin' || user?.role === 'main_admin' || user?.is_main_admin === true;
 
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+  componentDidCatch(error, errorInfo) {
+    console.error('Campus 360 UI Exception:', error, errorInfo);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="max-w-xl mx-auto my-12 p-8 rounded-3xl bg-[#07132a] border border-cyan-500/40 shadow-[0_0_40px_rgba(0,242,254,0.2)] text-center space-y-4">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 text-2xl">
+            ⚠️
+          </div>
+          <h2 className="text-xl font-black text-white">Something went wrong displaying this module</h2>
+          <p className="text-xs text-slate-300 leading-relaxed font-mono">
+            {this.state.error?.message || 'An unexpected rendering error occurred.'}
+          </p>
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <button
+              onClick={() => {
+                this.setState({ hasError: false, error: null });
+                window.location.reload();
+              }}
+              className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs transition-all shadow-md cursor-pointer"
+            >
+              Reload View
+            </button>
+            <button
+              onClick={() => {
+                this.setState({ hasError: false, error: null });
+                window.location.hash = '#landing';
+                window.location.reload();
+              }}
+              className="px-4 py-2 rounded-xl bg-[#0b1b36] border border-cyan-500/30 text-white font-bold text-xs hover:border-cyan-400 transition-all cursor-pointer"
+            >
+              Return Home
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
-  const [currentPage, setCurrentPage] = useState('landing');
+  const [intendedDestination, setIntendedDestination] = useState(null);
+
+  const [currentPage, setCurrentPage] = useState(() => {
+    try {
+      const stored = localStorage.getItem('campus360_user');
+      const token = localStorage.getItem('campus360_token');
+      const hasAuth = !!(stored && token);
+      const hash = window.location.hash.replace('#', '');
+      
+      const protectedPages = [
+        'navigation', 'lost-found', 'canteen', 'exams',
+        'dashboard', 'faculty-dashboard', 'admin-dashboard', 'module-admin-dashboard'
+      ];
+
+      if (hash) {
+        if (protectedPages.includes(hash) && !hasAuth) {
+          // Without login, no one can access any module directly -> redirect to 2nd slide (auth portal)
+          return 'auth';
+        }
+        return hash;
+      }
+      if (hasAuth) {
+        const u = JSON.parse(stored);
+        if (isMainAdmin(u)) return 'admin-dashboard';
+        if (u.role === 'faculty' || u.role === 'teacher') return 'faculty-dashboard';
+        if (hasModuleAdminAccess(u)) return 'module-admin-dashboard';
+        return 'dashboard';
+      }
+    } catch {}
+    return 'landing';
+  });
   const [history, setHistory] = useState(['landing']);
   const [logoutError, setLogoutError] = useState('');
 
@@ -31,8 +112,11 @@ export default function App() {
     }
   });
 
+  const [navParams, setNavParams] = useState(null);
+
   // Navigate to a new page with history tracking
-  const navigateTo = (pageId) => {
+  const navigateTo = (pageId, params = null) => {
+    setNavParams(params);
     if (pageId === currentPage) return;
     setHistory((prev) => [...prev, pageId]);
     setCurrentPage(pageId);
@@ -49,21 +133,21 @@ export default function App() {
       setCurrentPage(prevPage);
       window.history.pushState({ page: prevPage }, '', '#' + prevPage);
     } else {
-      // Fallback if no prior history: return to role dashboard if logged in, or landing
-      const fallback = currentUser 
+      // Fallback if directly opened via URL / hash: return to role dashboard if on a module, or landing
+      const userDashboard = currentUser 
         ? (isMainAdmin(currentUser)
           ? 'admin-dashboard'
-          : hasModuleAdminAccess(currentUser)
-            ? 'module-admin-dashboard'
-            : currentUser.role === 'faculty'
-              ? 'faculty-dashboard'
+          : (currentUser.role === 'faculty' || currentUser.role === 'teacher')
+            ? 'faculty-dashboard'
+            : hasModuleAdminAccess(currentUser)
+              ? 'module-admin-dashboard'
               : 'dashboard')
         : 'landing';
-      if (currentPage !== fallback) {
-        setHistory([fallback]);
-        setCurrentPage(fallback);
-        window.history.pushState({ page: fallback }, '', '#' + fallback);
-      }
+      
+      const target = currentPage === userDashboard ? 'landing' : userDashboard;
+      setHistory([target]);
+      setCurrentPage(target);
+      window.history.pushState({ page: target }, '', '#' + target);
     }
   };
 
@@ -96,31 +180,47 @@ export default function App() {
     setCurrentUser(user);
     localStorage.setItem('campus360_user', JSON.stringify(user));
 
+    // If the user previously selected a specific module before logging in, take them directly there!
+    if (intendedDestination) {
+      const target = intendedDestination;
+      setIntendedDestination(null);
+      navigateTo(target);
+      return;
+    }
+
     // STEP 4: Dashboard Redirection based on verified role
     if (isMainAdmin(user)) {
       navigateTo('admin-dashboard');
-    } else if (hasModuleAdminAccess(user)) {
-      navigateTo('module-admin-dashboard');
     } else if (user.role === 'faculty' || user.role === 'teacher') {
       navigateTo('faculty-dashboard');
+    } else if (hasModuleAdminAccess(user)) {
+      navigateTo('module-admin-dashboard');
     } else {
       navigateTo('dashboard');
     }
   };
 
-  const handleLandingStart = () => {
+  const handleLandingStart = (targetModule = null) => {
+    if (targetModule) {
+      setIntendedDestination(targetModule);
+    }
     if (currentUser) {
+      if (targetModule) {
+        navigateTo(targetModule);
+        return;
+      }
       const dashboardPage = isMainAdmin(currentUser)
         ? 'admin-dashboard'
-        : hasModuleAdminAccess(currentUser)
-          ? 'module-admin-dashboard'
-          : currentUser.role === 'faculty' || currentUser.role === 'teacher'
-            ? 'faculty-dashboard'
+        : currentUser.role === 'faculty' || currentUser.role === 'teacher'
+          ? 'faculty-dashboard'
+          : hasModuleAdminAccess(currentUser)
+            ? 'module-admin-dashboard'
             : 'dashboard';
       navigateTo(dashboardPage);
       return;
     }
 
+    // STRICT: Guest without login is redirected directly to 2nd slide (Auth Portal)
     navigateTo('auth');
   };
 
@@ -155,19 +255,30 @@ export default function App() {
     localStorage.removeItem('campus360_token');
     localStorage.removeItem('campus360_user');
     setCurrentUser(null);
+    setIntendedDestination(null);
     setLogoutError(logoutFailure);
     navigateTo('landing');
   };
 
   const canGoBack = currentPage !== 'landing';
 
-  // Guard for protected dashboards
-  const isDashboardPage = currentPage === 'dashboard'
+  // Guard for protected pages: all 4 modules AND dashboards require verified login
+  const isProtectedPage = currentPage === 'dashboard'
     || currentPage === 'faculty-dashboard'
     || currentPage === 'admin-dashboard'
-    || currentPage === 'module-admin-dashboard';
+    || currentPage === 'module-admin-dashboard'
+    || currentPage === 'navigation'
+    || currentPage === 'lost-found'
+    || currentPage === 'canteen'
+    || currentPage === 'exams';
+
   useEffect(() => {
-    if (isDashboardPage && !currentUser) {
+    if (isProtectedPage && !currentUser) {
+      // Remember requested module if applicable
+      if (['navigation', 'lost-found', 'canteen', 'exams'].includes(currentPage)) {
+        setIntendedDestination(currentPage);
+      }
+      // Without register/login, redirect directly to 2nd slide (Auth Portal)
       navigateTo('auth');
     } else if (currentPage === 'module-admin-dashboard' && !hasModuleAdminAccess(currentUser)) {
       navigateTo(currentUser?.role === 'faculty' || currentUser?.role === 'teacher' ? 'faculty-dashboard' : 'dashboard');
@@ -175,7 +286,7 @@ export default function App() {
       navigateTo('faculty-dashboard');
     } else if (
       currentPage === 'faculty-dashboard'
-      &&       currentUser?.role !== 'faculty'
+      && currentUser?.role !== 'faculty'
       && currentUser?.role !== 'teacher'
       && !isMainAdmin(currentUser)
     ) {
@@ -183,7 +294,7 @@ export default function App() {
     } else if (currentPage === 'admin-dashboard' && !isMainAdmin(currentUser)) {
       navigateTo(currentUser?.role === 'faculty' || currentUser?.role === 'teacher' ? 'faculty-dashboard' : 'dashboard');
     }
-  }, [currentPage, currentUser, isDashboardPage]);
+  }, [currentPage, currentUser, isProtectedPage]);
 
   return (
     <div className="min-h-screen bg-[#060b18] text-slate-100 flex flex-col font-sans selection:bg-cyan-500 selection:text-white relative">
@@ -201,17 +312,20 @@ export default function App() {
       />
 
       {/* Main Page Content */}
-      <main className="flex-1 pb-6">
+      <ErrorBoundary>
+        <main className="flex-1 pb-6">
         {logoutError && (
           <div role="alert" className="mx-auto mt-3 max-w-7xl rounded-xl border border-amber-400/30 bg-amber-950/30 px-4 py-2 text-xs text-amber-200">
             Your browser session was cleared, but the server could not confirm logout: {logoutError}
           </div>
         )}
-        {/* LANDING PAGE: Clicking "Get Started" redirects new users to Welcome Page */}
+        {/* LANDING PAGE: Clicking "Get Started" or any module card requires register/login (shows 2nd slide) */}
         {currentPage === 'landing' && (
           <LandingPage 
+            currentUser={currentUser}
             onGetStarted={handleLandingStart}
             onMainAdminLogin={handleMainAdminLogin}
+            onNavigate={(mod) => handleLandingStart(mod)}
           />
         )}
 
@@ -266,13 +380,20 @@ export default function App() {
           <ModuleAdminDashboard
             currentUser={currentUser}
             onLogout={handleLogout}
+            onBack={goBack}
+            onNavigate={navigateTo}
           />
         )}
 
         {/* CAMPUS NAVIGATION */}
         {currentPage === 'navigation' && (
           <CampusNavigation 
+            currentUser={currentUser}
             onBack={goBack}
+            initialDestination={navParams?.destinationId}
+            initialQuery={navParams?.roomName}
+            initialFloor={navParams?.floor}
+            initialBuilding={navParams?.building}
           />
         )}
 
@@ -291,7 +412,17 @@ export default function App() {
             onBack={goBack}
           />
         )}
-      </main>
+
+        {/* EXAM SYSTEM / EXAM UPDATES */}
+        {currentPage === 'exams' && (
+          <ExamSystem 
+            currentUser={currentUser}
+            onNavigate={(pageId, params) => navigateTo(pageId, params)}
+            onBack={goBack}
+          />
+        )}
+        </main>
+      </ErrorBoundary>
     </div>
   );
 }

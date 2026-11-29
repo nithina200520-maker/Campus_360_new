@@ -23,6 +23,7 @@ import {
   X,
   Plus,
   Send,
+  GraduationCap,
   Trash2,
   Edit3,
   BarChart3,
@@ -30,7 +31,6 @@ import {
   Megaphone,
   LogOut,
   LayoutDashboard,
-  GraduationCap,
   Briefcase,
   AlertCircle
 } from 'lucide-react';
@@ -286,17 +286,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout, onBa
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 animate-fade-in text-left">
       
       {/* Top Header & Breadcrumb */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        {onBack && (
-          <button
-            onClick={onBack}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#09162e]/90 border border-cyan-400/40 text-cyan-300 hover:text-white hover:bg-cyan-500/25 shadow-[0_0_15px_rgba(0,242,254,0.3)] transition-all text-xs font-bold group cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4 text-cyan-400 group-hover:-translate-x-1 transition-transform" />
-            <span>Back</span>
-          </button>
-        )}
-
+      <div className="flex flex-wrap items-center justify-end gap-3 mb-6">
         <div className="flex items-center gap-3">
           <div className="text-[11px] text-blue-300 font-semibold flex items-center gap-1.5 bg-blue-950/80 px-3.5 py-1 rounded-full border border-blue-400/30">
             <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
@@ -415,6 +405,17 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout, onBa
               >
                 <ChefHat className="w-4 h-4 text-cyan-400" />
                 <span>8. Smart Canteen KDS</span>
+              </button>
+
+              <button
+                onClick={() => onNavigate('exams')}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5">
+                  <GraduationCap className="w-4 h-4 text-amber-400" />
+                  <span>9. Exam Management</span>
+                </div>
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/30 text-amber-300">Live</span>
               </button>
 
               <button
@@ -613,6 +614,30 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout, onBa
                   </div>
                   <div className="flex items-center justify-between pt-3 border-t border-amber-500/20 text-xs font-bold text-amber-300">
                     <span>Review Claims</span>
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  </div>
+                </Tilt3DAdminCard>
+
+                <Tilt3DAdminCard
+                  onClick={() => onNavigate('exams')}
+                  className="group cursor-pointer p-5 rounded-3xl bg-[#09162e]/85 border border-cyan-400/50 shadow-lg hover:shadow-cyan-500/30 transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex justify-between items-start mb-3">
+                      <div className="w-12 h-12 rounded-xl bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-cyan-300 group-hover:scale-110 transition-all">
+                        <GraduationCap className="w-6 h-6 text-cyan-300" />
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-950/80 border border-cyan-400/30 text-cyan-300">Live Updates</span>
+                    </div>
+                    <h3 className="text-base font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">
+                      Exam Management System
+                    </h3>
+                    <p className="text-xs text-slate-300 mb-4">
+                      Assign exam administrator, publish timetable schedules, allocate multi-room seating, and monitor activity logs.
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between pt-3 border-t border-cyan-500/20 text-xs font-bold text-cyan-400">
+                    <span>Manage Exam System</span>
                     <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </div>
                 </Tilt3DAdminCard>

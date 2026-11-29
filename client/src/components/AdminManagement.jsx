@@ -38,7 +38,9 @@ function Panel({ title, icon: Icon, children }) {
 
 function AssignmentPermissions({ assignment, onSave }) {
   const moduleKey = assignment.module?.key || assignment.module_slug || assignment.slug;
-  const options = moduleKey === 'lost_found' ? lostFoundPermissionOptions : basePermissionOptions;
+  const options = moduleKey === 'lost_found'
+    ? lostFoundPermissionOptions
+    : ((moduleKey === 'exam' || moduleKey === 'examination') ? examPermissionOptions : basePermissionOptions);
   const [permissions, setPermissions] = useState(assignment.permissions || []);
 
   useEffect(() => {
@@ -81,6 +83,14 @@ const lostFoundPermissionOptions = [
   ['reports:view', 'View all Lost & Found details'],
   ['reports:edit', 'Edit and verify reports'],
   ['reports:delete', 'Delete Lost & Found reports'],
+];
+const examPermissionOptions = [
+  ...basePermissionOptions,
+  ['schedules:create', 'Create & publish examination schedules'],
+  ['schedules:edit', 'Edit examination dates, timings & details'],
+  ['schedules:delete', 'Cancel & delete examination schedules'],
+  ['rooms:allocate', 'Allocate rooms, laboratories & USN ranges'],
+  ['documents:upload', 'Upload official timetable & notice documents'],
 ];
 
 export default function AdminManagement() {

@@ -369,19 +369,9 @@ export default function SmartCanteen({ currentUser, onBack }) {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 animate-fade-in">
       
-      {/* Top Header Strip with Back Button & Wallet pill */}
+      {/* Top Header Strip with Live Status & Wallet pill */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div className="flex items-center gap-3">
-          {onBack && (
-            <button
-              onClick={onBack}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#09162e]/90 border border-cyan-400/40 text-cyan-300 hover:text-white hover:bg-cyan-500/25 shadow-[0_0_15px_rgba(0,242,254,0.3)] transition-all text-xs font-bold group cursor-pointer"
-            >
-              <ArrowLeft className="w-4 h-4 text-cyan-400 group-hover:-translate-x-1 transition-transform" />
-              <span>Back</span>
-            </button>
-          )}
-
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-green-400 animate-ping"></span>
             <span className="text-xs text-cyan-300 font-semibold hidden sm:inline">
@@ -1333,7 +1323,26 @@ export default function SmartCanteen({ currentUser, onBack }) {
       {confirmedBooking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
           <div className="relative w-full max-w-md rounded-3xl bg-[#09152b] border border-cyan-400 p-6 shadow-[0_0_50px_rgba(0,242,254,0.6)] text-center">
-            <CheckCircle className="w-12 h-12 text-cyan-400 mx-auto mb-2 animate-bounce" />
+            {/* Modal Back Option */}
+            <button
+              type="button"
+              onClick={() => setConfirmedBooking(null)}
+              className="absolute top-5 left-5 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-950/80 border border-cyan-400/50 text-cyan-300 hover:text-white hover:bg-cyan-500/20 text-xs font-bold transition-all cursor-pointer shadow-sm group"
+              title="Back to Canteen Menu"
+            >
+              <ArrowLeft className="w-4 h-4 text-cyan-400 group-hover:-translate-x-0.5 transition-transform" />
+              <span>Back</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmedBooking(null)}
+              className="absolute top-5 right-5 text-slate-400 hover:text-white p-1 rounded-lg transition-colors cursor-pointer"
+              title="Close Confirmation"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <CheckCircle className="w-12 h-12 text-cyan-400 mx-auto mb-2 animate-bounce mt-4 sm:mt-1" />
             <h3 className="text-xl font-black text-white mb-1">Canteen Booking Confirmed!</h3>
             <p className="text-xs text-slate-300 mb-4">
               Your pickup token has been registered in the kitchen queue.

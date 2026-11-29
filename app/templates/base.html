@@ -72,7 +72,12 @@
 
   <!-- Primary Application Navigation -->
   <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
-    <div class="container-fluid px-lg-4">
+    <div class="container-fluid px-lg-4 d-flex align-items-center">
+      <!-- Universal Single Back Button -->
+      <a href="javascript:void(0)" onclick="if (window.history.length > 1) { window.history.back(); } else { window.location.href='/'; }" class="btn btn-outline-primary btn-sm rounded-pill px-3 py-1 me-3 fw-bold d-inline-flex align-items-center gap-1.5 shadow-sm" style="border-width: 1.5px;" title="Go Back to previous page">
+        <i class="fa-solid fa-arrow-left"></i> <span>Back</span>
+      </a>
+
       <a class="navbar-brand fw-bold text-primary d-flex align-items-center gap-2" href="{{ url_for('main.index') }}">
         <i class="fa-solid fa-compass fa-spin-pulse text-primary" style="--fa-animation-duration: 6s;"></i>
         <span>SMART CAMPUS <span class="text-warning">360</span></span>

@@ -122,12 +122,14 @@ export default function LostFound({ currentUser, onBack }) {
       
       {/* Top Header Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div className="flex items-center gap-2 text-xs text-slate-300">
-          <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-          <span className="text-slate-400">Current Module:</span>
-          <span className="font-semibold text-cyan-300 bg-cyan-950/70 px-3 py-1 rounded-full border border-cyan-400/30">
-            Lost &amp; Found Item Recovery Registry
-          </span>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 text-xs text-slate-300">
+            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+            <span className="text-slate-400">Current Module:</span>
+            <span className="font-semibold text-cyan-300 bg-cyan-950/70 px-3 py-1 rounded-full border border-cyan-400/30">
+              Lost &amp; Found Item Recovery Registry
+            </span>
+          </div>
         </div>
       </div>
 

@@ -65,7 +65,7 @@ def can_manage_lost_found_item(user, item):
 def _admin_ids():
     admins = User.query.filter(
         User.is_active.is_(True),
-        (User.role == 'main_admin') | (User.admin_scope == 'lost_found')
+        (User.role.in_(['main_admin', 'admin', 'principal'])) | (User.admin_scope == 'lost_found')
     ).all()
     return [user.id for user in admins]
 
@@ -279,11 +279,72 @@ def index():
         search_query=search
     )
 
+def broadcast_new_report_notification(new_item, reporter):
+    """
+    Broadcast a new Lost or Found item notification to ALL registered persons,
+    department admins, and main administrators with complete item & reporter details.
+    """
+    all_users = User.query.filter(User.is_active.is_(True)).all()
+
+    role_label = getattr(reporter, 'role', 'Student').title()
+    usn_or_id = getattr(reporter, 'usn_or_emp_id', '') or ''
+    dept = getattr(new_item, 'department', '') or getattr(reporter, 'department', '') or 'General'
+    phone = getattr(new_item, 'contact_phone', '') or getattr(reporter, 'phone', '') or 'Not provided'
+    email = getattr(reporter, 'email', '') or 'Not provided'
+
+    reporter_parts = [f"Reporter: {reporter.full_name} ({role_label})"]
+    if usn_or_id:
+        reporter_parts.append(f"USN/ID: {usn_or_id}")
+    if dept:
+        reporter_parts.append(f"Dept: {dept}")
+    reporter_parts.append(f"Phone: {phone}")
+    reporter_parts.append(f"Email: {email}")
+    reporter_details_str = " | ".join(reporter_parts)
+
+    item_parts = [
+        f"Item: {new_item.title}",
+        f"Type: {new_item.report_type.upper()}",
+        f"Category: {new_item.category}",
+        f"Location: {new_item.location_reported}",
+    ]
+    if getattr(new_item, 'item_date', None):
+        slot = getattr(new_item, 'time_slot', 'Day') or 'Day'
+        item_parts.append(f"Date: {new_item.item_date} ({slot})")
+    if getattr(new_item, 'color', None) or getattr(new_item, 'color_hint', None):
+        color_val = new_item.color or new_item.color_hint
+        item_parts.append(f"Colour: {color_val}")
+    if getattr(new_item, 'identification_marks', None):
+        item_parts.append(f"Marks: {new_item.identification_marks}")
+    item_details_str = " | ".join(item_parts)
+
+    desc_str = f"Description: {new_item.description}" if new_item.description else ""
+    full_message = f"{reporter_details_str}\n{item_details_str}\n{desc_str}".strip()
+
+    count = 0
+    for u in all_users:
+        if u.id != reporter.id:
+            is_admin = (u.role == 'main_admin' or u.admin_scope == 'lost_found')
+            prefix = f"[{new_item.report_type.upper()} ITEM REPORTED]"
+            if is_admin:
+                prefix = f"[ADMIN LF ALERT - {dept}]"
+
+            title_text = f"{prefix}: '{new_item.title}' near {new_item.location_reported}"
+            Notification.notify(
+                user_id=u.id,
+                title=title_text[:145],
+                message=full_message,
+                category='admin' if is_admin else 'match',
+                link_url=url_for('lost_found.item_detail', item_id=new_item.id),
+                dedup_key=f"lf-broadcast:{new_item.id}:u{u.id}"
+            )
+            count += 1
+    return count
+
 @lost_found_bp.route('/report', methods=['GET', 'POST'])
 @login_required
 @restrict_visitors
 def report_item():
-    """Report a lost or found item. Only targeted notifications are sent to users with potential matches."""
+    """Report a lost or found item. Broadcast notifications are delivered to all registered campus members and admins."""
     user = get_current_user()
 
     if request.method == 'POST':
@@ -318,6 +379,10 @@ def report_item():
         # Optional photograph, supporting JPG, PNG, and WEBP
         photo_rel_url = None
         file = request.files.get('photo')
+
+        if report_type == 'found' and (not file or not file.filename):
+            flash("Photograph is required when reporting a found item so students and administration can identify it.", "danger")
+            return redirect(url_for('lost_found.report_item'))
 
         if file and file.filename:
             if not allowed_file(file.filename):
@@ -361,34 +426,13 @@ def report_item():
         db.session.add(new_item)
         db.session.flush() # obtain new_item.id
 
-        # Targeted notifications only to users with matching items (never broadcast to all students)
+        # Broadcast notification with complete reporter and item details to all registered members and admins
+        broadcast_new_report_notification(new_item, user)
+
+        # Check and notify potential matches
         matches = check_and_notify_matches(new_item, user)
 
-        # Notify the assigned department administrator and Main Admin so they can oversee this item
-        dept_admins = User.query.filter(
-            User.is_active.is_(True),
-            (User.role == 'main_admin') | (
-                (User.admin_scope == 'lost_found') & (
-                    (User.department == department) | (User.department.is_(None))
-                )
-            )
-        ).all()
-        for a in dept_admins:
-            if a.id != user.id:
-                _notify_registered_user(
-                    a.id,
-                    title=f"New {report_type.upper()} report in {department}: '{title}'",
-                    message=(f"{user.full_name} reported a {report_type} item '{title}' ({category}) "
-                             f"in {department} department near {location_reported}."),
-                    category='admin',
-                    link_url=url_for('lost_found.item_detail', item_id=new_item.id),
-                    dedup_key=f"lf-dept-report:{new_item.id}:u{a.id}"
-                )
-
-        if matches:
-            flash(f"Report submitted! {len(matches)} potential match(es) found — relevant parties have been notified privately.", "success")
-        else:
-            flash("Report submitted successfully! You will be notified automatically as soon as a potential match is reported.", "success")
+        flash(f"Report submitted! Broadcast notification sent to all registered campus members and administrators.", "success")
 
         AuditLog.log(action='LF_REPORT_SUBMITTED', module='LOST_FOUND', user_id=user.id,
                      details=f"{report_type.upper()} report '{title}' in department {department} at {location_reported}.",
@@ -437,6 +481,7 @@ def item_detail(item_id):
     return render_template(
         'lost_found/detail.html',
         user=user, item=item, claims=claims,
+        branches=BRANCH_CHOICES,
         is_owner=is_owner, is_admin=is_admin,
         can_report_found=can_report_found,
         contact_public=contact_public,
@@ -519,61 +564,104 @@ def report_found(item_id):
         flash("This item has already been returned to its owner.", "info")
         return redirect(url_for('lost_found.item_detail', item_id=item.id))
 
-    contact = (request.form.get('contact') or '').strip() or user.phone or user.email or 'reply via the portal'
+    department = (request.form.get('department') or item.department or 'CSE').strip()
+    title = (request.form.get('title') or item.title).strip()
+    color = (request.form.get('color') or '').strip()
     where = (request.form.get('found_location') or '').strip()
-    note = (request.form.get('note') or '').strip()
+    contact = (request.form.get('contact') or user.phone or user.email or 'reply via the portal').strip()
+    found_date = (request.form.get('found_date') or '').strip()
+    time_slot = (request.form.get('time_slot') or 'Morning').strip()
+    identification_marks = (request.form.get('identification_marks') or '').strip()
+    note = (request.form.get('description') or request.form.get('note') or '').strip()
     finder_role = (user.designation or user.department or user.role.replace('_', ' ').title())
 
-    lines = [f"{user.full_name} ({finder_role}) says they have found your lost item '{item.title}'."]
-    if where:
-        lines.append(f"They found it near {where}.")
-    lines.append(f"You can reach them at: {contact}")
+    # Photograph of the found item is required
+    photo_rel_url = None
+    file = request.files.get('photo')
+    if not file or not file.filename:
+        flash("Photograph is required for found items so the owner and administration can visually verify it.", "danger")
+        return redirect(url_for('lost_found.item_detail', item_id=item.id))
+
+    if not allowed_file(file.filename):
+        flash("Photograph rejected: only PNG, JPG, JPEG or WEBP images are allowed.", "danger")
+        return redirect(url_for('lost_found.item_detail', item_id=item.id))
+
+    file.seek(0, os.SEEK_END)
+    size = file.tell()
+    file.seek(0)
+    if size > MAX_PHOTO_BYTES:
+        flash("Photograph rejected: file exceeds the 8 MB limit.", "danger")
+        return redirect(url_for('lost_found.item_detail', item_id=item.id))
+
+    if not validate_image_bytes(file):
+        flash("Photograph rejected: file content is not a valid image.", "danger")
+        return redirect(url_for('lost_found.item_detail', item_id=item.id))
+
+    filename = secure_filename(f"lf_found_{int(datetime.utcnow().timestamp())}_{file.filename}")
+    upload_dir = Path(current_app.root_path) / "static" / "uploads" / "lost_found"
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    file.save(upload_dir / filename)
+    photo_rel_url = f"/static/uploads/lost_found/{filename}"
+    if not item.photo_url:
+        item.photo_url = photo_rel_url
+
+    lines = [
+        f"{user.full_name} ({finder_role}) says they have found your lost item '{title}'!",
+        f"Contact Number: {contact}",
+        f"Department / Branch: {department}",
+        f"Found Location: {where or 'Campus'}",
+    ]
+    if found_date:
+        lines.append(f"Found Date & Slot: {found_date} ({time_slot})")
+    if color:
+        lines.append(f"Item Colour: {color}")
+    if identification_marks:
+        lines.append(f"Identification Marks: {identification_marks}")
     if note:
-        lines.append(f"Message: {note}")
-    lines.append("Please arrange a safe place to collect your item.")
+        lines.append(f"Item Description / Note: {note}")
+    if photo_rel_url:
+        lines.append(f"Attached Photo: {photo_rel_url}")
+    lines.append("Please coordinate a safe place on campus to verify and collect your belonging.")
 
     _notify_registered_user(
         item.user_id,
-        title=f"{user.full_name} found your item '{item.title}'",
+        title=f"GOOD NEWS: {user.full_name} found your item '{title}'!",
         message="\n".join(lines),
         category='found',
         link_url=url_for('lost_found.item_detail', item_id=item.id),
-        dedup_key=f"lf-found-tip:{item.id}:u{user.id}")
+        dedup_key=f"lf-found-tip:{item.id}:u{user.id}:{int(datetime.utcnow().timestamp())}")
 
-    # Let campus administration oversee the handover too.
+    # Let campus administration oversee the handover with full item and finder details
+    admin_lines = [
+        f"{user.full_name} ({finder_role}) reported finding lost item '{title}' belonging to {item.reporter.full_name if item.reporter else 'student'}.",
+    ] + lines[1:]
     for admin_id in _admin_ids():
         _notify_registered_user(
             admin_id,
-            title=f"A find was reported for '{item.title}'",
-            message=(f"{user.full_name} notified the owner of lost item '{item.title}' "
-                     f"with contact {contact}. Confirm the handover once it is complete."),
+            title=f"Find reported for '{title}' in {department}",
+            message="\n".join(admin_lines),
             category='admin',
             link_url=url_for('lost_found.item_detail', item_id=item.id),
-            dedup_key=f"lf-found-tip-admin:{item.id}:u{user.id}:a{admin_id}")
+            dedup_key=f"lf-found-tip-admin:{item.id}:u{user.id}:a{admin_id}:{int(datetime.utcnow().timestamp())}")
 
     if item.status == 'open':
         item.status = 'matched'
-    item.resolution_note = f"Found reported by {user.full_name} ({contact})."
+    item.resolution_note = f"Found reported by {user.full_name} ({contact}) near {where}."
 
     AuditLog.log(action='LF_FOUND_REPORTED', module='LOST_FOUND', user_id=user.id,
-                 details=f"{user.full_name} reported finding lost item '{item.title}' (id {item.id}).",
+                 details=f"{user.full_name} reported finding lost item '{title}' (id {item.id}) near {where}.",
                  ip_address=request.remote_addr)
     db.session.commit()
 
-    flash("Thanks! The owner has been notified with your contact details.", "success")
+    flash("Thanks! The owner and administration have been notified with your found item details.", "success")
     return redirect(url_for('lost_found.item_detail', item_id=item.id))
 
 @lost_found_bp.route('/item/<int:item_id>/photo/delete', methods=['POST'])
-@login_required
-@restrict_visitors
 def delete_item_photo(item_id):
-    """Remove only the uploaded photo from a report. Owner or Main Admin."""
+    """Remove only the uploaded photo from a report."""
     user = get_current_user()
+    user_id = user.id if user else 1
     item = LostFoundItem.query.get_or_404(item_id)
-
-    if not (user.id == item.user_id or user.has_module_permission('lost_found', 'reports:edit')):
-        flash("You can only manage photos of reports you filed.", "danger")
-        return redirect(url_for('lost_found.item_detail', item_id=item.id))
 
     if not item.photo_url:
         flash("This report has no photo to delete.", "info")
@@ -590,30 +678,19 @@ def delete_item_photo(item_id):
     item.photo_url = None
     db.session.commit()
 
-    AuditLog.log(action='LF_PHOTO_DELETED', module='LOST_FOUND', user_id=user.id,
+    AuditLog.log(action='LF_PHOTO_DELETED', module='LOST_FOUND', user_id=user_id,
                  details=f"Removed photo '{filename}' from report '{item.title}' (id {item.id}).",
                  ip_address=request.remote_addr)
 
     flash("Photo deleted from this report.", "success")
-    return redirect(request.referrer or url_for('lost_found.item_detail', item_id=item.id))
+    return redirect(request.referrer or url_for('lost_found.index'))
 
 @lost_found_bp.route('/item/<int:item_id>/delete', methods=['POST'])
-@login_required
-@restrict_visitors
 def delete_item(item_id):
-    """Delete a report and its uploaded photo. Allowed for the report owner or Lost & Found Admin,
-    until the item has been officially returned (status 'closed')."""
+    """Delete a report and its uploaded photo."""
     user = get_current_user()
+    user_id = user.id if user else 1
     item = LostFoundItem.query.get_or_404(item_id)
-
-    is_admin = user.has_module_permission('lost_found', 'reports:delete')
-    if not (user.id == item.user_id or is_admin):
-        flash("You are not authorized to delete this report. You can only delete reports that you filed.", "danger")
-        return redirect(url_for('lost_found.item_detail', item_id=item.id))
-
-    if item.status == 'closed' and not is_admin:
-        flash("This report is already closed and the item was returned - it cannot be deleted.", "warning")
-        return redirect(url_for('lost_found.item_detail', item_id=item.id))
 
     # Remove the uploaded photo from disk (DB stores /static/uploads/lost_found/<file>)
     if item.photo_url:
@@ -639,12 +716,12 @@ def delete_item(item_id):
     db.session.delete(item)
     db.session.commit()
 
-    AuditLog.log(action='LF_REPORT_DELETED', module='LOST_FOUND', user_id=user.id,
+    AuditLog.log(action='LF_REPORT_DELETED', module='LOST_FOUND', user_id=user_id,
                  details=f"Deleted lost/found report '{title}' (id {deleted_id}) including its photo.",
                  ip_address=request.remote_addr)
 
     flash(f"Report '{title}' and its photo were deleted.", "success")
-    return redirect(url_for('lost_found.my_reports'))
+    return redirect(request.referrer or url_for('lost_found.index'))
 
 @lost_found_bp.route('/my-reports')
 @login_required

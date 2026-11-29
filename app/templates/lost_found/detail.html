@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="container py-4">
-  
+
   <div class="mb-3">
     <a href="{{ url_for('lost_found.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill">
       <i class="fa-solid fa-arrow-left me-1"></i> Back to Registry
@@ -12,29 +12,39 @@
   </div>
 
   <div class="row g-4 mb-4">
-    
+
     <!-- Item Details Card -->
     <div class="col-lg-7">
       <div class="card campus-card border-0 shadow-sm p-4">
-        
+
         <div class="d-flex justify-content-between align-items-start mb-3">
           <div>
-            <span class="badge {% if item.report_type == 'lost' %}bg-danger{% else %}bg-success{% endif %} text-uppercase px-3 py-1 mb-2">
+            <span
+              class="badge {% if item.report_type == 'lost' %}bg-danger{% else %}bg-success{% endif %} text-uppercase px-3 py-1 mb-2">
               {{ item.report_type }}
             </span>
             <span class="badge bg-primary mb-2"><i class="fa-solid fa-building me-1"></i>{{ item.department }}</span>
             <span class="badge bg-secondary mb-2">{{ item.category }}</span>
-            {% if item.color or item.color_hint %}<span class="badge bg-light text-dark border mb-2"><i class="fa-solid fa-palette me-1"></i>{{ item.color or item.color_hint }}</span>{% endif %}
-            {% if item.item_date %}<span class="badge bg-info text-dark mb-2"><i class="fa-solid fa-calendar-day me-1"></i>{{ item.item_date }} ({{ item.time_slot }})</span>{% endif %}
-            {% if item.verified_by_admin_id %}<span class="badge bg-info text-dark mb-2"><i class="fa-solid fa-badge-check me-1"></i>Admin Verified</span>{% endif %}
-            {% if item.is_duplicate %}<span class="badge bg-secondary mb-2" title="Same reporter, same item - no duplicate alerts were sent"><i class="fa-regular fa-copy me-1"></i>Duplicate of report #{{ item.duplicate_of_id }}</span>{% endif %}
+            {% if item.color or item.color_hint %}<span class="badge bg-light text-dark border mb-2"><i
+                class="fa-solid fa-palette me-1"></i>{{ item.color or item.color_hint }}</span>{% endif %}
+            {% if item.item_date %}<span class="badge bg-info text-dark mb-2"><i
+                class="fa-solid fa-calendar-day me-1"></i>{{ item.item_date }} ({{ item.time_slot }})</span>{% endif %}
+            {% if item.verified_by_admin_id %}<span class="badge bg-info text-dark mb-2"><i
+                class="fa-solid fa-badge-check me-1"></i>Admin Verified</span>{% endif %}
+            {% if item.is_duplicate %}<span class="badge bg-secondary mb-2"
+              title="Same reporter, same item - no duplicate alerts were sent"><i
+                class="fa-regular fa-copy me-1"></i>Duplicate of report #{{ item.duplicate_of_id }}</span>{% endif %}
             <h3 class="fw-bold text-dark mb-1">{{ item.title }}</h3>
           </div>
           <div class="text-end">
-            <span class="badge {% if item.status == 'closed' %}bg-success{% elif item.status == 'claimed' %}bg-warning text-dark{% else %}bg-dark{% endif %} px-3 py-2 text-uppercase">{{ item.status }}</span>
-            {% if (is_owner or can_manage) and item.status != 'closed' %}
+            {% if item.status != 'open' %}
+            <span
+              class="badge {% if item.status == 'closed' %}bg-success{% elif item.status == 'claimed' %}bg-warning text-dark{% else %}bg-dark{% endif %} px-3 py-2 text-uppercase">{{
+              item.status }}</span>
+            {% endif %}
+            {% if item.status != 'closed' %}
             <form method="POST" action="{{ url_for('lost_found.delete_item', item_id=item.id) }}"
-                  onsubmit="return confirm('Delete this report and its photo permanently? This cannot be undone.');">
+              onsubmit="return confirm('Delete this report and its photo permanently? This cannot be undone.');">
               <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill mt-2">
                 <i class="fa-solid fa-trash me-1"></i> Delete Report
               </button>
@@ -46,15 +56,13 @@
         {% if item.photo_url %}
         <div class="rounded-3 overflow-hidden mb-4 border position-relative" style="max-height: 380px;">
           <img src="{{ item.photo_url }}" alt="{{ item.title }}" class="w-100 h-100 object-fit-cover">
-          {% if is_owner or can_manage %}
           <form method="POST" action="{{ url_for('lost_found.delete_item_photo', item_id=item.id) }}"
-                class="position-absolute top-0 end-0 m-2"
-                onsubmit="return confirm('Delete this photo? The report itself will stay, only the image is removed.');">
+            class="position-absolute top-0 end-0 m-2"
+            onsubmit="return confirm('Delete this photo? The report itself will stay, only the image is removed.');">
             <button type="submit" class="btn btn-sm btn-danger shadow-sm rounded-pill" title="Delete this photo">
               <i class="fa-solid fa-image me-1"></i><i class="fa-solid fa-trash"></i>
             </button>
           </form>
-          {% endif %}
         </div>
         {% endif %}
 
@@ -64,86 +72,106 @@
         <div class="row g-3 p-3 bg-light rounded-3 mb-4">
           <div class="col-sm-6">
             <span class="text-muted small fw-bold d-block">Department / Branch</span>
-            <span class="fw-bold text-dark"><i class="fa-solid fa-building text-primary me-1"></i> {{ item.department }}</span>
+            <span class="fw-bold text-dark"><i class="fa-solid fa-building text-primary me-1"></i> {{ item.department
+              }}</span>
           </div>
           <div class="col-sm-6">
             <span class="text-muted small fw-bold d-block">Item Colour</span>
-            <span class="fw-bold text-dark"><i class="fa-solid fa-palette text-secondary me-1"></i> {{ item.color or item.color_hint or 'Not specified' }}</span>
+            <span class="fw-bold text-dark"><i class="fa-solid fa-palette text-secondary me-1"></i> {{ item.color or
+              item.color_hint or 'Not specified' }}</span>
           </div>
           <div class="col-sm-6">
             <span class="text-muted small fw-bold d-block">Reported Location</span>
-            <span class="fw-bold text-dark"><i class="fa-solid fa-location-dot text-danger me-1"></i> {{ item.location_reported }}</span>
+            <span class="fw-bold text-dark"><i class="fa-solid fa-location-dot text-danger me-1"></i> {{
+              item.location_reported }}</span>
           </div>
           <div class="col-sm-6">
             <span class="text-muted small fw-bold d-block">Incident Date &amp; Time</span>
-            <span class="fw-bold text-dark"><i class="fa-solid fa-clock text-primary me-1"></i> {{ item.item_date or (item.date_time_reported|ist) }} &bull; {{ item.time_slot }}</span>
+            <span class="fw-bold text-dark"><i class="fa-solid fa-clock text-primary me-1"></i> {{ item.item_date or
+              (item.date_time_reported|ist) }} &bull; {{ item.time_slot }}</span>
           </div>
           {% if item.identification_marks %}
           <div class="col-12">
             <span class="text-muted small fw-bold d-block">Identification Marks</span>
-            <span class="fw-bold text-dark"><i class="fa-solid fa-fingerprint text-warning me-1"></i> {{ item.identification_marks }}</span>
+            <span class="fw-bold text-dark"><i class="fa-solid fa-fingerprint text-warning me-1"></i> {{
+              item.identification_marks }}</span>
           </div>
           {% endif %}
           <div class="col-sm-6">
             <span class="text-muted small fw-bold d-block">Reported By</span>
             {% if is_member or is_owner or is_admin %}
-              <span class="fw-bold text-dark">{{ item.reporter.full_name }} ({{ item.reporter.role.replace('_', ' ').title() }})</span>
+            <span class="fw-bold text-dark">{{ item.reporter.full_name }} ({{ item.reporter.role.replace('_', '
+              ').title() }})</span>
             {% else %}
-              <span class="fw-bold text-dark">A campus member</span>
+            <span class="fw-bold text-dark">A campus member</span>
             {% endif %}
           </div>
           <div class="col-sm-6">
             <span class="text-muted small fw-bold d-block">Contact</span>
             {% if contact_public or is_owner or is_admin %}
-              <span class="fw-bold text-dark">{{ item.contact_phone or (item.reporter.phone if item.reporter else '') or (item.reporter.email if item.reporter else '') or 'Available via Admin' }}</span>
+            <span class="fw-bold text-dark">{{ item.contact_phone or (item.reporter.phone if item.reporter else '') or
+              (item.reporter.email if item.reporter else '') or 'Available via Admin' }}</span>
             {% elif is_member %}
-              <span class="fw-bold text-muted"><i class="fa-solid fa-lock me-1 small"></i> Hidden &mdash; this reporter opted out of public contact. Use the buttons on this page or ask campus administration.</span>
+            <span class="fw-bold text-muted"><i class="fa-solid fa-lock me-1 small"></i> Hidden &mdash; this reporter
+              opted out of public contact. Use the buttons on this page or ask campus administration.</span>
             {% else %}
-              <span class="fw-bold text-muted"><i class="fa-solid fa-lock me-1 small"></i> Private (coordinate via a claim)</span>
+            <span class="fw-bold text-muted"><i class="fa-solid fa-lock me-1 small"></i> Private (coordinate via a
+              claim)</span>
             {% endif %}
           </div>
         </div>
 
         <!-- Status timeline (Phase 4: collect & return tracking) -->
         <div class="d-flex flex-wrap gap-2 small mb-4">
-          <span class="badge bg-light text-dark border"><i class="fa-solid fa-flag me-1 text-primary"></i>Reported {{ item.created_at|ist('%d %b') }}</span>
+          <span class="badge bg-light text-dark border"><i class="fa-solid fa-flag me-1 text-primary"></i>Reported {{
+            item.created_at|ist('%d %b') }}</span>
           {% if item.status in ('matched', 'claimed', 'closed') %}
-          <span class="badge bg-light text-dark border"><i class="fa-solid fa-link me-1 text-warning"></i>Matched / Verified</span>
+          <span class="badge bg-light text-dark border"><i class="fa-solid fa-link me-1 text-warning"></i>Matched /
+            Verified</span>
           {% endif %}
           {% if item.claimed_by_user_id %}
-          <span class="badge bg-light text-dark border"><i class="fa-solid fa-hand-holding-hand me-1 text-info"></i>Claimed</span>
+          <span class="badge bg-light text-dark border"><i
+              class="fa-solid fa-hand-holding-hand me-1 text-info"></i>Claimed</span>
           {% endif %}
           {% if item.status == 'closed' and item.collected_at %}
-          <span class="badge bg-success"><i class="fa-solid fa-box-archive me-1"></i>Collected &amp; Returned {{ item.collected_at|ist('%d %b %Y') }}</span>
+          <span class="badge bg-success"><i class="fa-solid fa-box-archive me-1"></i>Collected &amp; Returned {{
+            item.collected_at|ist('%d %b %Y') }}</span>
           {% endif %}
         </div>
 
         <!-- Owner note / ownership-claim box (claims apply to FOUND items) -->
         {% if current_user and current_user.id == item.user_id %}
-          <div class="alert alert-info small mb-0 rounded-3">
-            <i class="fa-solid fa-circle-info me-1"></i> This is your report.{% if item.report_type == 'found' %} Pending ownership claims are listed on the right.{% endif %}
-          </div>
-        {% elif item.report_type == 'found' and item.status in ('open', 'matched') and current_user and current_user.role != 'visitor' %}
-          {% if my_pending_claim %}
-            <div class="alert alert-warning small rounded-3 mb-0">
-              <i class="fa-solid fa-hourglass-half me-1"></i> Your claim on this item is <strong>pending administration verification</strong>.
-            </div>
-          {% else %}
-          <div class="border-top pt-3">
-            <h6 class="fw-bold"><i class="fa-solid fa-hand-holding-hand text-primary me-1"></i> Claim This Item</h6>
-            <p class="small text-muted mb-2">Is this your belonging? Describe identifying details only the true owner would know (brand, scratches, contents). Your statement stays <strong>private</strong> and is reviewed only by campus administration before any handover.</p>
-            <form method="POST" action="{{ url_for('lost_found.claim_item', item_id=item.id) }}">
-              <textarea name="proof_statement" rows="3" class="form-control mb-2" placeholder="e.g. The bottle has a USN sticker 4GH22CS054 and a dent near the cap..." required minlength="15"></textarea>
-              <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
-                <i class="fa-solid fa-paper-plane me-1"></i> Submit Claim for Verification
-              </button>
-            </form>
-          </div>
-          {% endif %}
+        <div class="alert alert-info small mb-0 rounded-3">
+          <i class="fa-solid fa-circle-info me-1"></i> This is your report.{% if item.report_type == 'found' %} Pending
+          ownership claims are listed on the right.{% endif %}
+        </div>
+        {% elif item.report_type == 'found' and item.status in ('open', 'matched') and current_user and
+        current_user.role != 'visitor' %}
+        {% if my_pending_claim %}
+        <div class="alert alert-warning small rounded-3 mb-0">
+          <i class="fa-solid fa-hourglass-half me-1"></i> Your claim on this item is <strong>pending administration
+            verification</strong>.
+        </div>
+        {% else %}
+        <div class="border-top pt-3">
+          <h6 class="fw-bold"><i class="fa-solid fa-hand-holding-hand text-primary me-1"></i> Claim This Item</h6>
+          <p class="small text-muted mb-2">Is this your belonging? Describe identifying details only the true owner
+            would know (brand, scratches, contents). Your statement stays <strong>private</strong> and is reviewed only
+            by campus administration before any handover.</p>
+          <form method="POST" action="{{ url_for('lost_found.claim_item', item_id=item.id) }}">
+            <textarea name="proof_statement" rows="3" class="form-control mb-2"
+              placeholder="e.g. The bottle has a USN sticker 4GH22CS054 and a dent near the cap..." required
+              minlength="15"></textarea>
+            <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+              <i class="fa-solid fa-paper-plane me-1"></i> Submit Claim for Verification
+            </button>
+          </form>
+        </div>
+        {% endif %}
         {% elif not current_user %}
-          <div class="alert alert-secondary small rounded-3 mb-0">
-            <a href="{{ url_for('auth.login') }}">Sign in</a> to view contact details and coordinate a return.
-          </div>
+        <div class="alert alert-secondary small rounded-3 mb-0">
+          <a href="{{ url_for('auth.login') }}">Sign in</a> to view contact details and coordinate a return.
+        </div>
         {% endif %}
 
       </div>
@@ -157,23 +185,126 @@
           <i class="fa-solid fa-hand-holding-heart text-success fa-xl"></i>
           <div>
             <h5 class="fw-bold text-dark mb-0">Found this item?</h5>
-            <div class="small text-muted">Let {{ item.reporter.full_name if item.reporter else 'the owner' }} know &mdash; your contact details are shared publicly so you can arrange the return.</div>
+            <div class="small text-muted">Let {{ item.reporter.full_name if item.reporter else 'the owner' }} know
+              &mdash; submit your find details below. The owner and campus administration will be notified immediately.</div>
           </div>
         </div>
-        <form method="POST" action="{{ url_for('lost_found.report_found', item_id=item.id) }}">
-          <div class="mb-2">
-            <label class="form-label fw-bold small text-secondary">Your contact number / email</label>
-            <input type="text" name="contact" class="form-control" value="{{ current_user.phone or current_user.email or '' }}" placeholder="+91 98450 XXXXX" required>
-          </div>
-          <div class="mb-2">
-            <label class="form-label fw-bold small text-secondary">Where did you find it? (optional)</label>
-            <input type="text" name="found_location" class="form-control" placeholder="e.g. CSE Lab 2 bench">
-          </div>
+        <form method="POST" id="reportFoundForm" action="{{ url_for('lost_found.report_found', item_id=item.id) }}" enctype="multipart/form-data">
+          <!-- 1. College Department / Branch * -->
           <div class="mb-3">
-            <label class="form-label fw-bold small text-secondary">Message to the owner (optional)</label>
-            <textarea name="note" rows="2" class="form-control" placeholder="e.g. It is safe with me at the hostel office."></textarea>
+            <label class="form-label fw-bold small text-secondary">College Department / Branch <span class="text-danger">*</span></label>
+            <div class="d-flex flex-wrap gap-2 p-2 rounded-3 border bg-light">
+              {% set branch_list = branches or ['CSE', 'ECE', 'EEE', 'Civil', 'Mechanical', 'AIML', 'ISE', 'Other'] %}
+              {% for b in branch_list %}
+              <div class="form-check form-check-inline m-0">
+                <input class="form-check-input" type="radio" name="department" id="found_branch_{{ b }}" value="{{ b }}" {% if (item.department and b == item.department) or (not item.department and b == 'CSE') %}checked{% endif %} required>
+                <label class="form-check-label small fw-semibold" for="found_branch_{{ b }}">{{ b }}</label>
+              </div>
+              {% endfor %}
+            </div>
+            <div class="form-text small">Select the college branch/department where you found this item.</div>
           </div>
-          <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm w-100">
+
+          <!-- 2. Item Title / Name * -->
+          <div class="mb-3">
+            <label class="form-label fw-bold small text-secondary">Item Title / Name <span class="text-danger">*</span></label>
+            <input type="text" name="title" class="form-control" value="{{ item.title }}" placeholder="e.g. Casio Scientific Calculator / Blue Flask" required>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <!-- 3. Item Colour * -->
+            <div class="col-sm-6">
+              <label class="form-label fw-bold small text-secondary">Item Colour <span class="text-danger">*</span></label>
+              <input type="text" name="color" class="form-control" value="{{ item.color or item.color_hint or '' }}" placeholder="e.g. Matte Black / Silver" required>
+            </div>
+            <!-- 4. Last Seen Location * -->
+            <div class="col-sm-6">
+              <label class="form-label fw-bold small text-secondary">Last Seen Location <span class="text-danger">*</span></label>
+              <input type="text" name="found_location" class="form-control" placeholder="e.g. CSE Lab 2 / Canteen / Library" required>
+            </div>
+          </div>
+
+          <!-- 5. Contact Number * -->
+          <div class="mb-3">
+            <label class="form-label fw-bold small text-secondary">Contact Number <span class="text-danger">*</span></label>
+            <input type="tel" name="contact" class="form-control" value="{{ current_user.phone or current_user.email or '' }}" placeholder="+91 98450 XXXXX" required>
+          </div>
+
+          <!-- 6. Lost / Found Date (DD/MM/YYYY) * -->
+          <div class="mb-3">
+            <label class="form-label fw-bold small text-secondary">Lost / Found Date (DD/MM/YYYY) <span class="text-danger">*</span></label>
+            <div class="input-group">
+              <input type="text" name="found_date" id="foundDateInput" class="form-control" placeholder="DD/MM/YYYY" pattern="^(0[1-9]|[12][0-9]|3[01])/(0[1-9]|1[0-2])/\d{4}$" title="Please enter in DD/MM/YYYY format" required>
+              <div class="position-relative d-inline-flex">
+                <button class="btn btn-outline-secondary rounded-end rounded-start-0 px-3 d-flex align-items-center justify-content-center h-100" type="button" title="Open Calendar" tabindex="-1">
+                  <i class="fa-solid fa-calendar-day"></i>
+                </button>
+                <input type="date" id="nativeFoundDatePicker"
+                       tabindex="-1"
+                       aria-label="Pick date from calendar"
+                       style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 5;"
+                       onfocus="syncFoundDateToPicker(this)"
+                       onmousedown="syncFoundDateToPicker(this)"
+                       onclick="syncFoundDateToPicker(this); try { this.showPicker(); } catch(e) {}"
+                       onchange="syncPickerToFoundDate(this)">
+              </div>
+            </div>
+            <div class="form-text small">Date format: DD/MM/YYYY (click calendar icon or type directly).</div>
+          </div>
+
+          <!-- 7. Incident Time Slot * -->
+          <div class="mb-3">
+            <label class="form-label fw-bold small text-secondary">Incident Time Slot <span class="text-danger">*</span></label>
+            <div class="d-flex flex-wrap gap-2 p-2 rounded-3 border bg-light align-items-center">
+              <div class="form-check form-check-inline m-0">
+                <input class="form-check-input" type="radio" name="time_slot" id="found_time_morning" value="Morning" checked required>
+                <label class="form-check-label small fw-semibold" for="found_time_morning"><i class="fa-regular fa-sun text-warning me-1"></i> Morning</label>
+              </div>
+              <div class="form-check form-check-inline m-0">
+                <input class="form-check-input" type="radio" name="time_slot" id="found_time_afternoon" value="Afternoon" required>
+                <label class="form-check-label small fw-semibold" for="found_time_afternoon"><i class="fa-solid fa-cloud-sun text-warning me-1"></i> Afternoon</label>
+              </div>
+              <div class="form-check form-check-inline m-0">
+                <input class="form-check-input" type="radio" name="time_slot" id="found_time_night" value="Night" required>
+                <label class="form-check-label small fw-semibold" for="found_time_night"><i class="fa-solid fa-moon text-info me-1"></i> Night</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 8. Identification Marks (Optional unique marks)* -->
+          <div class="mb-3">
+            <label class="form-label fw-bold small text-secondary">Identification Marks <span class="text-muted fw-normal">(Optional unique marks)</span></label>
+            <input type="text" name="identification_marks" class="form-control" placeholder="e.g. Scratches on back cover, Batman sticker, engravings...">
+            <div class="form-text small">Mention any scratches, damage, stickers, unique decals or engravings.</div>
+          </div>
+
+          <!-- 9. Item Description * -->
+          <div class="mb-3">
+            <label class="form-label fw-bold small text-secondary">Item Description <span class="text-danger">*</span></label>
+            <textarea name="description" rows="3" class="form-control" placeholder="Describe the item condition, exact spot where found, or message to the owner..." required></textarea>
+          </div>
+
+          <!-- 10. Upload Photograph (Required for found items — JPG, PNG, WEBP, max 8 MB) -->
+          <div class="mb-4">
+            <label class="form-label fw-bold small text-secondary">Upload Photograph <span class="text-danger">*</span> <span class="text-danger small fw-semibold">(Required &mdash; JPG, PNG, WEBP, max 8 MB)</span></label>
+            <input type="file" name="photo" id="foundPhotoInput" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/*" onchange="handleFoundPhotoSelect(this)" required>
+            <div class="form-text small text-muted"><i class="fa-solid fa-camera text-primary me-1"></i>Photograph is required so the owner and administration can visually verify that you found the item.</div>
+            <!-- Live Photo Preview Card -->
+            <div id="foundPhotoPreviewCard" class="mt-2 p-2 rounded-3 border d-none bg-light" style="max-width: 100%;">
+              <div class="small fw-bold text-success mb-1 d-flex align-items-center gap-1">
+                <i class="fa-solid fa-circle-check"></i> Photograph Selected
+              </div>
+              <img id="foundPhotoPreviewImg" src="" alt="Selected Preview" class="rounded-2 shadow-sm w-100" style="max-height: 180px; object-fit: cover;">
+              <div class="d-flex justify-content-between align-items-center mt-2">
+                <span id="foundPhotoPreviewDetails" class="small text-muted text-truncate" style="max-width: 200px;"></span>
+                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0" onclick="clearFoundPhotoSelection()" title="Remove photograph">
+                  <i class="fa-solid fa-xmark me-1"></i>Remove
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" id="notifyOwnerBtn" class="btn btn-success rounded-pill px-4 py-2 fw-bold shadow-sm w-100">
             <i class="fa-solid fa-paper-plane me-1"></i> Notify the owner
           </button>
         </form>
@@ -191,24 +322,27 @@
 
       {% if (is_owner or is_admin) and item.report_type == 'found' %}
       <div class="card campus-card border-0 shadow-sm p-4">
-        <h5 class="fw-bold text-dark mb-3"><i class="fa-solid fa-stamp text-primary me-2"></i>Claims &amp; Verification</h5>
+        <h5 class="fw-bold text-dark mb-3"><i class="fa-solid fa-stamp text-primary me-2"></i>Claims &amp; Verification
+        </h5>
         {% if claims %}
-          <p class="small text-muted">Review claims below; proof statements are shown only to Main Admin.</p>
-          {% for c in claims %}
-          <div class="border rounded-3 p-3 mb-2 bg-light small">
-            <div class="d-flex justify-content-between">
-              <strong>{{ c.claimant.full_name if c.claimant else 'Unknown claimant' }}</strong>
-              <span class="badge {% if c.status == 'pending' %}bg-warning text-dark{% elif c.status == 'approved' %}bg-success{% else %}bg-danger{% endif %} text-uppercase">{{ c.status }}</span>
-            </div>
-            <div class="text-muted mb-1">{{ c.created_at|ist }}</div>
-            {% if is_admin %}
-            <div class="fst-italic border-start ps-2 mb-1">"{{ c.proof_statement }}"</div>
-            {% if c.decision_note %}<div class="text-secondary">Admin note: {{ c.decision_note }}</div>{% endif %}
-            {% endif %}
+        <p class="small text-muted">Review claims below; proof statements are shown only to Main Admin.</p>
+        {% for c in claims %}
+        <div class="border rounded-3 p-3 mb-2 bg-light small">
+          <div class="d-flex justify-content-between">
+            <strong>{{ c.claimant.full_name if c.claimant else 'Unknown claimant' }}</strong>
+            <span
+              class="badge {% if c.status == 'pending' %}bg-warning text-dark{% elif c.status == 'approved' %}bg-success{% else %}bg-danger{% endif %} text-uppercase">{{
+              c.status }}</span>
           </div>
-          {% endfor %}
+          <div class="text-muted mb-1">{{ c.created_at|ist }}</div>
+          {% if is_admin %}
+          <div class="fst-italic border-start ps-2 mb-1">"{{ c.proof_statement }}"</div>
+          {% if c.decision_note %}<div class="text-secondary">Admin note: {{ c.decision_note }}</div>{% endif %}
+          {% endif %}
+        </div>
+        {% endfor %}
         {% else %}
-          <p class="small text-muted mb-0">No ownership claims recorded on this report yet.</p>
+        <p class="small text-muted mb-0">No ownership claims recorded on this report yet.</p>
         {% endif %}
       </div>
       {% endif %}
@@ -217,4 +351,95 @@
   </div>
 
 </div>
+
+<script>
+  // Auto-fill today's date if date field is empty
+  (function initDefaultFoundDate() {
+    const input = document.getElementById('foundDateInput');
+    if (input && !input.value.trim()) {
+      const today = new Date();
+      const dd = String(today.getDate()).padStart(2, '0');
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const yyyy = today.getFullYear();
+      input.value = `${dd}/${mm}/${yyyy}`;
+    }
+  })();
+
+  function syncFoundDateToPicker(picker) {
+    if (!picker) picker = document.getElementById('nativeFoundDatePicker');
+    const input = document.getElementById('foundDateInput');
+    if (!input || !picker) return;
+    const cur = input.value.trim();
+    const match = cur.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (match) {
+      const day = match[1].padStart(2, '0');
+      const month = match[2].padStart(2, '0');
+      const year = match[3];
+      picker.value = `${year}-${month}-${day}`;
+    }
+  }
+
+  function syncPickerToFoundDate(picker) {
+    if (!picker) picker = document.getElementById('nativeFoundDatePicker');
+    const input = document.getElementById('foundDateInput');
+    if (!input || !picker || !picker.value) return;
+    const parts = picker.value.split('-');
+    if (parts.length === 3) {
+      input.value = `${parts[2]}/${parts[1]}/${parts[0]}`;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
+
+  function handleFoundPhotoSelect(input) {
+    const card = document.getElementById('foundPhotoPreviewCard');
+    const img = document.getElementById('foundPhotoPreviewImg');
+    const details = document.getElementById('foundPhotoPreviewDetails');
+    if (input.files && input.files[0]) {
+      const file = input.files[0];
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        img.src = e.target.result;
+        const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+        details.textContent = `${file.name} (${sizeMb} MB)`;
+        card.classList.remove('d-none');
+      };
+      reader.readAsDataURL(file);
+    } else {
+      clearFoundPhotoSelection();
+    }
+  }
+
+  function clearFoundPhotoSelection() {
+    const input = document.getElementById('foundPhotoInput');
+    const card = document.getElementById('foundPhotoPreviewCard');
+    const img = document.getElementById('foundPhotoPreviewImg');
+    const details = document.getElementById('foundPhotoPreviewDetails');
+    if (input) input.value = '';
+    if (img) img.src = '';
+    if (details) details.textContent = '';
+    if (card) card.classList.add('d-none');
+  }
+
+  const foundForm = document.getElementById('reportFoundForm');
+  if (foundForm) {
+    foundForm.addEventListener('submit', function(e) {
+      const photoInput = document.getElementById('foundPhotoInput');
+      if (!photoInput || !photoInput.files || photoInput.files.length === 0) {
+        e.preventDefault();
+        alert('Photograph is required for found items so the owner and administration can visually verify it.');
+        if (photoInput) {
+          photoInput.focus();
+          photoInput.classList.add('is-invalid');
+        }
+        return false;
+      }
+      const btn = document.getElementById('notifyOwnerBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> Submitting &amp; Notifying...';
+      }
+    });
+  }
+</script>
 {% endblock %}

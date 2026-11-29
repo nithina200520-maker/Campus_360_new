@@ -85,6 +85,28 @@ def ensure_npm_dependencies(npm_cmd):
                 check=True
             )
 
+def free_ports(ports):
+    """Automatically frees listening ports from any stale or orphaned background processes."""
+    if sys.platform != "win32":
+        return
+    for port in ports:
+        try:
+            output = subprocess.check_output(f'netstat -ano | findstr ":{port} "', shell=True, text=True, stderr=subprocess.DEVNULL)
+            pids = set()
+            for line in output.strip().splitlines():
+                parts = line.strip().split()
+                if len(parts) >= 5 and "LISTENING" in line:
+                    pid = parts[-1]
+                    if pid.isdigit() and int(pid) != os.getpid():
+                        pids.add(pid)
+            for pid in pids:
+                try:
+                    subprocess.run(["taskkill", "/F", "/T", "/PID", pid], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                except Exception:
+                    pass
+        except Exception:
+            pass
+
 def main():
     signal.signal(signal.SIGINT, cleanup_and_exit)
     signal.signal(signal.SIGTERM, cleanup_and_exit)
@@ -117,15 +139,21 @@ def main():
     # Command executables
     node_cmd = "node"
     npm_cmd = "npm.cmd" if sys.platform == "win32" else "npm"
+
+    # Automatically free ports if any stale processes are lingering
+    free_ports([flask_port, module_api_port, frontend_port])
+    time.sleep(0.5)
+
     ensure_npm_dependencies(npm_cmd)
 
     # Start Flask: shared account database and authentication API
     print(f"  [*] Starting Shared Auth Service (Flask on port {flask_port})...")
+    flask_cmd = [
+        sys.executable, "-c",
+        f"from app import create_app; app = create_app(); app.run(host='0.0.0.0', port={flask_port}, threaded=True, debug=False)"
+    ]
     flask_proc = subprocess.Popen(
-        [
-            sys.executable, "-m", "flask", "--app", "app:create_app",
-            "run", "--reload", "--host", "0.0.0.0", "--port", flask_port
-        ],
+        flask_cmd,
         cwd=PROJECT_ROOT,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
@@ -180,26 +208,37 @@ def main():
         time.sleep(2.5)
         try:
             print(f"  [✔] Opening default browser to {frontend_url}/ ...\n")
-            webbrowser.open(frontend_url)
+            if sys.platform == "win32":
+                subprocess.Popen(["cmd", "/c", "start", frontend_url], shell=True)
+            else:
+                webbrowser.open(frontend_url)
         except Exception:
-            pass
+            try:
+                webbrowser.open(frontend_url)
+            except Exception:
+                pass
 
     threading.Thread(target=open_browser, daemon=True).start()
 
-    # Keep main thread alive
+    # Keep main thread alive with auto-healing restart for resilience
     try:
         while True:
-            # Check if any process terminated unexpectedly
             if flask_proc.poll() is not None:
-                print("  [!] Shared auth process ended.")
-                break
+                print("  [!] Shared auth service stopped, auto-restarting...")
+                flask_proc = subprocess.Popen(flask_cmd, cwd=PROJECT_ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+                processes.append(flask_proc)
+                threading.Thread(target=stream_output, args=(flask_proc, "[AUTH]", "33"), daemon=True).start()
             if backend_proc.poll() is not None:
-                print("  [!] Module API process ended.")
-                break
+                print("  [!] Module API service stopped, auto-restarting...")
+                backend_proc = subprocess.Popen([node_cmd, os.path.join(SERVER_DIR, "index.js")], cwd=PROJECT_ROOT, env=backend_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+                processes.append(backend_proc)
+                threading.Thread(target=stream_output, args=(backend_proc, "[API]", "32"), daemon=True).start()
             if frontend_proc.poll() is not None:
-                print("  [!] Frontend process ended.")
-                break
-            time.sleep(0.5)
+                print("  [!] Frontend service stopped, auto-restarting...")
+                frontend_proc = subprocess.Popen([npm_cmd, "--prefix", "client", "run", "dev", "--", "--host", "0.0.0.0"], cwd=PROJECT_ROOT, env=frontend_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+                processes.append(frontend_proc)
+                threading.Thread(target=stream_output, args=(frontend_proc, "[FRONTEND]", "36"), daemon=True).start()
+            time.sleep(1.0)
     except KeyboardInterrupt:
         pass
     finally:

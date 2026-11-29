@@ -1,5 +1,5 @@
-import React, { useState, useRef } from 'react';
-import { Compass, Box, UtensilsCrossed, Bell, User, LogOut, Shield, ChevronRight, ArrowLeft, LayoutDashboard, Briefcase, X, CheckCircle2, MapPin, Trash2 } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Compass, Box, UtensilsCrossed, Bell, User, LogOut, Shield, ChevronRight, ArrowLeft, LayoutDashboard, Briefcase, X, CheckCircle2, MapPin, Trash2, GraduationCap } from 'lucide-react';
 
 const INITIAL_NOTIFICATIONS = [
   { id: 1, title: 'VTU Exam Schedule Announced', body: '5th & 7th semester theoretical examinations commence Dec 18.', time: '10m ago' },
@@ -132,13 +132,51 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
   const [unreadCount, setUnreadCount] = useState(INITIAL_NOTIFICATIONS.length);
 
-  const handleDeleteNotification = (id) => {
+  useEffect(() => {
+    const fetchLiveNotifications = async () => {
+      try {
+        const res = await fetch(`/api/notifications?role=${encodeURIComponent(currentUser?.role || 'student')}&userId=${encodeURIComponent(currentUser?.id || '')}`);
+        const data = await res.json();
+        if (data.success && Array.isArray(data.notifications) && data.notifications.length > 0) {
+          setNotifications(data.notifications.map(n => ({
+            id: n.id,
+            title: n.title,
+            body: n.message || n.body,
+            time: n.time || 'Recently',
+            isRead: n.isRead,
+            linkUrl: n.linkUrl || '/exams'
+          })));
+          setUnreadCount(data.unreadCount !== undefined ? data.unreadCount : data.notifications.filter(n => !n.isRead).length);
+        }
+      } catch {}
+    };
+    fetchLiveNotifications();
+    const interval = setInterval(fetchLiveNotifications, 8000);
+    return () => clearInterval(interval);
+  }, [currentUser]);
+
+  const handleDeleteNotification = async (id) => {
+    try {
+      await fetch('/api/exams/notifications/mark-read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id })
+      });
+    } catch {}
     setNotifications((prev) => prev.filter((n) => n.id !== id));
     setUnreadCount((prev) => Math.max(0, prev - 1));
   };
 
-  const handleMarkAllRead = () => {
+  const handleMarkAllRead = async () => {
+    try {
+      await fetch('/api/exams/notifications/mark-read', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: 'all' })
+      });
+    } catch {}
     setUnreadCount(0);
+    setNotifications((prev) => prev.map(n => ({ ...n, isRead: true })));
   };
 
   const handleClearAll = () => {
@@ -154,14 +192,12 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
   const getDashboardTarget = () => {
     if (!currentUser) return 'landing';
     if (isMainAdmin) return 'admin-dashboard';
-    if (isScopedAdmin) return 'module-admin-dashboard';
     if (currentUser.role === 'faculty' || currentUser.role === 'teacher') return 'faculty-dashboard';
     return 'dashboard';
   };
 
   const getDashboardLabel = () => {
     if (isMainAdmin) return 'Main Admin Dashboard';
-    if (isScopedAdmin) return 'Module Admin Dashboard';
     if (currentUser?.role === 'faculty' || currentUser?.role === 'teacher') return 'Faculty Dashboard';
     return 'Student Dashboard';
   };
@@ -176,9 +212,8 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
   const dashboardTarget = getDashboardTarget();
   const isDashboardActive = currentPage === 'dashboard'
     || currentPage === 'faculty-dashboard'
-    || currentPage === 'admin-dashboard'
-    || currentPage === 'module-admin-dashboard';
-  const canAccessModule = (slugs) => !isScopedAdmin || slugs.some((slug) => adminModuleSlugs.includes(slug));
+    || currentPage === 'admin-dashboard';
+  const canAccessModule = () => true;
 
   return (
     <header className="sticky top-0 z-50 bg-[#060b18]/85 backdrop-blur-md border-b border-cyan-500/20">
@@ -197,7 +232,7 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
           {currentUser && (
             <span className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] border uppercase font-bold tracking-wider ${getRoleBadgeStyle(currentUser.role)}`}>
               <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse"></span>
-              {isMainAdmin ? 'Main Admin' : isScopedAdmin ? 'Module Admin' : currentUser.role}
+              {isMainAdmin ? 'Main Admin' : isScopedAdmin ? 'Allotted Admin' : ((currentUser.role === 'faculty' || currentUser.role === 'teacher') ? 'Faculty' : currentUser.role)}
             </span>
           )}
         </div>
@@ -207,7 +242,7 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         {/* Left side: Back Button + Brand logo */}
         <div className="flex items-center gap-3">
-          {canGoBack && (currentPage === 'auth' || currentPage === 'auth-login' || currentPage === 'auth-register') && (
+          {canGoBack && (
             <button
               onClick={onBack}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-950/80 border border-cyan-400/60 text-cyan-300 hover:text-white hover:bg-cyan-500/30 hover:border-cyan-300 shadow-[0_0_18px_rgba(0,242,254,0.35)] transition-all text-xs font-bold group cursor-pointer"
@@ -254,7 +289,24 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
                 <LayoutDashboard className="w-4 h-4 text-cyan-400" />
                 <span>{getDashboardLabel()}</span>
               </button>
-              {canAccessModule(['navigation', 'campus_navigation']) && <button
+
+              {/* If Allotted Module Admin, also provide direct link to Module Admin Workspace */}
+              {isScopedAdmin && !isMainAdmin && (
+                <button
+                  onClick={() => setCurrentPage('module-admin-dashboard')}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all ${
+                    currentPage === 'module-admin-dashboard'
+                      ? 'bg-violet-500/25 text-violet-300 border border-violet-400/50 shadow-[0_0_15px_rgba(139,92,246,0.3)]'
+                      : 'text-violet-300 hover:text-white hover:bg-violet-500/10 border border-violet-500/20'
+                  }`}
+                  title="Allotted Admin Management Workspace"
+                >
+                  <Shield className="w-4 h-4 text-violet-400" />
+                  <span>Module Admin</span>
+                </button>
+              )}
+
+              <button
                 onClick={() => setCurrentPage('navigation')}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all ${
                   currentPage === 'navigation'
@@ -264,8 +316,9 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
               >
                 <Compass className="w-4 h-4 text-cyan-400" />
                 Campus Navigation
-              </button>}
-              {canAccessModule(['lost_found']) && <button
+              </button>
+
+              <button
                 onClick={() => setCurrentPage('lost-found')}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all ${
                   currentPage === 'lost-found'
@@ -275,8 +328,9 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
               >
                 <Box className="w-4 h-4 text-cyan-400" />
                 Lost & Found
-              </button>}
-              {canAccessModule(['canteen', 'smart_canteen']) && <button
+              </button>
+
+              <button
                 onClick={() => setCurrentPage('canteen')}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all ${
                   currentPage === 'canteen'
@@ -286,7 +340,19 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
               >
                 <UtensilsCrossed className="w-4 h-4 text-cyan-400" />
                 Smart Canteen
-              </button>}
+              </button>
+
+              <button
+                onClick={() => setCurrentPage('exams')}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all ${
+                  currentPage === 'exams'
+                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 shadow-[0_0_15px_rgba(6,182,212,0.25)]'
+                    : 'text-slate-300 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <GraduationCap className="w-4 h-4 text-cyan-400" />
+                Exam Management
+              </button>
             </>
           )}
         </nav>
@@ -441,7 +507,7 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
               {/* Single Source of Truth for Logged-in User Pill */}
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0c1a35] border border-cyan-400/30 text-sm">
                 <div className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs border ${
-                  currentUser.role === 'faculty' 
+                  currentUser.role === 'faculty' || currentUser.role === 'teacher' 
                     ? 'bg-amber-500/20 text-amber-300 border-amber-400/40' 
                     : currentUser.role === 'admin'
                     ? 'bg-blue-500/20 text-blue-300 border-blue-400/40'

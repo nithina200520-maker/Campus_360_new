@@ -1153,7 +1153,7 @@ export default function AuthPortal({
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="e.g. EMP-CSE-042 or faculty email"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#060e20] border border-cyan-500/30 text-white placeholder-slate-500 text-xs uppercase focus:outline-none focus:border-cyan-300 font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#060e20] border border-cyan-500/30 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-cyan-300"
                   />
                 </div>
               </div>

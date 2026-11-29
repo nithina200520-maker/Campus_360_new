@@ -7,7 +7,7 @@ DEFAULT_ADMIN_MODULES = (
     ('lost_found', 'Lost & Found', 'Lost and found reports, claims, and returns'),
     ('navigation', 'Campus Navigation', 'Campus map and navigation content'),
     ('canteen', 'Smart Canteen', 'Canteen menu and order operations'),
-    ('exam', 'Exam Room Finder', 'Exam schedules and room information'),
+    ('exam', 'Exam Management System', 'Exam schedules, room allocations, timetables, and notifications'),
 )
 
 DEFAULT_MODULE_PERMISSIONS = (
@@ -18,10 +18,19 @@ LOST_FOUND_PERMISSIONS = DEFAULT_MODULE_PERMISSIONS + (
     'reports:view', 'reports:edit', 'reports:delete',
 )
 
+EXAM_PERMISSIONS = DEFAULT_MODULE_PERMISSIONS + (
+    'schedules:create', 'schedules:edit', 'schedules:delete', 'schedules:publish',
+    'rooms:allocate', 'documents:upload',
+)
+
 
 def default_permissions_for_module(module_key):
     """Return the permissions granted by the legacy scope-assignment flow."""
-    return list(LOST_FOUND_PERMISSIONS if module_key == 'lost_found' else DEFAULT_MODULE_PERMISSIONS)
+    if module_key == 'lost_found':
+        return list(LOST_FOUND_PERMISSIONS)
+    if module_key == 'exam':
+        return list(EXAM_PERMISSIONS)
+    return list(DEFAULT_MODULE_PERMISSIONS)
 
 
 def seed_default_modules():

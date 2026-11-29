@@ -595,6 +595,10 @@ class ExamSchedule(db.Model):
     # between these bounds (inclusive), e.g. 4HG2CS0001 .. 4HG2CS0050. Blank = no limit.
     usn_from = db.Column(db.String(50), nullable=True)
     usn_to = db.Column(db.String(50), nullable=True)
+    exam_type = db.Column(db.String(50), nullable=True, default='SEE')  # Internal / SEE / Practical
+    duration = db.Column(db.String(50), nullable=True)                  # e.g. '2 Hours 30 Minutes'
+    status = db.Column(db.String(30), nullable=False, default='published')  # published / modified / cancelled
+    document_type = db.Column(db.String(80), nullable=True)            # Timetable PDF, Room Allocation PDF, etc.
     instructions = db.Column(db.Text, nullable=True)
     # Optional uploaded notice/timetable document (PDF or image) attached by the admin.
     attachment_url = db.Column(db.String(255), nullable=True)
@@ -604,8 +608,10 @@ class ExamSchedule(db.Model):
     notify_count = db.Column(db.Integer, nullable=False, default=0)
     created_by_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     room = db.relationship('NavigationNode', foreign_keys=[room_node_id])
+    room_allocations = db.relationship('ExamRoomAllocation', backref='schedule', cascade='all, delete-orphan', lazy=True)
 
     @property
     def time_window(self):
@@ -744,14 +750,28 @@ class ExamSchedule(db.Model):
         return value.strftime('%I:%M %p').lstrip('0') if value else '-'
 
     def to_dict(self):
+        allocations = [r.to_dict() for r in (self.room_allocations or [])]
+        day_of_week = self.exam_date.strftime('%A') if self.exam_date else ''
+        formatted_date = self.exam_date.strftime('%d %B %Y') if self.exam_date else ''
+        start_fmt = self.human_time(self.start_time)
+        end_fmt = self.human_time(self.end_time)
+        time_display = f"{start_fmt} – {end_fmt}" if start_fmt and end_fmt else '-'
         return {
             "id": self.id,
             "subject_code": self.subject_code,
             "subject_name": self.subject_name,
             "exam_date": self.exam_date.isoformat() if self.exam_date else None,
-            "start_time": self.start_time.strftime('%H:%M') if self.start_time else None,
-            "end_time": self.end_time.strftime('%H:%M') if self.end_time else None,
-            "session": self.session,
+            "date_display": formatted_date,
+            "day_of_week": day_of_week,
+            "start_time": start_fmt,
+            "end_time": end_fmt,
+            "start_time_raw": self.start_time.strftime('%H:%M') if self.start_time else None,
+            "end_time_raw": self.end_time.strftime('%H:%M') if self.end_time else None,
+            "time_window": f"{time_display} ({self.session})" if self.session else time_display,
+            "session": self.session or 'Morning',
+            "duration": self.duration or '2 Hours 30 Minutes',
+            "exam_type": self.exam_type or 'Semester End Exam (SEE)',
+            "status": self.status or 'published',
             "room_node_id": self.room_node_id,
             "room_number": self.room_number,
             "room_name": self.room.name if self.room else '',
@@ -765,8 +785,64 @@ class ExamSchedule(db.Model):
             "instructions": self.instructions,
             "attachment_url": self.attachment_url,
             "attachment_name": self.attachment_name,
+            "document_type": self.document_type or 'Timetable Document',
+            "room_allocations": allocations,
+            "room_count": len(allocations),
             "notified_at": self.notified_at.isoformat() if self.notified_at else None,
             "notify_count": self.notify_count,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
+
+
+class ExamRoomAllocation(db.Model):
+    """
+    Room and Laboratory allocation for an Exam Schedule.
+    Supports multiple room/lab allocations per exam, each with its own USN range.
+    """
+    __tablename__ = 'exam_room_allocations'
+
+    id = db.Column(db.Integer, primary_key=True)
+    schedule_id = db.Column(db.Integer, db.ForeignKey('exam_schedules.id', ondelete='CASCADE'), nullable=False, index=True)
+    building_name = db.Column(db.String(100), nullable=False)
+    room_number = db.Column(db.String(50), nullable=False)
+    lab_number = db.Column(db.String(50), nullable=True)
+    floor = db.Column(db.String(50), nullable=False, default='Ground Floor')
+    start_usn = db.Column(db.String(50), nullable=True)
+    end_usn = db.Column(db.String(50), nullable=True)
+    capacity = db.Column(db.Integer, nullable=True, default=40)
+    additional_instructions = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def usn_matches(self, usn):
+        """Check if a given student USN falls within this room's USN range (inclusive)."""
+        if not usn:
+            return False
+        u = usn.strip().upper()
+        if not self.start_usn and not self.end_usn:
+            return True
+        if self.start_usn and u < self.start_usn.strip().upper():
+            return False
+        if self.end_usn and u > self.end_usn.strip().upper():
+            return False
+        return True
+
+    def to_dict(self):
+        start = self.start_usn.strip().upper() if self.start_usn else ''
+        end = self.end_usn.strip().upper() if self.end_usn else ''
+        usn_range = f"{start} – {end}" if start and end else (start or "All Students")
+        return {
+            "id": self.id,
+            "schedule_id": self.schedule_id,
+            "building_name": self.building_name,
+            "room_number": self.room_number,
+            "lab_number": self.lab_number or "",
+            "floor": self.floor,
+            "start_usn": start,
+            "end_usn": end,
+            "usn_range": usn_range,
+            "capacity": self.capacity or 40,
+            "additional_instructions": self.additional_instructions or "",
+            "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 
 

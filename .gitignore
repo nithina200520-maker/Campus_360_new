@@ -20,6 +20,7 @@ app/static/uploads/canteen/*
 app/static/uploads/navigation/*
 app/static/uploads/qr_codes/*
 app/static/uploads/exam/*
+app/static/uploads/exams/*
 !app/static/uploads/**/.gitkeep
 
 # --- Python artifacts ---
