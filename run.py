@@ -116,8 +116,7 @@ def main():
     module_api_port = os.getenv("MODULE_API_PORT", "5001")
     frontend_port = os.getenv("VITE_PORT", "5173")
     local_ip = get_local_ip()
-    # Use the active interface address: another local service may own the
-    # loopback listener even though this Flask app binds to all interfaces.
+    loopback_flask_url = f"http://127.0.0.1:{flask_port}"
     flask_url = f"http://{local_ip}:{flask_port}"
     backend_url = f"http://localhost:{module_api_port}"
     frontend_url = f"http://localhost:{frontend_port}"
@@ -166,7 +165,7 @@ def main():
     print(f"  [*] Starting Module API Service (Express on port {module_api_port})...")
     backend_env = os.environ.copy()
     backend_env["SERVER_PORT"] = module_api_port
-    backend_env["SHARED_AUTH_API_URL"] = flask_url
+    backend_env["SHARED_AUTH_API_URL"] = loopback_flask_url
     backend_proc = subprocess.Popen(
         [node_cmd, os.path.join(SERVER_DIR, "index.js")],
         cwd=PROJECT_ROOT,
@@ -182,7 +181,7 @@ def main():
     print(f"  [*] Starting Frontend Application (React + Vite on port {frontend_port})...")
     frontend_env = os.environ.copy()
     frontend_env["VITE_API_TARGET"] = backend_url
-    frontend_env["VITE_FLASK_API_TARGET"] = flask_url
+    frontend_env["VITE_FLASK_API_TARGET"] = loopback_flask_url
     frontend_env["VITE_PORT"] = frontend_port
     frontend_proc = subprocess.Popen(
         [npm_cmd, "--prefix", "client", "run", "dev", "--", "--host", "0.0.0.0"],
