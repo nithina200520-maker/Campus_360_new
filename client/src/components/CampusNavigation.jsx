@@ -21,7 +21,11 @@ import {
   Eye,
   ArrowUpRight,
   Info,
-  Maximize2
+  Maximize2,
+  ChevronRight,
+  ArrowRight,
+  Play,
+  Pause
 } from 'lucide-react';
 
 // =========================================================================
@@ -30,1347 +34,1431 @@ import {
 export const INITIAL_BLUEPRINT_NODES = [
   {
     id: 1,
-    node_code: 'GF_ENTRANCE_CE',
-    name: "Entrance CE",
+    node_code: 'GF_LIBRARY',
+    name: "Library Block",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Entrance / Gate',
-    description: "Main campus portal entrance into Corridor 1 with college signboard & garden",
-    x: 500,
-    y: 810,
-    width: 120,
-    height: 44,
+    category: 'Library',
+    description: "Central Library Block, study hall and book collection",
+    x: 90,
+    y: 102,
+    width: 110,
+    height: 95,
+    icon: 'library',
     
-    photo: '/images/navigation/entrance_ce.jpg',
-    corridor: 'Corridor 1'
+    photo: '/static/images/placeholder_library.jpg',
+    corridor: 'Top Corridor'
   },
   {
     id: 2,
-    node_code: 'GF_AIDS',
-    name: "AI & DS Department",
-    building: "Main Engineering Block",
+    node_code: 'GF_BANANA_L',
+    name: "Banana Ground (West)",
+    building: "Campus Grounds",
     floor: 'Ground Floor',
-    category: 'Department',
-    description: "Artificial Intelligence & Data Science department office & student desk",
-    x: 375,
-    y: 810,
-    width: 75,
-    height: 38,
+    category: 'Sports Ground',
+    description: "Outdoor Banana Plantation and North-West courtyard",
+    x: 230,
+    y: 102,
+    width: 140,
+    height: 95,
+    icon: 'leaf',
     
-    photo: '/images/navigation/aids_room.jpg',
-    corridor: 'Corridor 1'
+    photo: '/images/navigation/kabaddi_ground.jpg',
+    corridor: 'Top Corridor'
   },
   {
     id: 3,
-    node_code: 'GF_STAFF_WEST',
-    name: "CSE Staff Room",
-    building: "Main Engineering Block",
+    node_code: 'GF_BANANA_R',
+    name: "Banana Ground (East)",
+    building: "Campus Grounds",
     floor: 'Ground Floor',
-    category: 'Staff Room',
-    description: "CSE Faculty and Staff chamber, Corridor 1 West Wing",
-    x: 260,
-    y: 810,
-    width: 75,
-    height: 38,
+    category: 'Sports Ground',
+    description: "Outdoor Banana Plantation and North-East courtyard",
+    x: 400,
+    y: 102,
+    width: 140,
+    height: 95,
+    icon: 'leaf',
     
-    photo: '/images/navigation/cse_staff_room.jpg',
-    corridor: 'Corridor 1'
+    photo: '/images/navigation/kabaddi_ground.jpg',
+    corridor: 'Top Corridor'
   },
   {
     id: 4,
-    node_code: 'GF_LAB_1',
-    name: "Lab 1 (Computer Lab 1)",
+    node_code: 'GF_ROOM_108',
+    name: "108",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Laboratory',
-    description: "Ground Floor Computing & Hardware Lab 1 (ಗಣಕಯಂತ್ರ ಪ್ರಯೋಗಾಲಯ-1)",
-    x: 140,
-    y: 810,
+    category: 'Classroom',
+    description: "Lecture Hall 108, North East Wing",
+    x: 535,
+    y: 78,
     width: 90,
-    height: 40,
+    height: 48,
+    icon: 'room',
     
-    photo: '/images/navigation/computer_lab_1.jpg',
-    corridor: 'Corridor 1'
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'Top Corridor'
   },
   {
     id: 5,
-    node_code: 'GF_LAB_2',
-    name: "Lab 2 (Computer Lab 2)",
+    node_code: 'GF_ROOM_106',
+    name: "106",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Laboratory',
-    description: "Ground Floor Computing & Programming Lab 2",
-    x: 140,
-    y: 740,
+    category: 'Classroom',
+    description: "Lecture Hall 106, Top Corridor East",
+    x: 535,
+    y: 126,
     width: 90,
-    height: 40,
+    height: 48,
+    icon: 'room',
     
-    photo: '/images/navigation/computer_lab_2.jpg',
-    corridor: 'Corridor 1'
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'Top Corridor'
   },
   {
     id: 6,
-    node_code: 'GF_HOD_RND',
-    name: "HOD Cabin / R&D (Raghu / Staff)",
+    node_code: 'GF_ROOM_109',
+    name: "109",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'HOD Chamber',
-    description: "Head of Department, Research & Development Staff Chamber",
-    x: 645,
-    y: 810,
-    width: 130,
-    height: 44,
+    category: 'Classroom',
+    description: "Lecture Hall 109, Far North East Corner",
+    x: 635,
+    y: 78,
+    width: 70,
+    height: 48,
+    icon: 'room',
     
-    photo: '/images/chamber.jpg',
-    corridor: 'Corridor 1'
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'Top Corridor'
   },
   {
     id: 7,
-    node_code: 'GF_FACULTY_SIR',
-    name: "Faculty Cabin (Sir)",
+    node_code: 'GF_ROOM_107',
+    name: "107",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Staff Room',
-    description: "Faculty Staff Cabin, Corridor 1 East",
-    x: 775,
-    y: 810,
-    width: 75,
-    height: 38,
+    category: 'Classroom',
+    description: "Lecture Hall 107, North East Corner",
+    x: 635,
+    y: 126,
+    width: 70,
+    height: 48,
+    icon: 'room',
     
-    photo: '/images/office.jpg',
-    corridor: 'Corridor 1'
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'Top Corridor'
   },
   {
     id: 8,
-    node_code: 'GF_PRINCIPAL',
-    name: "Principal Office (Principal Sir)",
+    node_code: 'GF_CAED_LAB',
+    name: "CAED Lab",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Executive Office',
-    description: "Principal & Dean executive chamber",
-    x: 935,
-    y: 810,
-    width: 110,
-    height: 44,
+    category: 'Laboratory',
+    description: "Computer Aided Engineering Drawing (CAED) Laboratory",
+    x: 75,
+    y: 235,
+    width: 80,
+    height: 105,
+    icon: 'lab',
     
-    photo: '/images/office.jpg',
-    corridor: 'Corridor 1'
+    photo: '/static/images/placeholder_lab.jpg',
+    corridor: 'West Corridor'
   },
   {
     id: 9,
-    node_code: 'GF_OFFICE',
-    name: "Administrative Office",
+    node_code: 'GF_ROOM_103',
+    name: "103",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Office',
-    description: "General Administrative, Accounts & Student Affairs Office",
-    x: 935,
-    y: 700,
-    width: 110,
-    height: 44,
+    category: 'Classroom',
+    description: "Lecture Hall 103, West Wing",
+    x: 165,
+    y: 235,
+    width: 80,
+    height: 105,
+    icon: 'room',
     
-    photo: '/images/office.jpg',
-    corridor: 'Corridor 1'
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'West Corridor'
   },
   {
     id: 10,
-    node_code: 'GF_STEPS_1',
-    name: "Staircase 1 (Office Steps)",
-    building: "Main Engineering Block",
+    node_code: 'GF_GROUND_UPPER_W',
+    name: "Ground (West Courtyard)",
+    building: "Campus Grounds",
     floor: 'Ground Floor',
-    category: 'Staircase',
-    description: "Staircase 1 near Principal Room & Office leading to 1st Floor",
-    x: 860,
-    y: 760,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
-    corridor: 'Corridor 1'
+    category: 'Courtyard',
+    description: "Open courtyard between Room 103 and central walkway",
+    x: 275,
+    y: 235,
+    width: 120,
+    height: 105,
+    icon: 'sun',
+    
+    photo: '/images/navigation/kabaddi_ground.jpg',
+    corridor: 'Central Courtyard'
   },
   {
     id: 11,
-    node_code: 'GF_KABADDI_GROUND',
-    name: "Kabaddi Ground / Courtyard",
-    building: "Campus Courtyard",
+    node_code: 'GF_GROUND_UPPER_E',
+    name: "Ground (East Courtyard)",
+    building: "Campus Grounds",
     floor: 'Ground Floor',
-    category: 'Sports Ground',
-    description: "Central outdoor sports courtyard and kabaddi ground between Corridor 1 and Corridor 2",
-    x: 540,
-    y: 690,
-    width: 180,
-    height: 60,
+    category: 'Courtyard',
+    description: "Open courtyard between central walkway and Room 110",
+    x: 435,
+    y: 235,
+    width: 120,
+    height: 105,
+    icon: 'sun',
     
     photo: '/images/navigation/kabaddi_ground.jpg',
-    corridor: 'Corridor 1'
+    corridor: 'Central Courtyard'
   },
   {
     id: 12,
-    node_code: 'GF_ROOM_101',
-    name: "Room 101",
+    node_code: 'GF_ROOM_110',
+    name: "110",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Classroom',
-    description: "Lecture Hall 101, Corridor 2 West Wing (101- LECTURE HALL)",
-    x: 100,
-    y: 620,
-    width: 75,
-    height: 38,
+    description: "Lecture Hall 110, East Wing",
+    x: 550,
+    y: 210,
+    width: 70,
+    height: 50,
+    icon: 'room',
     
-    photo: '/images/navigation/room_101.jpg',
-    corridor: 'Corridor 2'
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'East Corridor'
   },
   {
     id: 13,
-    node_code: 'GF_CHEM_LAB',
-    name: "Chemistry Lab",
-    building: "Main Engineering Block",
-    floor: 'Ground Floor',
-    category: 'Laboratory',
-    description: "Engineering Chemistry Practical Laboratory & Instrumentation",
-    x: 100,
-    y: 555,
-    width: 90,
-    height: 40,
-    
-    photo: '/images/navigation/chemistry_lab.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 14,
-    node_code: 'GF_ROOM_102',
-    name: "Room 102",
+    node_code: 'GF_ROOM_104',
+    name: "104",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Classroom',
-    description: "Lecture Hall 102, Corridor 2 (102- LECTURE HALL)",
-    x: 185,
-    y: 620,
-    width: 75,
-    height: 38,
+    description: "Lecture Hall 104, East Wing",
+    x: 550,
+    y: 260,
+    width: 70,
+    height: 50,
+    icon: 'room',
     
-    photo: '/images/navigation/room_102.jpg',
-    corridor: 'Corridor 2'
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'East Corridor'
   },
   {
-    id: 15,
-    node_code: 'GF_CHEM_STAFF',
-    name: "Chemistry Staff Room",
+    id: 14,
+    node_code: 'GF_STAFF_EAST',
+    name: "Staff Room",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Staff Room',
-    description: "Chemistry Faculty and Lab Instructors Office",
-    x: 185,
-    y: 555,
-    width: 75,
-    height: 38,
+    description: "Academic Faculty & Staff Chamber, East Wing",
+    x: 635,
+    y: 210,
+    width: 70,
+    height: 50,
+    icon: 'staff',
     
-    photo: '/images/navigation/chemistry_staff.jpg',
-    corridor: 'Corridor 3'
+    photo: '/images/navigation/cse_staff_room.jpg',
+    corridor: 'East Corridor'
+  },
+  {
+    id: 15,
+    node_code: 'GF_ROOM_105',
+    name: "105",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Classroom',
+    description: "Lecture Hall 105, East Wing",
+    x: 635,
+    y: 260,
+    width: 70,
+    height: 50,
+    icon: 'room',
+    
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'East Corridor'
   },
   {
     id: 16,
-    node_code: 'GF_STEPS_2',
-    name: "Staircase 2 (Corridor 2 West Steps)",
-    building: "Main Engineering Block",
-    floor: 'Ground Floor',
-    category: 'Staircase',
-    description: "Staircase 2 West connection between GF and 1st Floor near Computing Lab",
-    x: 260,
-    y: 620,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
-    corridor: 'Corridor 2'
-  },
-  {
-    id: 17,
-    node_code: 'GF_STEPS_3',
-    name: "Staircase 3 (Corridor 2 East Steps)",
-    building: "Main Engineering Block",
-    floor: 'Ground Floor',
-    category: 'Staircase',
-    description: "Staircase 3 East connection between GF and 1st Floor near Seminar Hall",
-    x: 820,
-    y: 620,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
-    corridor: 'Corridor 2'
-  },
-  {
-    id: 18,
-    node_code: 'GF_LAB_3',
-    name: "Lab 3",
-    building: "Main Engineering Block",
-    floor: 'Ground Floor',
-    category: 'Laboratory',
-    description: "Computing & Electronics Lab 3",
-    x: 930,
-    y: 620,
-    width: 90,
-    height: 40,
-    
-    photo: '/static/images/placeholder_lab.jpg',
-    corridor: 'Corridor 2'
-  },
-  {
-    id: 19,
-    node_code: 'GF_SEMINAR',
-    name: "Seminar Hall",
-    building: "Main Engineering Block",
-    floor: 'Ground Floor',
-    category: 'Auditorium',
-    description: "Main Campus Seminar Hall & Presentation Auditorium",
-    x: 930,
-    y: 555,
-    width: 105,
-    height: 44,
-    
-    photo: '/static/images/placeholder_audi.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 20,
-    node_code: 'GF_STEPS_4',
-    name: "Staircase 4 (Corridor 3 West Steps)",
-    building: "Main Engineering Block",
-    floor: 'Ground Floor',
-    category: 'Staircase',
-    description: "West Staircase connecting Corridor 3 to 1st Floor",
-    x: 260,
-    y: 460,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 21,
-    node_code: 'GF_STEPS_5',
-    name: "Staircase 5 (Corridor 3 Center Steps)",
-    building: "Main Engineering Block",
-    floor: 'Ground Floor',
-    category: 'Staircase',
-    description: "Center Staircase connecting Corridor 3 to 1st Floor",
-    x: 540,
-    y: 460,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 22,
-    node_code: 'GF_STEPS_6',
-    name: "Staircase 6 (Left Central Vertical Steps)",
-    building: "Main Engineering Block",
-    floor: 'Ground Floor',
-    category: 'Staircase',
-    description: "Staircase at base of Left Central Corridor to 1st Floor",
-    x: 420,
-    y: 460,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 23,
-    node_code: 'GF_STEPS_7',
-    name: "Staircase 7 (Right Central Vertical Steps)",
-    building: "Main Engineering Block",
-    floor: 'Ground Floor',
-    category: 'Staircase',
-    description: "Staircase at base of Right Central Corridor to 1st Floor",
-    x: 660,
-    y: 460,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 24,
     node_code: 'GF_GIRLS_WASH',
     name: "Girls Washroom",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Restroom',
-    description: "Girls Restroom & Sanitation Facility, Corridor 3",
-    x: 195,
-    y: 460,
-    width: 75,
-    height: 38,
+    description: "Girls Sanitation & Restroom facility with wash area",
+    x: 205,
+    y: 350,
+    width: 85,
+    height: 70,
+    icon: 'restroom',
     
     photo: '/static/images/placeholder_node.jpg',
-    corridor: 'Corridor 3'
+    corridor: 'West Corridor'
   },
   {
-    id: 25,
-    node_code: 'GF_ROOM_103',
-    name: "Room 103",
+    id: 17,
+    node_code: 'GF_CENTRAL_STAIRS',
+    name: "Central Staircase Complex (Steps)",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 103, Corridor 3 West Wing",
-    x: 195,
-    y: 400,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Corridor 3'
+    category: 'Staircase',
+    description: "Central double-flight grand staircase connecting Ground Floor to 1st Floor",
+    x: 370,
+    y: 350,
+    width: 170,
+    height: 70,
+    icon: 'stairs',
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
+    corridor: 'Central Corridor'
   },
   {
-    id: 26,
-    node_code: 'GF_MECH_SHED',
-    name: "Mechanical Staff / Lab Shed",
-    building: "Main Engineering Block",
-    floor: 'Ground Floor',
-    category: 'Workshop',
-    description: "Mechanical Engineering Workshop Shed & Fabrication Lab",
-    x: 195,
-    y: 340,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_workshop.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 27,
-    node_code: 'GF_CADD_DESIGN',
-    name: "CADD & Design Lab",
-    building: "Main Engineering Block",
-    floor: 'Ground Floor',
-    category: 'Laboratory',
-    description: "Computer Aided Design and 3D Modeling Laboratory",
-    x: 100,
-    y: 400,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_lab.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 28,
-    node_code: 'GF_GRAPHICS_LAB',
-    name: "Graphics Lab",
-    building: "Main Engineering Block",
-    floor: 'Ground Floor',
-    category: 'Laboratory',
-    description: "Engineering Graphics & Visual Simulation Lab",
-    x: 100,
-    y: 340,
-    width: 90,
-    height: 40,
-    
-    photo: '/static/images/placeholder_lab.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 29,
-    node_code: 'GF_ROOM_104',
-    name: "Room 104",
-    building: "Main Engineering Block",
-    floor: 'Ground Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 104, Corridor 3 East Wing",
-    x: 745,
-    y: 420,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 30,
-    node_code: 'GF_ROOM_110',
-    name: "Room 110",
-    building: "Main Engineering Block",
-    floor: 'Ground Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 110, Corridor 3",
-    x: 745,
-    y: 360,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 31,
-    node_code: 'GF_ROOM_105',
-    name: "Room 105",
-    building: "Main Engineering Block",
-    floor: 'Ground Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 105, Corridor 3",
-    x: 885,
-    y: 420,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 32,
-    node_code: 'GF_BOYS_WASH_1',
+    id: 18,
+    node_code: 'GF_BOYS_WASH',
     name: "Boys Washroom",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Restroom',
-    description: "Boys Restroom facility near Network Lab",
-    x: 885,
-    y: 465,
+    description: "Boys Sanitation & Restroom facility with wash area",
+    x: 535,
+    y: 360,
     width: 75,
-    height: 38,
+    height: 65,
+    icon: 'restroom',
     
     photo: '/static/images/placeholder_node.jpg',
-    corridor: 'Corridor 3'
+    corridor: 'East Corridor'
+  },
+  {
+    id: 19,
+    node_code: 'GF_PLACEMENT',
+    name: "Placement Office",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Office',
+    description: "Training and Placement Cell, Corporate Relations Office",
+    x: 635,
+    y: 365,
+    width: 70,
+    height: 75,
+    icon: 'office',
+    
+    photo: '/images/office.jpg',
+    corridor: 'East Corridor'
+  },
+  {
+    id: 20,
+    node_code: 'GF_CHEM_ROOM',
+    name: "Chemist-ry room",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Laboratory',
+    description: "Engineering Chemistry Practical Laboratory & Instrumentation Room",
+    x: 85,
+    y: 390,
+    width: 80,
+    height: 75,
+    icon: 'lab',
+    
+    photo: '/images/navigation/chemistry_lab.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 21,
+    node_code: 'GF_ROOM_101',
+    name: "101",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Classroom',
+    description: "Lecture Hall 101, West Wing (101- LECTURE HALL)",
+    x: 85,
+    y: 475,
+    width: 80,
+    height: 80,
+    icon: 'room',
+    
+    photo: '/images/navigation/room_101.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 22,
+    node_code: 'GF_CHEM_STAFF',
+    name: "Chemistry Staff",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Staff Room',
+    description: "Chemistry Faculty and Laboratory Instructors Staff Room",
+    x: 205,
+    y: 435,
+    width: 85,
+    height: 48,
+    icon: 'staff',
+    
+    photo: '/images/navigation/chemistry_staff.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 23,
+    node_code: 'GF_ROOM_102',
+    name: "102",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Classroom',
+    description: "Lecture Hall 102, West Wing (102- LECTURE HALL)",
+    x: 205,
+    y: 495,
+    width: 85,
+    height: 65,
+    icon: 'room',
+    
+    photo: '/images/navigation/room_102.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 24,
+    node_code: 'GF_GROUND_MID',
+    name: "Ground",
+    building: "Campus Grounds",
+    floor: 'Ground Floor',
+    category: 'Courtyard',
+    description: "Central Quadrangle open lawn and assembly ground",
+    x: 370,
+    y: 475,
+    width: 210,
+    height: 110,
+    icon: 'sun',
+    
+    photo: '/images/navigation/kabaddi_ground.jpg',
+    corridor: 'Central Courtyard'
+  },
+  {
+    id: 25,
+    node_code: 'GF_LAB_3',
+    name: "LAB 3",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Laboratory',
+    description: "Computing and Electronics Hardware Laboratory 3",
+    x: 550,
+    y: 475,
+    width: 75,
+    height: 110,
+    icon: 'lab',
+    
+    photo: '/static/images/placeholder_lab.jpg',
+    corridor: 'East Corridor'
+  },
+  {
+    id: 26,
+    node_code: 'GF_SEMINAR',
+    name: "Seminar Welfare",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Auditorium',
+    description: "Main Campus Seminar Hall & Student Welfare Auditorium",
+    x: 635,
+    y: 485,
+    width: 70,
+    height: 135,
+    icon: 'audi',
+    
+    photo: '/static/images/placeholder_audi.jpg',
+    corridor: 'East Corridor'
+  },
+  {
+    id: 27,
+    node_code: 'GF_STEPS_MID_W',
+    name: "Stairs (West Corridor Steps)",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Staircase',
+    description: "Staircase on west hallway connecting to 1st Floor",
+    x: 310,
+    y: 550,
+    width: 60,
+    height: 26,
+    icon: 'stairs',
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
+    corridor: 'Central Corridor'
+  },
+  {
+    id: 28,
+    node_code: 'GF_STEPS_MID_E',
+    name: "Stairs (East Corridor Steps)",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Staircase',
+    description: "Staircase on east hallway connecting to 1st Floor",
+    x: 420,
+    y: 575,
+    width: 60,
+    height: 26,
+    icon: 'stairs',
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
+    corridor: 'Central Corridor'
+  },
+  {
+    id: 29,
+    node_code: 'GF_LAB_2',
+    name: "LAB 2",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Laboratory',
+    description: "Computer Programming and Systems Laboratory 2",
+    x: 85,
+    y: 635,
+    width: 80,
+    height: 105,
+    icon: 'lab',
+    
+    photo: '/images/navigation/computer_lab_2.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 30,
+    node_code: 'GF_LAB_1',
+    name: "LAB 1",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Laboratory',
+    description: "Computer Hardware and Networking Laboratory 1",
+    x: 85,
+    y: 760,
+    width: 80,
+    height: 125,
+    icon: 'lab',
+    
+    photo: '/images/navigation/computer_lab_1.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 31,
+    node_code: 'GF_EC_HOD_W',
+    name: "E&C HOD Room",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'HOD Chamber',
+    description: "Electronics & Communication Engineering HOD Office (West)",
+    x: 205,
+    y: 635,
+    width: 85,
+    height: 105,
+    icon: 'office',
+    
+    photo: '/images/chamber.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 32,
+    node_code: 'GF_STORE_ROOM',
+    name: "Store Room",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Store Room',
+    description: "Departmental Equipment and Lab Store Room",
+    x: 205,
+    y: 725,
+    width: 85,
+    height: 70,
+    icon: 'store',
+    
+    photo: '/static/images/placeholder_node.jpg',
+    corridor: 'West Corridor'
   },
   {
     id: 33,
-    node_code: 'GF_COMP_NET_LAB',
-    name: "Computer Network Lab",
-    building: "Main Engineering Block",
+    node_code: 'GF_KABADDI_GROUND',
+    name: "Kabaddi Ground",
+    building: "Campus Grounds",
     floor: 'Ground Floor',
-    category: 'Laboratory',
-    description: "Networking protocols, CISCO switches and routing laboratory",
-    x: 890,
-    y: 365,
-    width: 90,
-    height: 40,
+    category: 'Sports Ground',
+    description: "Official College Kabaddi Sports Court & Outdoor Quadrangle",
+    x: 370,
+    y: 675,
+    width: 220,
+    height: 165,
+    icon: 'trophy',
     
-    photo: '/static/images/placeholder_lab.jpg',
-    corridor: 'Corridor 3'
+    photo: '/images/navigation/kabaddi_ground.jpg',
+    corridor: 'Central Courtyard'
   },
   {
     id: 34,
-    node_code: 'GF_TRAINING_ROOM',
-    name: "Training Room / Placement",
+    node_code: 'GF_EC_HOD_E',
+    name: "E&C HOD Room",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Classroom',
-    description: "Placement training and corporate interview presentation hall",
-    x: 995,
-    y: 440,
+    category: 'HOD Chamber',
+    description: "Electronics & Communication Engineering HOD Office (East)",
+    x: 550,
+    y: 615,
     width: 75,
-    height: 38,
+    height: 65,
+    icon: 'office',
     
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Corridor 3'
+    photo: '/images/chamber.jpg',
+    corridor: 'East Corridor'
   },
   {
     id: 35,
-    node_code: 'GF_TUTORIAL',
-    name: "Tutorial Room",
+    node_code: 'GF_STUDENT_WELFARE',
+    name: "Student Welfare Office",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Classroom',
-    description: "Interactive tutorial and small group discussion chamber",
-    x: 995,
-    y: 360,
+    category: 'Office',
+    description: "Student Affairs, Scholarship & Welfare Directorate",
+    x: 550,
+    y: 675,
     width: 75,
-    height: 38,
+    height: 50,
+    icon: 'office',
     
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Corridor 3'
+    photo: '/images/office.jpg',
+    corridor: 'East Corridor'
   },
   {
     id: 36,
-    node_code: 'GF_LIBRARY',
-    name: "Central Library",
+    node_code: 'GF_WORKS_OFFICE',
+    name: "Works Office",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Library',
-    description: "Central Library, digital catalog, reading area and reference archives",
-    x: 130,
-    y: 260,
-    width: 125,
+    category: 'Office',
+    description: "Campus Maintenance, Infrastructure & Estate Works Office",
+    x: 550,
+    y: 735,
+    width: 75,
     height: 50,
+    icon: 'office',
     
-    photo: '/static/images/placeholder_library.jpg',
-    corridor: 'Top Corridor'
+    photo: '/images/office.jpg',
+    corridor: 'East Corridor'
   },
   {
     id: 37,
-    node_code: 'GF_STEPS_8',
-    name: "Staircase 8 (North-West Library Steps)",
+    node_code: 'GF_OFFICE',
+    name: "Office",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Staircase',
-    description: "North-West staircase near Central Library",
-    x: 260,
-    y: 260,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
-    corridor: 'Top Corridor'
+    category: 'Office',
+    description: "Main Administrative Office, Accounts and Admission Foyer",
+    x: 635,
+    y: 675,
+    width: 70,
+    height: 185,
+    icon: 'office',
+    
+    photo: '/images/office.jpg',
+    corridor: 'East Corridor'
   },
   {
     id: 38,
-    node_code: 'GF_STEPS_9',
-    name: "Staircase 9 (North-East Corridor Steps)",
+    node_code: 'GF_AIDS',
+    name: "AIDS HOD Room",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Staircase',
-    description: "North-East staircase near Room 106 and Exit Gate",
-    x: 660,
-    y: 260,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
-    corridor: 'Top Corridor'
+    category: 'HOD Chamber',
+    description: "Artificial Intelligence & Data Science HOD Chamber and Office",
+    x: 175,
+    y: 815,
+    width: 75,
+    height: 65,
+    icon: 'dept',
+    
+    photo: '/images/navigation/aids_room.jpg',
+    corridor: 'South Corridor'
   },
   {
     id: 39,
-    node_code: 'GF_EXIT_GATE',
-    name: "Exit Gate Hall",
+    node_code: 'GF_CURRENT_ROOM',
+    name: "Current Room",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Entrance / Gate',
-    description: "East wing campus exit hallway and foyer",
-    x: 745,
-    y: 260,
+    category: 'Office',
+    description: "Current Affairs & Faculty Consultation Room",
+    x: 255,
+    y: 815,
     width: 75,
-    height: 38,
+    height: 65,
+    icon: 'room',
     
-    photo: '/static/images/placeholder_gate.jpg',
-    corridor: 'Top Corridor'
+    photo: '/images/office.jpg',
+    corridor: 'South Corridor'
   },
   {
     id: 40,
-    node_code: 'GF_ROOM_106',
-    name: "Room 106",
+    node_code: 'GF_ENTRANCE_CE',
+    name: "Entrance",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 106, Top Corridor East",
-    x: 835,
-    y: 260,
-    width: 75,
-    height: 38,
+    category: 'Entrance / Gate',
+    description: "Main Campus Portal Entrance with College Signboard & Garden",
+    x: 370,
+    y: 875,
+    width: 140,
+    height: 45,
+    icon: 'entrance',
     
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Top Corridor'
+    photo: '/images/navigation/entrance_ce.jpg',
+    corridor: 'South Corridor'
   },
   {
     id: 41,
-    node_code: 'GF_ROOM_108',
-    name: "Room 108",
+    node_code: 'GF_STEPS_ENTRANCE',
+    name: "Stairs (Entrance Steps)",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 108, North Corridor",
-    x: 835,
-    y: 180,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Top Corridor'
+    category: 'Staircase',
+    description: "Main entrance staircase leading up to 1st Floor administration",
+    x: 485,
+    y: 815,
+    width: 50,
+    height: 65,
+    icon: 'stairs',
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
+    corridor: 'South Corridor'
   },
   {
     id: 42,
-    node_code: 'GF_ROOM_107',
-    name: "Room 107",
+    node_code: 'GF_PRINCIPAL',
+    name: "Principal Chamber",
     building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 107, North East Wing",
-    x: 940,
-    y: 260,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Top Corridor'
-  },
-  {
-    id: 43,
-    node_code: 'GF_ROOM_109',
-    name: "Room 109",
-    building: "Main Engineering Block",
-    floor: 'Ground Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 109, Far North East Corner",
-    x: 940,
-    y: 180,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Top Corridor'
-  },
-  {
-    id: 44,
-    node_code: '1F_CSE_DEPT',
-    name: "CSE Department Main Office",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Department',
-    description: "Computer Science and Engineering department main office",
-    x: 375,
-    y: 810,
-    width: 75,
-    height: 38,
-    
-    photo: '/images/chamber.jpg',
-    corridor: 'Corridor 1'
-  },
-  {
-    id: 45,
-    node_code: '1F_FACULTY_WEST',
-    name: "Faculty Staff Room (1st Floor)",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Staff Room',
-    description: "Faculty Staff Room for 1st Floor departments",
-    x: 260,
-    y: 810,
-    width: 75,
-    height: 38,
-    
-    photo: '/images/office.jpg',
-    corridor: 'Corridor 1'
-  },
-  {
-    id: 46,
-    node_code: '1F_CSE_LAB_1',
-    name: "CSE Advanced Computing Lab 1",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Laboratory',
-    description: "Cloud Computing, AI & Machine Learning Lab",
-    x: 140,
-    y: 810,
-    width: 90,
-    height: 40,
-    
-    photo: '/images/navigation/computer_lab_1.jpg',
-    corridor: 'Corridor 1'
-  },
-  {
-    id: 47,
-    node_code: '1F_CSE_LAB_2',
-    name: "CSE Software Engineering Lab 2",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Laboratory',
-    description: "Full-stack software engineering and project laboratory",
-    x: 140,
-    y: 740,
-    width: 90,
-    height: 40,
-    
-    photo: '/images/navigation/computer_lab_2.jpg',
-    corridor: 'Corridor 1'
-  },
-  {
-    id: 48,
-    node_code: '1F_HOD_CSE',
-    name: "HOD Cabin - CSE Department",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'HOD Chamber',
-    description: "Head of Computer Science & Engineering department office",
-    x: 645,
-    y: 810,
-    width: 130,
-    height: 44,
-    
-    photo: '/images/chamber.jpg',
-    corridor: 'Corridor 1'
-  },
-  {
-    id: 49,
-    node_code: '1F_FACULTY_EAST',
-    name: "Senior Professors Cabin",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Staff Room',
-    description: "Senior Academic Staff & Research Advisors office",
-    x: 775,
-    y: 810,
-    width: 75,
-    height: 38,
-    
-    photo: '/images/office.jpg',
-    corridor: 'Corridor 1'
-  },
-  {
-    id: 50,
-    node_code: '1F_DEAN_OFFICE',
-    name: "Dean Academics Office",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
     category: 'Executive Office',
-    description: "Dean of Academic Affairs executive chamber",
-    x: 935,
-    y: 810,
+    description: "College Principal and Executive Dean Secretariat Chamber",
+    x: 575,
+    y: 815,
     width: 110,
-    height: 44,
+    height: 65,
+    icon: 'office',
     
-    photo: '/images/office.jpg',
-    corridor: 'Corridor 1'
+    photo: '/images/chamber.jpg',
+    corridor: 'South Corridor'
   },
   {
-    id: 51,
-    node_code: '1F_BOARD_ROOM',
-    name: "Executive Board Room",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Office',
-    description: "College governing council and syndicate meeting chamber",
-    x: 935,
-    y: 700,
-    width: 110,
-    height: 44,
-    
-    photo: '/images/office.jpg',
-    corridor: 'Corridor 1'
-  },
-  {
-    id: 52,
-    node_code: '1F_STEPS_1',
-    name: "Staircase 1 (1st Floor Office Steps)",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Staircase',
-    description: "Staircase 1 connection from 1st Floor down to Ground Floor",
-    x: 860,
-    y: 760,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
-    corridor: 'Corridor 1'
-  },
-  {
-    id: 53,
-    node_code: '1F_ROOM_201',
-    name: "Room 201",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 201, Corridor 2 West Wing",
-    x: 100,
-    y: 620,
-    width: 75,
-    height: 38,
-    
-    photo: '/images/navigation/room_101.jpg',
-    corridor: 'Corridor 2'
-  },
-  {
-    id: 54,
-    node_code: '1F_PHYSICS_LAB',
-    name: "Engineering Physics Lab",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Laboratory',
-    description: "Optics, Laser and Semiconductor Physics Laboratory",
-    x: 100,
-    y: 555,
-    width: 90,
-    height: 40,
-    
-    photo: '/images/navigation/chemistry_lab.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 55,
-    node_code: '1F_ROOM_202',
-    name: "Room 202",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 202, Corridor 2 West Wing",
-    x: 185,
-    y: 620,
-    width: 75,
-    height: 38,
-    
-    photo: '/images/navigation/room_102.jpg',
-    corridor: 'Corridor 2'
-  },
-  {
-    id: 56,
-    node_code: '1F_PHYSICS_STAFF',
-    name: "Physics Staff Room",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Staff Room',
-    description: "Physics department faculty room",
-    x: 185,
-    y: 555,
-    width: 75,
-    height: 38,
-    
-    photo: '/images/navigation/chemistry_staff.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 57,
-    node_code: '1F_STEPS_2',
-    name: "Staircase 2 (1st Floor West Steps)",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Staircase',
-    description: "Staircase 2 connection from 1st Floor down to Ground Floor",
-    x: 260,
-    y: 620,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
-    corridor: 'Corridor 2'
-  },
-  {
-    id: 58,
-    node_code: '1F_STEPS_3',
-    name: "Staircase 3 (1st Floor East Steps)",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Staircase',
-    description: "Staircase 3 connection from 1st Floor down to Ground Floor",
-    x: 820,
-    y: 620,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
-    corridor: 'Corridor 2'
-  },
-  {
-    id: 59,
-    node_code: '1F_EC_LAB',
-    name: "VLSI & Embedded Systems Lab",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Laboratory',
-    description: "Electronics, Microcontrollers and FPGA Design Lab",
-    x: 930,
-    y: 620,
-    width: 90,
-    height: 40,
-    
-    photo: '/static/images/placeholder_lab.jpg',
-    corridor: 'Corridor 2'
-  },
-  {
-    id: 60,
-    node_code: '1F_CONFERENCE_HALL',
-    name: "Academic Conference Hall",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Auditorium',
-    description: "1st Floor Academic Seminar & Symposium Hall",
-    x: 930,
-    y: 555,
-    width: 105,
-    height: 44,
-    
-    photo: '/static/images/placeholder_audi.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 61,
-    node_code: '1F_STEPS_4',
-    name: "Staircase 4 (1st Floor West Steps)",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Staircase',
-    description: "Staircase 4 connection from 1st Floor down to Ground Floor",
-    x: 260,
-    y: 460,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 62,
-    node_code: '1F_STEPS_5',
-    name: "Staircase 5 (1st Floor Center Steps)",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Staircase',
-    description: "Staircase 5 connection from 1st Floor down to Ground Floor",
-    x: 540,
-    y: 460,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 63,
-    node_code: '1F_STEPS_6',
-    name: "Staircase 6 (1st Floor Left Central Steps)",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Staircase',
-    description: "Staircase 6 connection from 1st Floor down to Ground Floor",
-    x: 420,
-    y: 460,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 64,
-    node_code: '1F_STEPS_7',
-    name: "Staircase 7 (1st Floor Right Central Steps)",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Staircase',
-    description: "Staircase 7 connection from 1st Floor down to Ground Floor",
-    x: 660,
-    y: 460,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 65,
-    node_code: '1F_GIRLS_WASH_2',
-    name: "Girls Washroom (1st Floor)",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Restroom',
-    description: "1st Floor Girls Restroom facility",
-    x: 195,
-    y: 460,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_node.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 66,
-    node_code: '1F_ROOM_203',
-    name: "Room 203",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 203, Corridor 3 West Wing",
-    x: 195,
-    y: 400,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 67,
-    node_code: '1F_MECH_DEPT',
-    name: "Mechanical Dept Faculty Room",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Department',
-    description: "Mechanical Engineering departmental staff room",
-    x: 195,
-    y: 340,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_workshop.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 68,
-    node_code: '1F_SIMULATION_LAB',
-    name: "CAD / FEA Simulation Lab",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Laboratory',
-    description: "Finite Element Analysis and ANSYS simulation laboratory",
-    x: 100,
-    y: 400,
-    width: 90,
-    height: 40,
-    
-    photo: '/static/images/placeholder_lab.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 69,
-    node_code: '1F_ROBOTICS_LAB',
-    name: "Robotics & Automation Lab",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Laboratory',
-    description: "Industrial robotics, IoT and automation center",
-    x: 100,
-    y: 340,
-    width: 90,
-    height: 40,
-    
-    photo: '/static/images/placeholder_lab.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 70,
-    node_code: '1F_ROOM_204',
-    name: "Room 204",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 204, Corridor 3 East Wing",
-    x: 745,
-    y: 420,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 71,
-    node_code: '1F_ROOM_210',
-    name: "Room 210",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 210, Corridor 3",
-    x: 745,
-    y: 360,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 72,
-    node_code: '1F_ROOM_205',
-    name: "Room 205",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 205, Corridor 3",
-    x: 885,
-    y: 420,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 73,
-    node_code: '1F_BOYS_WASH_3',
-    name: "Boys Washroom (1st Floor)",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Restroom',
-    description: "1st Floor Boys Restroom facility",
-    x: 885,
-    y: 465,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_node.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 74,
-    node_code: '1F_AI_RESEARCH_LAB',
-    name: "AI & Data Intelligence Lab",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Laboratory',
-    description: "Deep Learning, NLP and Neural Compute cluster room",
-    x: 890,
-    y: 365,
-    width: 90,
-    height: 40,
-    
-    photo: '/static/images/placeholder_lab.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 75,
-    node_code: '1F_SEMINAR_2',
-    name: "Mini Seminar Hall 2",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Auditorium',
-    description: "Departmental seminar and technical colloquium chamber",
-    x: 995,
-    y: 440,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 76,
-    node_code: '1F_INCUBATION_CELL',
-    name: "Innovation & Incubation Cell",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Office',
-    description: "Startup incubator, patent filing and entrepreneurship cell",
-    x: 995,
-    y: 360,
-    width: 75,
-    height: 38,
-    
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 77,
-    node_code: '1F_DIGITAL_LIBRARY',
-    name: "Digital Library & E-Learning",
+    id: 101,
+    node_code: '1F_LIBRARY',
+    name: "Library Block",
     building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Library',
-    description: "E-journal terminals, IEEE digital access and study booths",
-    x: 130,
-    y: 260,
-    width: 125,
-    height: 50,
+    description: "Central Library Block, study hall and book collection",
+    x: 90,
+    y: 102,
+    width: 110,
+    height: 95,
+    icon: 'library',
     
     photo: '/static/images/placeholder_library.jpg',
     corridor: 'Top Corridor'
   },
   {
-    id: 78,
-    node_code: '1F_STEPS_8',
-    name: "Staircase 8 (1st Floor North-West Steps)",
-    building: "Main Engineering Block",
+    id: 102,
+    node_code: '1F_BANANA_L',
+    name: "Banana Ground (West)",
+    building: "Campus Grounds",
     floor: '1st Floor',
-    category: 'Staircase',
-    description: "Staircase 8 connection from 1st Floor down to Ground Floor",
-    x: 260,
-    y: 260,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
+    category: 'Sports Ground',
+    description: "Outdoor Banana Plantation and North-West courtyard",
+    x: 230,
+    y: 102,
+    width: 140,
+    height: 95,
+    icon: 'leaf',
+    
+    photo: '/images/navigation/kabaddi_ground.jpg',
     corridor: 'Top Corridor'
   },
   {
-    id: 79,
-    node_code: '1F_STEPS_9',
-    name: "Staircase 9 (1st Floor North-East Steps)",
-    building: "Main Engineering Block",
+    id: 103,
+    node_code: '1F_BANANA_R',
+    name: "Banana Ground (East)",
+    building: "Campus Grounds",
     floor: '1st Floor',
-    category: 'Staircase',
-    description: "Staircase 9 connection from 1st Floor down to Ground Floor",
-    x: 660,
-    y: 260,
-    width: 44,
-    height: 44,
-    isStaircase: true,
-    photo: '/images/navigation/lab_near_steps.jpg',
+    category: 'Sports Ground',
+    description: "Outdoor Banana Plantation and North-East courtyard",
+    x: 400,
+    y: 102,
+    width: 140,
+    height: 95,
+    icon: 'leaf',
+    
+    photo: '/images/navigation/kabaddi_ground.jpg',
     corridor: 'Top Corridor'
   },
   {
-    id: 80,
-    node_code: '1F_EXIT_GATE_2',
-    name: "1st Floor North Foyer",
+    id: 104,
+    node_code: '1F_ROOM_108',
+    name: "208",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Classroom',
+    description: "Lecture Hall 108, North East Wing",
+    x: 535,
+    y: 78,
+    width: 90,
+    height: 48,
+    icon: 'room',
+    
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'Top Corridor'
+  },
+  {
+    id: 105,
+    node_code: '1F_ROOM_106',
+    name: "206",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Classroom',
+    description: "Lecture Hall 106, Top Corridor East",
+    x: 535,
+    y: 126,
+    width: 90,
+    height: 48,
+    icon: 'room',
+    
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'Top Corridor'
+  },
+  {
+    id: 106,
+    node_code: '1F_ROOM_109',
+    name: "209",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Classroom',
+    description: "Lecture Hall 109, Far North East Corner",
+    x: 635,
+    y: 78,
+    width: 70,
+    height: 48,
+    icon: 'room',
+    
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'Top Corridor'
+  },
+  {
+    id: 107,
+    node_code: '1F_ROOM_107',
+    name: "207",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Classroom',
+    description: "Lecture Hall 107, North East Corner",
+    x: 635,
+    y: 126,
+    width: 70,
+    height: 48,
+    icon: 'room',
+    
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'Top Corridor'
+  },
+  {
+    id: 108,
+    node_code: '1F_CAED_LAB',
+    name: "CAED Lab",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Laboratory',
+    description: "Computer Aided Engineering Drawing (CAED) Laboratory",
+    x: 75,
+    y: 235,
+    width: 80,
+    height: 105,
+    icon: 'lab',
+    
+    photo: '/static/images/placeholder_lab.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 109,
+    node_code: '1F_ROOM_103',
+    name: "203",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Classroom',
+    description: "Lecture Hall 103, West Wing",
+    x: 165,
+    y: 235,
+    width: 80,
+    height: 105,
+    icon: 'room',
+    
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 110,
+    node_code: '1F_GROUND_UPPER_W',
+    name: "Ground (West Courtyard)",
+    building: "Campus Grounds",
+    floor: '1st Floor',
+    category: 'Courtyard',
+    description: "Open courtyard between Room 103 and central walkway",
+    x: 275,
+    y: 235,
+    width: 120,
+    height: 105,
+    icon: 'sun',
+    
+    photo: '/images/navigation/kabaddi_ground.jpg',
+    corridor: 'Central Courtyard'
+  },
+  {
+    id: 111,
+    node_code: '1F_GROUND_UPPER_E',
+    name: "Ground (East Courtyard)",
+    building: "Campus Grounds",
+    floor: '1st Floor',
+    category: 'Courtyard',
+    description: "Open courtyard between central walkway and Room 110",
+    x: 435,
+    y: 235,
+    width: 120,
+    height: 105,
+    icon: 'sun',
+    
+    photo: '/images/navigation/kabaddi_ground.jpg',
+    corridor: 'Central Courtyard'
+  },
+  {
+    id: 112,
+    node_code: '1F_ROOM_110',
+    name: "210",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Classroom',
+    description: "Lecture Hall 110, East Wing",
+    x: 550,
+    y: 210,
+    width: 70,
+    height: 50,
+    icon: 'room',
+    
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'East Corridor'
+  },
+  {
+    id: 113,
+    node_code: '1F_ROOM_104',
+    name: "204",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Classroom',
+    description: "Lecture Hall 104, East Wing",
+    x: 550,
+    y: 260,
+    width: 70,
+    height: 50,
+    icon: 'room',
+    
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'East Corridor'
+  },
+  {
+    id: 114,
+    node_code: '1F_STAFF_EAST',
+    name: "Staff Room",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Staff Room',
+    description: "Academic Faculty & Staff Chamber, East Wing",
+    x: 635,
+    y: 210,
+    width: 70,
+    height: 50,
+    icon: 'staff',
+    
+    photo: '/images/navigation/cse_staff_room.jpg',
+    corridor: 'East Corridor'
+  },
+  {
+    id: 115,
+    node_code: '1F_ROOM_105',
+    name: "205",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Classroom',
+    description: "Lecture Hall 105, East Wing",
+    x: 635,
+    y: 260,
+    width: 70,
+    height: 50,
+    icon: 'room',
+    
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'East Corridor'
+  },
+  {
+    id: 116,
+    node_code: '1F_GIRLS_WASH',
+    name: "Girls Washroom",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Restroom',
+    description: "Girls Sanitation & Restroom facility with wash area",
+    x: 205,
+    y: 350,
+    width: 85,
+    height: 70,
+    icon: 'restroom',
+    
+    photo: '/static/images/placeholder_node.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 117,
+    node_code: '1F_CENTRAL_STAIRS',
+    name: "Central Staircase Complex (Steps)",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Staircase',
+    description: "Central double-flight grand staircase connecting 1st Floor to 1st Floor",
+    x: 370,
+    y: 350,
+    width: 170,
+    height: 70,
+    icon: 'stairs',
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
+    corridor: 'Central Corridor'
+  },
+  {
+    id: 118,
+    node_code: '1F_BOYS_WASH',
+    name: "Boys Washroom",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Restroom',
+    description: "Boys Sanitation & Restroom facility with wash area",
+    x: 535,
+    y: 360,
+    width: 75,
+    height: 65,
+    icon: 'restroom',
+    
+    photo: '/static/images/placeholder_node.jpg',
+    corridor: 'East Corridor'
+  },
+  {
+    id: 119,
+    node_code: '1F_PLACEMENT',
+    name: "Placement Office",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Office',
+    description: "Training and Placement Cell, Corporate Relations Office",
+    x: 635,
+    y: 365,
+    width: 70,
+    height: 75,
+    icon: 'office',
+    
+    photo: '/images/office.jpg',
+    corridor: 'East Corridor'
+  },
+  {
+    id: 120,
+    node_code: '1F_CHEM_ROOM',
+    name: "Chemist-ry room",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Laboratory',
+    description: "Engineering Chemistry Practical Laboratory & Instrumentation Room",
+    x: 85,
+    y: 390,
+    width: 80,
+    height: 75,
+    icon: 'lab',
+    
+    photo: '/images/navigation/chemistry_lab.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 121,
+    node_code: '1F_ROOM_101',
+    name: "201",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Classroom',
+    description: "Lecture Hall 101, West Wing (101- LECTURE HALL)",
+    x: 85,
+    y: 475,
+    width: 80,
+    height: 80,
+    icon: 'room',
+    
+    photo: '/images/navigation/room_101.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 122,
+    node_code: '1F_CHEM_STAFF',
+    name: "Chemistry Staff",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Staff Room',
+    description: "Chemistry Faculty and Laboratory Instructors Staff Room",
+    x: 205,
+    y: 435,
+    width: 85,
+    height: 48,
+    icon: 'staff',
+    
+    photo: '/images/navigation/chemistry_staff.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 123,
+    node_code: '1F_ROOM_102',
+    name: "202",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Classroom',
+    description: "Lecture Hall 102, West Wing (102- LECTURE HALL)",
+    x: 205,
+    y: 495,
+    width: 85,
+    height: 65,
+    icon: 'room',
+    
+    photo: '/images/navigation/room_102.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 124,
+    node_code: '1F_GROUND_MID',
+    name: "Ground",
+    building: "Campus Grounds",
+    floor: '1st Floor',
+    category: 'Courtyard',
+    description: "Central Quadrangle open lawn and assembly ground",
+    x: 370,
+    y: 475,
+    width: 210,
+    height: 110,
+    icon: 'sun',
+    
+    photo: '/images/navigation/kabaddi_ground.jpg',
+    corridor: 'Central Courtyard'
+  },
+  {
+    id: 125,
+    node_code: '1F_LAB_3',
+    name: "LAB 3",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Laboratory',
+    description: "Computing and Electronics Hardware Laboratory 3",
+    x: 550,
+    y: 475,
+    width: 75,
+    height: 110,
+    icon: 'lab',
+    
+    photo: '/static/images/placeholder_lab.jpg',
+    corridor: 'East Corridor'
+  },
+  {
+    id: 126,
+    node_code: '1F_SEMINAR',
+    name: "Seminar Welfare",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Auditorium',
+    description: "Main Campus Seminar Hall & Student Welfare Auditorium",
+    x: 635,
+    y: 485,
+    width: 70,
+    height: 135,
+    icon: 'audi',
+    
+    photo: '/static/images/placeholder_audi.jpg',
+    corridor: 'East Corridor'
+  },
+  {
+    id: 127,
+    node_code: '1F_STEPS_MID_W',
+    name: "Stairs (West Corridor Steps)",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Staircase',
+    description: "Staircase on west hallway connecting to 1st Floor",
+    x: 310,
+    y: 550,
+    width: 60,
+    height: 26,
+    icon: 'stairs',
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
+    corridor: 'Central Corridor'
+  },
+  {
+    id: 128,
+    node_code: '1F_STEPS_MID_E',
+    name: "Stairs (East Corridor Steps)",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Staircase',
+    description: "Staircase on east hallway connecting to 1st Floor",
+    x: 420,
+    y: 575,
+    width: 60,
+    height: 26,
+    icon: 'stairs',
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
+    corridor: 'Central Corridor'
+  },
+  {
+    id: 129,
+    node_code: '1F_LAB_2',
+    name: "LAB 2",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Laboratory',
+    description: "Computer Programming and Systems Laboratory 2",
+    x: 85,
+    y: 635,
+    width: 80,
+    height: 105,
+    icon: 'lab',
+    
+    photo: '/images/navigation/computer_lab_2.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 130,
+    node_code: '1F_LAB_1',
+    name: "LAB 1",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Laboratory',
+    description: "Computer Hardware and Networking Laboratory 1",
+    x: 85,
+    y: 760,
+    width: 80,
+    height: 125,
+    icon: 'lab',
+    
+    photo: '/images/navigation/computer_lab_1.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 131,
+    node_code: '1F_EC_HOD_W',
+    name: "E&C HOD Room",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'HOD Chamber',
+    description: "Electronics & Communication Engineering HOD Office (West)",
+    x: 205,
+    y: 635,
+    width: 85,
+    height: 105,
+    icon: 'office',
+    
+    photo: '/images/chamber.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 132,
+    node_code: '1F_STORE_ROOM',
+    name: "Store Room",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Store Room',
+    description: "Departmental Equipment and Lab Store Room",
+    x: 205,
+    y: 725,
+    width: 85,
+    height: 70,
+    icon: 'store',
+    
+    photo: '/static/images/placeholder_node.jpg',
+    corridor: 'West Corridor'
+  },
+  {
+    id: 133,
+    node_code: '1F_KABADDI_GROUND',
+    name: "Kabaddi Ground",
+    building: "Campus Grounds",
+    floor: '1st Floor',
+    category: 'Sports Ground',
+    description: "Official College Kabaddi Sports Court & Outdoor Quadrangle",
+    x: 370,
+    y: 675,
+    width: 220,
+    height: 165,
+    icon: 'trophy',
+    
+    photo: '/images/navigation/kabaddi_ground.jpg',
+    corridor: 'Central Courtyard'
+  },
+  {
+    id: 134,
+    node_code: '1F_EC_HOD_E',
+    name: "E&C HOD Room",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'HOD Chamber',
+    description: "Electronics & Communication Engineering HOD Office (East)",
+    x: 550,
+    y: 615,
+    width: 75,
+    height: 65,
+    icon: 'office',
+    
+    photo: '/images/chamber.jpg',
+    corridor: 'East Corridor'
+  },
+  {
+    id: 135,
+    node_code: '1F_STUDENT_WELFARE',
+    name: "Student Welfare Office",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Office',
+    description: "Student Affairs, Scholarship & Welfare Directorate",
+    x: 550,
+    y: 675,
+    width: 75,
+    height: 50,
+    icon: 'office',
+    
+    photo: '/images/office.jpg',
+    corridor: 'East Corridor'
+  },
+  {
+    id: 136,
+    node_code: '1F_WORKS_OFFICE',
+    name: "Works Office",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Office',
+    description: "Campus Maintenance, Infrastructure & Estate Works Office",
+    x: 550,
+    y: 735,
+    width: 75,
+    height: 50,
+    icon: 'office',
+    
+    photo: '/images/office.jpg',
+    corridor: 'East Corridor'
+  },
+  {
+    id: 137,
+    node_code: '1F_OFFICE',
+    name: "Office",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Office',
+    description: "Main Administrative Office, Accounts and Admission Foyer",
+    x: 635,
+    y: 675,
+    width: 70,
+    height: 185,
+    icon: 'office',
+    
+    photo: '/images/office.jpg',
+    corridor: 'East Corridor'
+  },
+  {
+    id: 138,
+    node_code: '1F_AIDS',
+    name: "AIDS HOD Room",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'HOD Chamber',
+    description: "Artificial Intelligence & Data Science HOD Chamber and Office",
+    x: 175,
+    y: 815,
+    width: 75,
+    height: 65,
+    icon: 'dept',
+    
+    photo: '/images/navigation/aids_room.jpg',
+    corridor: 'South Corridor'
+  },
+  {
+    id: 139,
+    node_code: '1F_CURRENT_ROOM',
+    name: "Current Room",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Office',
+    description: "Current Affairs & Faculty Consultation Room",
+    x: 255,
+    y: 815,
+    width: 75,
+    height: 65,
+    icon: 'room',
+    
+    photo: '/images/office.jpg',
+    corridor: 'South Corridor'
+  },
+  {
+    id: 140,
+    node_code: '1F_ENTRANCE_CE',
+    name: "1st Floor Foyer",
     building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Entrance / Gate',
-    description: "North wing balcony and assembly foyer",
-    x: 745,
-    y: 260,
-    width: 75,
-    height: 38,
+    description: "Main Campus Portal Entrance with College Signboard & Garden",
+    x: 370,
+    y: 875,
+    width: 140,
+    height: 45,
+    icon: 'entrance',
     
-    photo: '/static/images/placeholder_gate.jpg',
-    corridor: 'Top Corridor'
+    photo: '/images/navigation/entrance_ce.jpg',
+    corridor: 'South Corridor'
   },
   {
-    id: 81,
-    node_code: '1F_ROOM_206',
-    name: "Room 206",
+    id: 141,
+    node_code: '1F_STEPS_ENTRANCE',
+    name: "Stairs (1st Floor Foyer Steps)",
     building: "Main Engineering Block",
     floor: '1st Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 206, 1st Floor North East Wing",
-    x: 835,
-    y: 260,
-    width: 75,
-    height: 38,
-    
-    photo: '/images/navigation/room_101.jpg',
-    corridor: 'Top Corridor'
+    category: 'Staircase',
+    description: "Main entrance staircase leading up to 1st Floor administration",
+    x: 485,
+    y: 815,
+    width: 50,
+    height: 65,
+    icon: 'stairs',
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
+    corridor: 'South Corridor'
   },
   {
-    id: 82,
-    node_code: '1F_ROOM_208',
-    name: "Room 208",
+    id: 142,
+    node_code: '1F_PRINCIPAL',
+    name: "Principal Chamber",
     building: "Main Engineering Block",
     floor: '1st Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 208, 1st Floor North Wing",
-    x: 835,
-    y: 180,
-    width: 75,
-    height: 38,
+    category: 'Executive Office',
+    description: "College Principal and Executive Dean Secretariat Chamber",
+    x: 575,
+    y: 815,
+    width: 110,
+    height: 65,
+    icon: 'office',
     
-    photo: '/images/navigation/room_101.jpg',
-    corridor: 'Top Corridor'
-  },
-  {
-    id: 83,
-    node_code: '1F_ROOM_207',
-    name: "Room 207",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 207, 1st Floor East Wing",
-    x: 940,
-    y: 260,
-    width: 75,
-    height: 38,
-    
-    photo: '/images/navigation/room_102.jpg',
-    corridor: 'Top Corridor'
-  },
-  {
-    id: 84,
-    node_code: '1F_ROOM_209',
-    name: "Room 209",
-    building: "Main Engineering Block",
-    floor: '1st Floor',
-    category: 'Classroom',
-    description: "Lecture Hall 209, North East Corner",
-    x: 940,
-    y: 180,
-    width: 75,
-    height: 38,
-    
-    photo: '/images/navigation/room_102.jpg',
-    corridor: 'Top Corridor'
+    photo: '/images/chamber.jpg',
+    corridor: 'South Corridor'
   }
 ];
 
@@ -1382,7 +1470,6 @@ export default function CampusNavigation({
   initialFloor,
   initialBuilding
 }) {
-  // Check if current user is Main Admin (has full permissions to edit data, photos, and distance measuring details)
   const isMainAdmin = Boolean(
     currentUser &&
     (currentUser.role === 'admin' ||
@@ -1390,89 +1477,73 @@ export default function CampusNavigation({
      currentUser.is_main_admin === true)
   );
 
-  // Active Floor Selection: 'Ground Floor' or '1st Floor' (Two distinct parts requested)
   const [activeFloor, setActiveFloor] = useState(initialFloor || 'Ground Floor');
-
-  // Navigation Nodes & Calibration State
   const [nodes, setNodes] = useState(INITIAL_BLUEPRINT_NODES);
-  const [calibration, setCalibration] = useState({
-    scale_meters_per_px: 0.25,
-    walking_speed_mps: 1.2,
-    staircase_climb_seconds: 25
-  });
 
-  // Selection & Search State
+  // Search & Navigation Selection State
   const [sourceId, setSourceId] = useState('GF_ENTRANCE_CE');
-  const [destinationId, setDestinationId] = useState(initialDestination || 'GF_KABADDI_GROUND');
+  const [destinationId, setDestinationId] = useState(initialDestination || 'GF_ROOM_101');
   const [searchQuery, setSearchQuery] = useState(initialQuery || '');
   const [categoryFilter, setCategoryFilter] = useState('');
-  
-  // Selected Room Inspector state (Shows photo immediately when ANY position is clicked!)
+
+  // Selected Location for Real Photo Viewer
   const [selectedLocation, setSelectedLocation] = useState(() => {
-    return INITIAL_BLUEPRINT_NODES.find(n => n.node_code === (initialDestination || 'GF_ENTRANCE_CE')) || INITIAL_BLUEPRINT_NODES[0];
+    return INITIAL_BLUEPRINT_NODES.find(n => n.node_code === (initialDestination || 'GF_ROOM_101')) || INITIAL_BLUEPRINT_NODES[0];
   });
-  
-  // Map Viewport & UI State
+
+  // Interactive Map View State (Pan & Zoom)
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
-  const [activePhoto, setActivePhoto] = useState(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [activePhoto, setActivePhoto] = useState(null);
 
-  // Main Admin Edit & Calibration Modes
+  // Step-by-Step Walk Animation
+  const [navigatingStep, setNavigatingStep] = useState(0);
+  const [isNavigating, setIsNavigating] = useState(false);
+
+  // Admin Editing State
   const [adminEditMode, setAdminEditMode] = useState(false);
   const [editingNode, setEditingNode] = useState(null);
-  const [showCalibrationModal, setShowCalibrationModal] = useState(false);
   const [adminStatusMessage, setAdminStatusMessage] = useState('');
-  const fileInputRef = useRef(null);
 
-  // Load from backend API if available, with smooth fallback to initialized nodes
+  // Sync with remote nodes if server is running
   useEffect(() => {
-    window.scrollTo(0, 0);
-
     fetch('http://localhost:5001/api/navigation/nodes')
       .then(r => r.json())
       .then(d => {
         if (d.success && d.nodes && d.nodes.length > 0) {
           setNodes(prevNodes => {
             const map = new Map(prevNodes.map(n => [n.node_code, n]));
-            return d.nodes.map(n => ({
-              ...map.get(n.node_code),
-              ...n,
-              x: Number(n.x ?? n.x_coord ?? map.get(n.node_code)?.x ?? 500),
-              y: Number(n.y ?? n.y_coord ?? map.get(n.node_code)?.y ?? 500),
-              photo: n.photo || n.photo_url || map.get(n.node_code)?.photo || '/static/images/placeholder_node.jpg',
-              isStaircase: n.category === 'Staircase' || (n.node_code && n.node_code.includes('STEPS'))
-            }));
+            d.nodes.forEach(remoteNode => {
+              const local = map.get(remoteNode.node_code);
+              map.set(remoteNode.node_code, {
+                ...remoteNode,
+                isStaircase: remoteNode.category === 'Staircase' || remoteNode.node_code.includes('STEPS') || !!(local && local.isStaircase),
+                photo: remoteNode.photo || (local && local.photo) || '/static/images/placeholder_node.jpg',
+                width: remoteNode.width || (local && local.width) || 75,
+                height: remoteNode.height || (local && local.height) || 45,
+                icon: (local && local.icon) || 'room'
+              });
+            });
+            return Array.from(map.values());
           });
-        }
-      })
-      .catch(() => {});
-
-    fetch('http://localhost:5001/api/navigation/calibration')
-      .then(r => r.json())
-      .then(d => {
-        if (d.success && d.settings) {
-          setCalibration(d.settings);
         }
       })
       .catch(() => {});
   }, []);
 
-  // Update activeFloor if initialFloor changes
   useEffect(() => {
     if (initialFloor && (initialFloor === 'Ground Floor' || initialFloor === '1st Floor')) {
       setActiveFloor(initialFloor);
     }
   }, [initialFloor]);
 
-  // Nodes on currently selected floor
   const currentFloorNodes = useMemo(() => {
     return nodes.filter(n => n.floor === activeFloor);
   }, [nodes, activeFloor]);
 
-  // Source & Destination resolution
   const sourceNode = useMemo(() => {
     return nodes.find(n => n.node_code === sourceId || n.id === Number(sourceId));
   }, [nodes, sourceId]);
@@ -1481,10 +1552,8 @@ export default function CampusNavigation({
     return nodes.find(n => n.node_code === destinationId || n.id === Number(destinationId));
   }, [nodes, destinationId]);
 
-  // Multi-floor route detection
   const isMultiFloorRoute = Boolean(sourceNode && destNode && sourceNode.floor !== destNode.floor);
 
-  // Nearest staircase finder for multi-floor transition
   const nearestStaircase = useMemo(() => {
     if (!isMultiFloorRoute || !sourceNode) return null;
     const floorStairs = nodes.filter(n => n.floor === sourceNode.floor && n.isStaircase);
@@ -1495,13 +1564,11 @@ export default function CampusNavigation({
     }, { node: floorStairs[0], dist: 999999 }).node;
   }, [isMultiFloorRoute, sourceNode, nodes]);
 
-  // Destination floor staircase partner
   const destFloorStaircase = useMemo(() => {
     if (!isMultiFloorRoute || !nearestStaircase || !destNode) return null;
-    return nodes.find(n => n.floor === destNode.floor && n.isStaircase && Math.hypot(n.x - nearestStaircase.x, n.y - nearestStaircase.y) < 60) || null;
+    return nodes.find(n => n.floor === destNode.floor && n.isStaircase && Math.hypot(n.x - nearestStaircase.x, n.y - nearestStaircase.y) < 100) || null;
   }, [isMultiFloorRoute, nearestStaircase, destNode, nodes]);
 
-  // Filtered search list
   const filteredLocations = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
     return nodes.filter(loc => {
@@ -1512,60 +1579,107 @@ export default function CampusNavigation({
     });
   }, [nodes, searchQuery, categoryFilter, activeFloor]);
 
-  // Calculate distance & time
-  const routeMetrics = useMemo(() => {
-    if (!sourceNode || !destNode) return null;
-    const dx = Math.abs(destNode.x - sourceNode.x);
-    const dy = Math.abs(destNode.y - sourceNode.y);
-    const scale = calibration.scale_meters_per_px || 0.25;
-    const speed = calibration.walking_speed_mps || 1.2;
-    const stairSec = calibration.staircase_climb_seconds || 25;
-
-    let totalM = Math.round(Math.hypot(dx, dy) * scale);
-    if (isMultiFloorRoute) totalM += 20; // vertical stairs distance
-    if (totalM < 15) totalM = 15;
-
-    let totalSec = Math.round(totalM / speed);
-    if (isMultiFloorRoute) totalSec += stairSec;
-    const mins = (totalSec / 60).toFixed(1);
-
-    return {
-      distanceMeters: totalM,
-      distanceText: `${totalM} meters`,
-      walkingTimeMinutes: mins,
-      timeText: `${mins} min walk`,
-      stepsCount: Math.round(totalM * 1.35)
-    };
-  }, [sourceNode, destNode, isMultiFloorRoute, calibration]);
-
-  // Route waypoint coordinates generator
-  const activeRoutePolyline = useMemo(() => {
+  // Google Maps Blue Polyline Route Path along corridors
+  const googleMapsRoute = useMemo(() => {
     if (!sourceNode || !destNode) return '';
+    
+    // Helper to generate orthogonal corridor path between two nodes
+    const makeCorridorPath = (from, to) => {
+      // Find nearest corridor coordinate
+      const midY = from.y > 600 && to.y > 600 ? 760 : (from.y > 350 && to.y > 350 ? 540 : 160);
+      const spineX = from.x < 300 ? 140 : (from.x > 500 ? 590 : 370);
+      return `${from.x},${from.y} ${spineX},${from.y} ${spineX},${to.y} ${to.x},${to.y}`;
+    };
+
     if (!isMultiFloorRoute) {
       if (sourceNode.floor !== activeFloor) return '';
-      // Route on same floor: Route along corridor grid
-      const midY = (sourceNode.y + destNode.y) / 2;
-      return `${sourceNode.x},${sourceNode.y} ${sourceNode.x},${midY} ${destNode.x},${midY} ${destNode.x},${destNode.y}`;
+      return makeCorridorPath(sourceNode, destNode);
     } else {
-      // Multi floor route:
       if (activeFloor === sourceNode.floor && nearestStaircase) {
-        const midY = (sourceNode.y + nearestStaircase.y) / 2;
-        return `${sourceNode.x},${sourceNode.y} ${sourceNode.x},${midY} ${nearestStaircase.x},${midY} ${nearestStaircase.x},${nearestStaircase.y}`;
+        return makeCorridorPath(sourceNode, nearestStaircase);
       } else if (activeFloor === destNode.floor && destFloorStaircase) {
-        const midY = (destFloorStaircase.y + destNode.y) / 2;
-        return `${destFloorStaircase.x},${destFloorStaircase.y} ${destFloorStaircase.x},${midY} ${destNode.x},${midY} ${destNode.x},${destNode.y}`;
+        return makeCorridorPath(destFloorStaircase, destNode);
       }
     }
     return '';
   }, [sourceNode, destNode, isMultiFloorRoute, activeFloor, nearestStaircase, destFloorStaircase]);
 
-  // Handler: When user clicks on ANY position on the blueprint map!
+  // Step-by-Step Navigation Guide (Google Maps Turn-by-Turn)
+  const stepByStepGuide = useMemo(() => {
+    if (!sourceNode || !destNode) return [];
+    if (sourceNode.node_code === destNode.node_code) {
+      return [{
+        icon: '🎯',
+        title: `You are at ${destNode.name}`,
+        instruction: `You have arrived at your destination (${destNode.name} - ${destNode.category}).`
+      }];
+    }
+
+    const steps = [];
+    steps.push({
+      icon: '🟢',
+      title: `Start at ${sourceNode.name}`,
+      instruction: `Exit ${sourceNode.name} onto the ${sourceNode.corridor || 'corridor hallway'}.`
+    });
+
+    if (!isMultiFloorRoute) {
+      // Same floor guide
+      if (Math.abs(destNode.y - sourceNode.y) > 40) {
+        const direction = destNode.y < sourceNode.y ? 'North (towards upper academic wing)' : 'South (towards entrance & offices)';
+        steps.push({
+          icon: '🚶',
+          title: 'Walk along Corridor',
+          instruction: `Head ${direction} along the main hallway past ${destNode.y < sourceNode.y ? 'Kabaddi Ground & Central Courtyard' : 'Central Hallway'}.`
+        });
+      }
+
+      if (Math.abs(destNode.x - sourceNode.x) > 40) {
+        const turn = destNode.x < sourceNode.x ? 'Turn Left (West wing)' : 'Turn Right (East wing)';
+        steps.push({
+          icon: destNode.x < sourceNode.x ? '⬅️' : '➡️',
+          title: turn,
+          instruction: `Take the walkway turning towards ${destNode.corridor || 'the destination wing'}.`
+        });
+      }
+
+      steps.push({
+        icon: '📍',
+        title: `Arrive at ${destNode.name}`,
+        instruction: `Your destination, ${destNode.name} (${destNode.category}), will be directly in front of you.`
+      });
+    } else {
+      // Multi-floor transition guide
+      steps.push({
+        icon: '🪜',
+        title: `Walk to ${nearestStaircase?.name || 'Staircase'}`,
+        instruction: `Follow the green corridor markers towards the nearest staircase (${nearestStaircase?.name || 'Staircase'}).`
+      });
+      steps.push({
+        icon: '⬆️',
+        title: `Climb Stairs to ${destNode.floor}`,
+        instruction: `Take the stairs up to ${destNode.floor} and switch map view.`
+      });
+      steps.push({
+        icon: '🚶',
+        title: `Follow ${destNode.floor} Corridor`,
+        instruction: `Walk along the ${destNode.corridor || 'hallway'} towards ${destNode.name}.`
+      });
+      steps.push({
+        icon: '📍',
+        title: `Arrive at ${destNode.name}`,
+        instruction: `Arrive at ${destNode.name} (${destNode.category}) on ${destNode.floor}.`
+      });
+    }
+
+    return steps;
+  }, [sourceNode, destNode, isMultiFloorRoute, nearestStaircase]);
+
+  // Click position handler
   const handlePositionClick = (location) => {
     if (adminEditMode && isMainAdmin) {
       setEditingNode(location);
       return;
     }
-    // Automatically show photo and details immediately!
     setSelectedLocation(location);
     setDestinationId(location.node_code);
     if (location.floor !== activeFloor) {
@@ -1573,263 +1687,203 @@ export default function CampusNavigation({
     }
   };
 
-  // Admin: Save edited node
-  const handleSaveNodeEdit = async (e) => {
-    e.preventDefault();
-    if (!editingNode) return;
-    const token = localStorage.getItem('campus360_token');
-
-    try {
-      const res = await fetch(`http://localhost:5001/api/navigation/nodes/${editingNode.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(editingNode)
-      });
-      const data = await res.json();
-      if (data.success) {
-        setNodes(prev => prev.map(n => n.id === editingNode.id ? { ...editingNode } : n));
-        if (selectedLocation?.id === editingNode.id) setSelectedLocation({ ...editingNode });
-        setAdminStatusMessage(`Saved changes for ${editingNode.name}`);
-        setEditingNode(null);
-        setTimeout(() => setAdminStatusMessage(''), 4000);
-      } else {
-        alert(data.message || 'Failed to update location.');
-      }
-    } catch {
-      setNodes(prev => prev.map(n => n.id === editingNode.id ? { ...editingNode } : n));
-      if (selectedLocation?.id === editingNode.id) setSelectedLocation({ ...editingNode });
-      setAdminStatusMessage(`Updated ${editingNode.name} in active session.`);
-      setEditingNode(null);
-      setTimeout(() => setAdminStatusMessage(''), 4000);
+  const handleSwapDirections = () => {
+    const temp = sourceId;
+    setSourceId(destinationId);
+    setDestinationId(temp);
+    const newDest = nodes.find(n => n.node_code === temp);
+    if (newDest) {
+      setSelectedLocation(newDest);
+      if (newDest.floor !== activeFloor) setActiveFloor(newDest.floor);
     }
   };
 
-  // Admin: Upload Photo for node
-  const handlePhotoUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (!file || !editingNode) return;
-
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const base64 = reader.result;
-      const token = localStorage.getItem('campus360_token');
-      try {
-        const res = await fetch('http://localhost:5001/api/navigation/upload-photo', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
-          body: JSON.stringify({
-            imageBase64: base64,
-            nodeId: editingNode.id,
-            fileName: file.name
-          })
-        });
-        const d = await res.json();
-        if (d.success && d.photoUrl) {
-          setEditingNode(prev => ({ ...prev, photo: d.photoUrl }));
-          setNodes(prev => prev.map(n => n.id === editingNode.id ? { ...n, photo: d.photoUrl } : n));
-          if (selectedLocation?.id === editingNode.id) setSelectedLocation(prev => ({ ...prev, photo: d.photoUrl }));
-        } else {
-          setEditingNode(prev => ({ ...prev, photo: base64 }));
-        }
-      } catch {
-        setEditingNode(prev => ({ ...prev, photo: base64 }));
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  // Admin: Save Distance & Speed Calibration
-  const handleSaveCalibration = async (e) => {
-    e.preventDefault();
-    const token = localStorage.getItem('campus360_token');
-    try {
-      const res = await fetch('http://localhost:5001/api/navigation/calibration', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(calibration)
-      });
-      const data = await res.json();
-      if (data.success) {
-        setAdminStatusMessage('Distance measuring details calibrated & persisted successfully.');
-        setShowCalibrationModal(false);
-        setTimeout(() => setAdminStatusMessage(''), 4000);
-      }
-    } catch {
-      setShowCalibrationModal(false);
-      setAdminStatusMessage('Calibration saved for active session.');
-      setTimeout(() => setAdminStatusMessage(''), 4000);
-    }
-  };
-
-  // Reset to default
   const handleResetActivePath = () => {
     setSourceId('GF_ENTRANCE_CE');
-    setDestinationId('GF_KABADDI_GROUND');
-    setSelectedLocation(nodes.find(n => n.node_code === 'GF_KABADDI_GROUND') || nodes[0]);
+    setDestinationId('GF_ROOM_101');
+    setSelectedLocation(nodes.find(n => n.node_code === 'GF_ROOM_101') || nodes[0]);
     setPan({ x: 0, y: 0 });
     setZoom(1);
+    setIsNavigating(false);
+    setNavigatingStep(0);
+  };
+
+  // Helper for little marker icon
+  const getMarkerIcon = (node) => {
+    if (node.isStaircase) return '🪜';
+    if (node.node_code === 'GF_ENTRANCE_CE' || node.category.includes('Entrance')) return '🚪';
+    if (node.category.includes('Library')) return '📚';
+    if (node.category.includes('Lab')) return '🔬';
+    if (node.category.includes('Classroom') || /^\d{3}$/.test(node.name)) return '🏫';
+    if (node.category.includes('Restroom') || node.name.includes('Washroom')) return '🚻';
+    if (node.category.includes('Sports') || node.name.includes('Ground')) return '🏆';
+    if (node.category.includes('Office') || node.category.includes('Chamber')) return '👔';
+    return '📍';
   };
 
   return (
     <div
       className="min-h-full px-3 py-5 text-slate-100 sm:px-6"
       style={{
-        background: 'radial-gradient(ellipse at top right, rgba(16, 185, 129, 0.15), transparent 45%), linear-gradient(145deg, #0f1329, #181d3d 55%, #0e1124)'
+        background: 'radial-gradient(ellipse at top right, rgba(37, 99, 235, 0.15), transparent 45%), linear-gradient(145deg, #0b112c, #111a42 55%, #080d21)'
       }}
     >
-      <div className="mx-auto max-w-[1580px]">
+      <div className="mx-auto max-w-[1600px]">
         {/* Header Bar */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-emerald-500/20 pb-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-blue-500/20 pb-4">
           <div className="flex items-center gap-3">
             {onBack && (
               <button
                 type="button"
                 onClick={onBack}
-                className="flex items-center gap-1.5 rounded-xl border border-emerald-400/30 bg-[#161c3d] px-3 py-2 text-xs font-bold text-emerald-300 shadow hover:bg-emerald-500/10 transition"
+                className="flex items-center gap-1.5 rounded-xl border border-blue-400/30 bg-[#141d47] px-3 py-2 text-xs font-bold text-blue-300 shadow hover:bg-blue-600/20 transition"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back to Dashboard
               </button>
             )}
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-3 py-0.5 text-[11px] font-bold text-emerald-300">
+              <div className="inline-flex items-center gap-2 rounded-full bg-blue-500/20 border border-blue-400/40 px-3 py-0.5 text-[11px] font-bold text-blue-300">
                 <Compass className="h-3.5 w-3.5" />
-                Module 1: Campus Navigation
+                Campus 360 Indoor Map
               </div>
               <h1 className="text-xl font-extrabold tracking-tight text-white sm:text-2xl mt-1">
-                GEC Hassan Indoor Blueprint &amp; Photo Navigator
+                GEC Hassan Indoor Navigation &amp; Blueprint
               </h1>
             </div>
           </div>
 
-          {/* Role Status & Admin Mode Switch */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {isMainAdmin ? (
-              <div className="flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300 shadow">
-                <ShieldCheck className="h-4 w-4 text-amber-400" />
-                <span>Main Admin Control</span>
-                <button
-                  type="button"
-                  onClick={() => setAdminEditMode(prev => !prev)}
-                  className={`ml-2 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition cursor-pointer ${
-                    adminEditMode
-                      ? 'bg-amber-400 text-slate-950 shadow-md ring-2 ring-amber-300'
-                      : 'border border-amber-400/50 bg-[#1c2242] text-amber-200 hover:bg-amber-500/20'
-                  }`}
-                >
-                  <Edit3 className="mr-1 inline h-3 w-3" />
-                  {adminEditMode ? 'Edit & Calibration ON' : 'Turn ON Edit Mode'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowCalibrationModal(true)}
-                  className="rounded-lg border border-amber-400/40 bg-[#1a203f] px-2.5 py-1 text-[11px] font-extrabold text-amber-200 hover:bg-amber-500/20"
-                >
-                  <Sliders className="mr-1 inline h-3 w-3" />
-                  Calibrate Distance
-                </button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-[#161c3d] px-3 py-1.5 text-xs font-semibold text-emerald-200/90">
-                <Eye className="h-3.5 w-3.5 text-emerald-400" />
-                <span>Click Any Room / Spot on Map to View Its Real Photo</span>
-              </div>
+          {/* Admin Mode Switch */}
+          <div className="flex items-center gap-2">
+            {isMainAdmin && (
+              <button
+                type="button"
+                onClick={() => setAdminEditMode(prev => !prev)}
+                className={`flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+                  adminEditMode
+                    ? 'bg-amber-400 text-slate-950 shadow-md ring-2 ring-amber-300'
+                    : 'border border-amber-400/50 bg-[#1c2452] text-amber-200 hover:bg-amber-500/20'
+                }`}
+              >
+                <Edit3 className="h-3.5 w-3.5" />
+                {adminEditMode ? 'Admin Edit ON' : 'Edit Blueprint Data'}
+              </button>
             )}
           </div>
         </div>
 
-        {/* Admin Flash Notification */}
-        {adminStatusMessage && (
-          <div className="mb-3 rounded-xl border border-emerald-400/50 bg-emerald-500/15 p-2.5 text-xs font-bold text-emerald-200 shadow flex items-center justify-between">
-            <span className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-              {adminStatusMessage}
-            </span>
-            <button onClick={() => setAdminStatusMessage('')} className="text-emerald-400 hover:text-white">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        )}
+        {/* ========================================================================= */}
+        {/* GOOGLE MAPS STYLE SEARCH & ROUTE BAR (Matches Image 1)                   */}
+        {/* ========================================================================= */}
+        <div className="mb-4 rounded-2xl border border-blue-500/30 bg-[#12193b]/95 p-3.5 shadow-xl backdrop-blur-md">
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            {/* Origin & Destination with Swap */}
+            <div className="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              {/* Origin (Blue GPS Point) */}
+              <div className="relative flex-1">
+                <div className="flex items-center rounded-xl border border-blue-400/50 bg-[#1a234f] px-3 py-2 text-xs shadow-inner">
+                  <span className="flex h-3.5 w-3.5 shrink-0 rounded-full bg-blue-500 ring-4 ring-blue-500/25 mr-2.5"></span>
+                  <div className="flex-1">
+                    <span className="block text-[10px] font-bold text-blue-300 uppercase tracking-wider">Your Location / Start</span>
+                    <select
+                      value={sourceId}
+                      onChange={(e) => setSourceId(e.target.value)}
+                      className="w-full bg-transparent font-bold text-white outline-none cursor-pointer"
+                    >
+                      <optgroup label="Ground Floor">
+                        {nodes.filter(n => n.floor === 'Ground Floor').map(n => (
+                          <option key={n.node_code} value={n.node_code} className="bg-slate-900 text-white">{n.name} ({n.category})</option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="1st Floor">
+                        {nodes.filter(n => n.floor === '1st Floor').map(n => (
+                          <option key={n.node_code} value={n.node_code} className="bg-slate-900 text-white">{n.name} ({n.category})</option>
+                        ))}
+                      </optgroup>
+                    </select>
+                  </div>
+                </div>
+              </div>
 
-        {/* Floor Selection Bar (2 Parts Separately: Ground Floor & 1st Floor) */}
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-[#151a3b]/95 p-3 shadow-lg">
-          <div className="flex items-center gap-2">
-            <Layers className="h-4 w-4 text-emerald-400" />
-            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-300">
-              Active Floor Map:
-            </span>
-            <div className="flex items-center gap-2">
+              {/* Swap Button */}
+              <button
+                type="button"
+                onClick={handleSwapDirections}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-blue-400/40 bg-[#1c2452] text-blue-300 hover:bg-blue-600 hover:text-white transition shadow self-center cursor-pointer"
+                title="Swap Start and Destination"
+              >
+                <span className="text-base font-black">⇅</span>
+              </button>
+
+              {/* Destination (Red Google Maps Pin) */}
+              <div className="relative flex-1">
+                <div className="flex items-center rounded-xl border border-red-400/50 bg-[#1a234f] px-3 py-2 text-xs shadow-inner">
+                  <span className="text-red-400 mr-2.5 text-base">📍</span>
+                  <div className="flex-1">
+                    <span className="block text-[10px] font-bold text-red-300 uppercase tracking-wider">Destination</span>
+                    <select
+                      value={destinationId}
+                      onChange={(e) => {
+                        setDestinationId(e.target.value);
+                        const target = nodes.find(n => n.node_code === e.target.value);
+                        if (target) {
+                          setSelectedLocation(target);
+                          if (target.floor !== activeFloor) setActiveFloor(target.floor);
+                        }
+                      }}
+                      className="w-full bg-transparent font-bold text-white outline-none cursor-pointer"
+                    >
+                      <optgroup label="Ground Floor">
+                        {nodes.filter(n => n.floor === 'Ground Floor').map(n => (
+                          <option key={n.node_code} value={n.node_code} className="bg-slate-900 text-white">{n.name} ({n.category})</option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="1st Floor">
+                        {nodes.filter(n => n.floor === '1st Floor').map(n => (
+                          <option key={n.node_code} value={n.node_code} className="bg-slate-900 text-white">{n.name} ({n.category})</option>
+                        ))}
+                      </optgroup>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Floor Selector Buttons */}
+            <div className="flex items-center gap-2 self-center">
               <button
                 type="button"
                 onClick={() => setActiveFloor('Ground Floor')}
-                className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition cursor-pointer ${
+                className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black transition cursor-pointer ${
                   activeFloor === 'Ground Floor'
-                    ? 'border-2 border-emerald-400 bg-emerald-500 text-slate-950 shadow-[0_0_18px_rgba(16,185,129,0.45)]'
-                    : 'border border-emerald-400/20 bg-[#1c224a] text-slate-300 hover:bg-emerald-500/10'
+                    ? 'border-2 border-blue-400 bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.5)]'
+                    : 'border border-blue-400/20 bg-[#182046] text-slate-300 hover:bg-[#202959]'
                 }`}
               >
-                🏢 Ground Floor Blueprint
-                <span className={`rounded-full px-1.5 py-0.2 text-[10px] ${
-                  activeFloor === 'Ground Floor' ? 'bg-slate-950 text-emerald-300' : 'bg-emerald-500/20 text-emerald-400'
-                }`}>
-                  100-Series, Labs &amp; Courtyard
-                </span>
+                🏢 Ground Floor
               </button>
-
               <button
                 type="button"
                 onClick={() => setActiveFloor('1st Floor')}
-                className={`flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition cursor-pointer ${
+                className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black transition cursor-pointer ${
                   activeFloor === '1st Floor'
-                    ? 'border-2 border-emerald-400 bg-emerald-500 text-slate-950 shadow-[0_0_18px_rgba(16,185,129,0.45)]'
-                    : 'border border-emerald-400/20 bg-[#1c224a] text-slate-300 hover:bg-emerald-500/10'
+                    ? 'border-2 border-blue-400 bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.5)]'
+                    : 'border border-blue-400/20 bg-[#182046] text-slate-300 hover:bg-[#202959]'
                 }`}
               >
-                🏢 1st Floor Blueprint
-                <span className={`rounded-full px-1.5 py-0.2 text-[10px] ${
-                  activeFloor === '1st Floor' ? 'bg-slate-950 text-emerald-300' : 'bg-emerald-500/20 text-emerald-400'
-                }`}>
-                  200-Series &amp; Departments
-                </span>
+                🏢 1st Floor
               </button>
             </div>
           </div>
-
-          {/* Color Encoding Legend (User Specified: Green Corridor, Red Double Circle Steps, Yellow Highlight) */}
-          <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-300">
-            <span className="flex items-center gap-1.5">
-              <span className="h-3 w-5 rounded bg-emerald-500 shadow-[0_0_8px_#10b981]" />
-              <strong className="text-emerald-400">Green Lines:</strong> Walkable Corridors
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 border-red-500 bg-red-500/30">
-                <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
-              </span>
-              <strong className="text-red-400">Red Double Circle:</strong> Steps / Staircases
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-full bg-yellow-400 shadow-[0_0_8px_#facc15]" />
-              <strong className="text-yellow-300">Yellow:</strong> Selected Room / Target (Click to view photo)
-            </span>
-          </div>
         </div>
 
-        {/* Multi-floor transition banner */}
+        {/* Multi-floor transition notification */}
         {isMultiFloorRoute && (
           <div className="mb-3 rounded-xl border border-amber-400/50 bg-amber-500/10 p-3 text-xs text-amber-200 shadow flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Info className="h-4 w-4 shrink-0 text-amber-400" />
               <span>
-                <strong>Multi-Floor Route:</strong> Start at <strong>{sourceNode?.name}</strong> ({sourceNode?.floor}) &rarr; Follow green corridors to <strong>{nearestStaircase?.name}</strong> (Red Double Circle) &rarr; Take stairs to {destNode?.floor} &rarr; Arrive at <strong>{destNode?.name}</strong> (Yellow).
+                <strong>Multi-Floor Route:</strong> Start at <strong>{sourceNode?.name}</strong> ({sourceNode?.floor}) &rarr; Take stairs at <strong>{nearestStaircase?.name}</strong> &rarr; Arrive at <strong>{destNode?.name}</strong> ({destNode?.floor}).
               </span>
             </div>
             <button
@@ -1842,145 +1896,119 @@ export default function CampusNavigation({
           </div>
         )}
 
-        {/* Main Grid: Left Controls, Center Map, Right Live Photo Inspector */}
+        {/* Main Grid: Left Steps Guide, Center Blueprint Map, Right Live Photo Inspector */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[300px_minmax(0,1fr)_320px]">
-          {/* Column 1: Search & Route Controls */}
+          {/* Column 1: Step-by-Step Navigation Guide (Replaces Distance Calculator) */}
           <aside className="space-y-3">
-            {/* Route Planning Card */}
-            <section className="rounded-2xl border border-emerald-500/30 bg-[#161c3d]/95 p-3.5 shadow-lg">
-              <h2 className="mb-2 flex items-center gap-2 text-sm font-extrabold text-white">
-                <Navigation className="h-4 w-4 text-emerald-400" />
-                Find Walking Route
-              </h2>
+            <section className="rounded-2xl border border-blue-500/30 bg-[#131b3e]/95 p-3.5 shadow-lg">
+              <div className="mb-2 flex items-center justify-between border-b border-slate-700/60 pb-2">
+                <span className="flex items-center gap-2 text-xs font-black uppercase text-blue-300 tracking-wider">
+                  <Navigation className="h-4 w-4 text-blue-400" />
+                  Step-by-Step Guide
+                </span>
+                <span className="rounded-full bg-blue-500/20 px-2 py-0.5 text-[10px] font-extrabold text-blue-300 border border-blue-400/30">
+                  Google Map Style
+                </span>
+              </div>
 
-              <label className="mb-1 block text-[11px] font-bold text-slate-300" htmlFor="route-start">
-                Starting Point (Source)
-              </label>
-              <select
-                id="route-start"
-                value={sourceId}
-                onChange={(e) => setSourceId(e.target.value)}
-                className="mb-2.5 w-full rounded-lg border border-slate-700 bg-[#212850] px-2.5 py-2 text-xs text-white outline-none focus:border-emerald-400"
-              >
-                <optgroup label="Ground Floor Locations">
-                  {nodes.filter(n => n.floor === 'Ground Floor').map(n => (
-                    <option key={n.node_code} value={n.node_code}>{n.name} ({n.category})</option>
-                  ))}
-                </optgroup>
-                <optgroup label="1st Floor Locations">
-                  {nodes.filter(n => n.floor === '1st Floor').map(n => (
-                    <option key={n.node_code} value={n.node_code}>{n.name} ({n.category})</option>
-                  ))}
-                </optgroup>
-              </select>
+              {/* Turn-by-turn navigation list */}
+              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                {stepByStepGuide.map((step, idx) => {
+                  const isCurrent = isNavigating && navigatingStep === idx;
+                  return (
+                    <div
+                      key={idx}
+                      className={`flex items-start gap-2.5 rounded-xl p-2.5 border transition cursor-pointer ${
+                        isCurrent
+                          ? 'border-yellow-400 bg-yellow-500/15 ring-2 ring-yellow-400/40'
+                          : 'border-slate-700/60 bg-[#1a234f] hover:bg-[#212c63]'
+                      }`}
+                      onClick={() => setNavigatingStep(idx)}
+                    >
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-black text-white shadow">
+                        {step.icon}
+                      </span>
+                      <div className="text-xs">
+                        <p className="font-bold text-white leading-tight">{step.title}</p>
+                        <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">{step.instruction}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
 
-              <label className="mb-1 block text-[11px] font-bold text-slate-300" htmlFor="route-dest">
-                Destination (Highlighted in Yellow)
-              </label>
-              <select
-                id="route-dest"
-                value={destinationId}
-                onChange={(e) => {
-                  setDestinationId(e.target.value);
-                  const target = nodes.find(n => n.node_code === e.target.value);
-                  if (target) {
-                    setSelectedLocation(target);
-                    if (target.floor !== activeFloor) setActiveFloor(target.floor);
-                  }
-                }}
-                className="w-full rounded-lg border border-slate-700 bg-[#212850] px-2.5 py-2 text-xs text-white outline-none focus:border-emerald-400"
-              >
-                <option value="">Select a Destination...</option>
-                <optgroup label="Ground Floor Locations">
-                  {nodes.filter(n => n.floor === 'Ground Floor').map(n => (
-                    <option key={n.node_code} value={n.node_code}>{n.name} ({n.category})</option>
-                  ))}
-                </optgroup>
-                <optgroup label="1st Floor Locations">
-                  {nodes.filter(n => n.floor === '1st Floor').map(n => (
-                    <option key={n.node_code} value={n.node_code}>{n.name} ({n.category})</option>
-                  ))}
-                </optgroup>
-              </select>
-
-              {/* Distance & Walking Time Card */}
-              {routeMetrics && (
-                <div className="mt-3 rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-2.5">
-                  <div className="flex items-center justify-between text-xs font-bold text-emerald-300">
-                    <span className="flex items-center gap-1.5">
-                      <Footprints className="h-4 w-4 text-emerald-400" />
-                      {routeMetrics.distanceText}
-                    </span>
-                    <span>~{routeMetrics.timeText}</span>
-                  </div>
-                  <p className="mt-1 text-[11px] text-slate-300">
-                    Paced at {calibration.walking_speed_mps || 1.2} m/s • Approx. {routeMetrics.stepsCount} steps
-                  </p>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={handleResetActivePath}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-[#1c2242] py-2 text-xs font-semibold text-slate-300 hover:bg-[#252c54] transition"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset Route to Entrance
-              </button>
+              {/* Interactive Navigation Simulator */}
+              <div className="mt-3 flex items-center gap-2 pt-2 border-t border-slate-700/60">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsNavigating(prev => !prev);
+                    if (!isNavigating) setNavigatingStep(0);
+                  }}
+                  className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 py-2 text-xs font-black text-white hover:bg-blue-500 transition shadow"
+                >
+                  {isNavigating ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  {isNavigating ? 'Pause Walk' : 'Start Navigation'}
+                </button>
+                {isNavigating && (
+                  <button
+                    type="button"
+                    onClick={() => setNavigatingStep(s => Math.min(s + 1, stepByStepGuide.length - 1))}
+                    className="flex items-center justify-center rounded-xl border border-blue-400/40 bg-[#1c2452] px-3 py-2 text-xs font-bold text-blue-300 hover:bg-blue-500 hover:text-white transition"
+                    title="Next Step"
+                  >
+                    Next &rarr;
+                  </button>
+                )}
+              </div>
             </section>
 
-            {/* Location Search & Directory */}
-            <section className="rounded-2xl border border-emerald-500/30 bg-[#161c3d]/95 p-3.5 shadow-lg">
-              <h2 className="mb-2 flex items-center justify-between text-sm font-extrabold text-white">
-                <span className="flex items-center gap-2">
-                  <Search className="h-4 w-4 text-emerald-400" />
+            {/* Quick Search & Directory */}
+            <section className="rounded-2xl border border-blue-500/30 bg-[#131b3e]/95 p-3.5 shadow-lg">
+              <h2 className="mb-2 flex items-center justify-between text-xs font-extrabold text-white uppercase tracking-wider">
+                <span className="flex items-center gap-1.5">
+                  <Search className="h-3.5 w-3.5 text-blue-400" />
                   {activeFloor} Directory
                 </span>
-                <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                  {filteredLocations.length} locations
+                <span className="rounded bg-blue-500/20 px-2 py-0.5 text-[10px] font-bold text-blue-300">
+                  {filteredLocations.length} spots
                 </span>
               </h2>
 
-              <div className="mb-2 flex items-center rounded-lg border border-slate-700 bg-[#212850] px-2.5 py-1.5">
+              <div className="mb-2 flex items-center rounded-lg border border-slate-700 bg-[#1a234f] px-2.5 py-1.5">
                 <Search className="mr-2 h-4 w-4 text-slate-400 shrink-0" />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search 101, Lab, Entrance, HOD..."
-                  className="w-full bg-transparent text-xs text-white placeholder:text-slate-400 outline-none"
+                  className="w-full bg-transparent text-xs text-white placeholder-slate-400 outline-none"
                 />
               </div>
 
-              {/* Scrollable list */}
-              <div className="max-h-[260px] space-y-1.5 overflow-y-auto pr-1">
+              <div className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
                 {filteredLocations.map(loc => {
                   const isDest = loc.node_code === destinationId;
                   const isSelected = loc.node_code === selectedLocation?.node_code;
+
                   return (
                     <button
                       key={loc.node_code}
                       type="button"
                       onClick={() => handlePositionClick(loc)}
                       className={`w-full rounded-xl border p-2 text-left transition cursor-pointer ${
-                        isSelected || isDest
-                          ? 'border-yellow-400 bg-yellow-400/20 shadow-[0_0_12px_rgba(250,204,21,0.3)]'
-                          : 'border-slate-800 bg-[#1c2242] hover:border-emerald-500/40 hover:bg-emerald-500/10'
+                        isDest || isSelected
+                          ? 'border-yellow-400 bg-yellow-500/20 shadow-md'
+                          : 'border-slate-800 bg-[#182046]/70 hover:bg-[#202959]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-1">
                         <span className={`text-xs font-bold leading-tight ${isSelected || isDest ? 'text-yellow-300' : 'text-white'}`}>
                           {loc.name}
                         </span>
-                        <span className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-extrabold ${
-                          loc.isStaircase ? 'bg-red-500/20 text-red-300 border border-red-500/40' : 'bg-slate-800 text-slate-300'
-                        }`}>
+                        <span className="shrink-0 rounded px-1.5 py-0.5 text-[9px] font-extrabold bg-slate-800 text-slate-300">
                           {loc.category}
                         </span>
-                      </div>
-                      <div className="mt-1 flex items-center justify-between text-[10px] text-slate-400">
-                        <span>{loc.corridor || loc.floor}</span>
-                        {(isSelected || isDest) && <span className="font-bold text-yellow-300">● Clicked / Showing Photo</span>}
                       </div>
                     </button>
                   );
@@ -1989,20 +2017,20 @@ export default function CampusNavigation({
             </section>
           </aside>
 
-          {/* Column 2: Blueprint SVG Interactive Map */}
+          {/* Column 2: Exact CAD Blueprint SVG Interactive Map (Image 2) */}
           <div className="space-y-3">
-            <div className={`relative rounded-2xl border border-emerald-500/30 bg-[#0f1227] p-2 shadow-2xl ${
-              isFullscreen ? 'fixed inset-3 z-50 bg-[#0c0f20]' : ''
+            <div className={`relative rounded-2xl border border-blue-500/30 bg-[#0c1228] p-2 shadow-2xl ${
+              isFullscreen ? 'fixed inset-3 z-50 bg-[#090d1f]' : ''
             }`}>
-              {/* Top Viewport Controls */}
+              {/* Map Viewport Controls */}
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-2 text-xs">
                 <div className="flex items-center gap-2">
                   <span className="font-extrabold text-white">
-                    Blueprint View: <span className="text-emerald-400">{activeFloor}</span>
+                    Blueprint: <span className="text-blue-400">{activeFloor}</span>
                   </span>
                   {selectedLocation && (
                     <span className="rounded-full bg-yellow-400/20 border border-yellow-400/50 px-2.5 py-0.5 text-[11px] font-bold text-yellow-300 animate-pulse">
-                      🟡 Selected: {selectedLocation.name}
+                      📍 Clicked: {selectedLocation.name}
                     </span>
                   )}
                 </div>
@@ -2010,7 +2038,7 @@ export default function CampusNavigation({
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setZoom(z => Math.min(z + 0.15, 2.0))}
+                    onClick={() => setZoom(z => Math.min(z + 0.15, 2.2))}
                     className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 bg-[#1c2242] text-slate-200 hover:bg-slate-700"
                     title="Zoom In"
                   >
@@ -2043,31 +2071,10 @@ export default function CampusNavigation({
                 </div>
               </div>
 
-              {/* Map Legend Banner */}
-              <div className="mb-2 flex flex-wrap items-center gap-3 rounded-lg bg-[#141933] border border-slate-700/60 px-3 py-1.5 text-xs text-slate-300">
-                <span className="font-extrabold text-white text-[11px] uppercase tracking-wider">Map Legend:</span>
-                <span className="flex items-center gap-1.5 font-bold text-red-400">
-                  <span className="inline-flex h-4 w-4 rounded-full border-2 border-red-500 bg-red-500/20 items-center justify-center text-[9px] text-white">◎</span>
-                  <span>Steps / Stairs (Double Circle)</span>
-                </span>
-                <span className="flex items-center gap-1.5 font-bold text-emerald-400">
-                  <span className="inline-block h-2.5 w-5 rounded bg-emerald-500"></span>
-                  <span>Green Corridors</span>
-                </span>
-                <span className="flex items-center gap-1.5 font-bold text-yellow-400">
-                  <span className="inline-block h-3.5 w-4 rounded border border-yellow-400 bg-yellow-400/30"></span>
-                  <span>Selected / Destination (Photo View)</span>
-                </span>
-                <span className="flex items-center gap-1.5 font-semibold text-slate-400">
-                  <span className="inline-block h-3.5 w-4 rounded border border-blue-500/40 bg-[#181f3d]"></span>
-                  <span>Classrooms &amp; Labs</span>
-                </span>
-              </div>
-
               {/* Map SVG Container */}
               <div
-                className={`relative overflow-hidden rounded-xl border border-slate-800 bg-[#0b0e1e] ${
-                  isFullscreen ? 'h-[calc(100%-48px)]' : 'h-[580px] sm:h-[650px]'
+                className={`relative overflow-hidden rounded-xl border border-blue-900/50 bg-[#0b112c] ${
+                  isFullscreen ? 'h-[calc(100%-48px)]' : 'h-[620px] sm:h-[680px]'
                 }`}
                 onMouseDown={(e) => {
                   setIsPanning(true);
@@ -2081,24 +2088,24 @@ export default function CampusNavigation({
                 onMouseUp={() => setIsPanning(false)}
                 onMouseLeave={() => setIsPanning(false)}
                 onWheel={(e) => {
-                  if (e.deltaY < 0) setZoom(z => Math.min(z + 0.08, 2.0));
+                  if (e.deltaY < 0) setZoom(z => Math.min(z + 0.08, 2.2));
                   else setZoom(z => Math.max(z - 0.08, 0.7));
                 }}
               >
                 <svg
-                  viewBox="0 0 1100 900"
+                  viewBox="0 0 740 960"
                   className="h-full w-full select-none cursor-grab active:cursor-grabbing"
                 >
                   <defs>
-                    {/* Glowing green filter for walkways */}
-                    <filter id="greenGlow" x="-20%" y="-20%" width="140%" height="140%">
-                      <feGaussianBlur stdDeviation="4" result="blur" />
+                    {/* Glowing blue filter for Google Maps route */}
+                    <filter id="routeGlow" x="-20%" y="-20%" width="140%" height="140%">
+                      <feGaussianBlur stdDeviation="5" result="blur" />
                       <feMerge>
                         <feMergeNode in="blur" />
                         <feMergeNode in="SourceGraphic" />
                       </feMerge>
                     </filter>
-                    {/* Glowing yellow filter for destination */}
+                    {/* Yellow filter for destination glow */}
                     <filter id="yellowGlow" x="-20%" y="-20%" width="140%" height="140%">
                       <feGaussianBlur stdDeviation="6" result="blur" />
                       <feMerge>
@@ -2106,337 +2113,294 @@ export default function CampusNavigation({
                         <feMergeNode in="SourceGraphic" />
                       </feMerge>
                     </filter>
-                    {/* Pattern for floor grid texture */}
-                    <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
-                      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#161b36" strokeWidth="0.8" />
+                    {/* Architectural grid pattern */}
+                    <pattern id="cadGrid" width="30" height="30" patternUnits="userSpaceOnUse">
+                      <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#141d40" strokeWidth="0.8" />
                     </pattern>
                   </defs>
 
-                  <g transform={`translate(${pan.x + (1100 * (1 - zoom)) / 2}, ${pan.y + (900 * (1 - zoom)) / 2}) scale(${zoom})`}>
-                    {/* Background Canvas */}
-                    <rect width="1100" height="900" fill="#0b0e1e" />
-                    <rect width="1100" height="900" fill="url(#gridPattern)" />
+                  <g transform={`translate(${pan.x + (740 * (1 - zoom)) / 2}, ${pan.y + (960 * (1 - zoom)) / 2}) scale(${zoom})`}>
+                    {/* Canvas Background */}
+                    <rect width="740" height="960" fill="#0b112c" />
+                    <rect width="740" height="960" fill="url(#cadGrid)" />
 
-                    {/* Outer Campus Building Envelope matching Blueprint */}
+                    {/* Outer Building Boundary (Double Royal Blue Outline matching Image 2) */}
                     <rect
-                      x="40"
-                      y="80"
-                      width="1020"
-                      height="790"
-                      rx="16"
-                      fill="#121630"
-                      stroke="#222b54"
-                      strokeWidth="3"
+                      x="20"
+                      y="25"
+                      width="690"
+                      height="895"
+                      fill="#0e1638"
+                      stroke="#1d4ed8"
+                      strokeWidth="3.5"
+                    />
+                    <rect
+                      x="25"
+                      y="30"
+                      width="680"
+                      height="885"
+                      fill="none"
+                      stroke="#2563eb"
+                      strokeWidth="1.2"
                     />
 
-                    {/* Courtyard Watermarks */}
-                    <g fill="#1e293b" opacity="0.4" fontSize="12" fontWeight="900" letterSpacing="3" textAnchor="middle">
-                      <text x="540" y="540">CENTRAL COURTYARD</text>
-                      <text x="540" y="360">LIGHTWELL / QUADRANGLE</text>
+                    {/* ==================================================== */}
+                    {/* CORRIDORS & PATHS (Dashed lines matching Image 2)     */}
+                    {/* ==================================================== */}
+                    <g className="corridors-lines" stroke="#3b82f6" strokeWidth="1.8" strokeDasharray="6 5" opacity="0.85">
+                      {/* Top Corridor */}
+                      <line x1="30" y1="155" x2="700" y2="155" />
+                      {/* Middle Cross Corridor */}
+                      <line x1="30" y1="540" x2="700" y2="540" />
+                      {/* Bottom Entrance Corridor */}
+                      <line x1="30" y1="850" x2="700" y2="850" />
+                      {/* Vertical Hallway Spine West */}
+                      <line x1="140" y1="155" x2="140" y2="850" />
+                      {/* Vertical Hallway Spine Center-West */}
+                      <line x1="250" y1="155" x2="250" y2="540" />
+                      {/* Vertical Hallway Spine Center-East */}
+                      <line x1="500" y1="155" x2="500" y2="850" />
+                      {/* Vertical Hallway Spine East */}
+                      <line x1="590" y1="155" x2="590" y2="850" />
+                    </g>
+
+                    {/* Corridor Blueprint Labels */}
+                    <g fill="#60a5fa" fontSize="11" fontWeight="800" letterSpacing="3" textAnchor="middle" opacity="0.75">
+                      <text x="370" y="160">-- Corridor --</text>
+                      <text x="370" y="855">-- Entrance --</text>
                     </g>
 
                     {/* ==================================================== */}
-                    {/* GREEN WALKABLE CORRIDORS (Hand-Drawn Blueprint Grid) */}
-                    {/* ==================================================== */}
-                    <g className="corridors-layer" filter="url(#greenGlow)">
-                      {/* Corridor 1 (Bottom Hallway - Main Entrance) */}
-                      <rect x="80" y="748" width="900" height="24" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.9" />
-
-                      {/* Corridor 2 (Academic Hallway - 101/102 & Labs) */}
-                      <rect x="200" y="608" width="680" height="24" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.9" />
-
-                      {/* Corridor 3 (Central Cross Hallway - 103/104/105) */}
-                      <rect x="200" y="448" width="680" height="24" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.9" />
-
-                      {/* North Corridor (Top Hallway - Library & 106-109) */}
-                      <rect x="120" y="248" width="880" height="24" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.9" />
-
-                      {/* West Vertical Spine (Left Hallway from Corridor 1 to North Corridor) */}
-                      <rect x="248" y="248" width="24" height="524" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.9" />
-
-                      {/* East Vertical Spine (Right Hallway from Corridor 1 to North Corridor) */}
-                      <rect x="808" y="248" width="24" height="524" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.9" />
-
-                      {/* Two Central Vertical Corridors (from Corridor 3 up to North Corridor) */}
-                      {/* Left Central Vertical Corridor (corridor * in drawing) */}
-                      <rect x="408" y="248" width="24" height="224" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.9" />
-
-                      {/* Right Central Vertical Corridor (corridor * in drawing) */}
-                      <rect x="648" y="248" width="24" height="224" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.9" />
-                    </g>
-
-                    {/* Corridor Green Center Walking Lines */}
-                    <g className="corridor-center-lines" stroke="#34d399" strokeWidth="2" strokeDasharray="6 6">
-                      <line x1="90" y1="760" x2="970" y2="760" />
-                      <line x1="210" y1="620" x2="870" y2="620" />
-                      <line x1="210" y1="460" x2="870" y2="460" />
-                      <line x1="130" y1="260" x2="990" y2="260" />
-                      <line x1="260" y1="260" x2="260" y2="760" />
-                      <line x1="820" y1="260" x2="820" y2="760" />
-                      <line x1="420" y1="260" x2="420" y2="460" />
-                      <line x1="660" y1="260" x2="660" y2="460" />
-                    </g>
-
-                    {/* Corridor Text Labels matching blueprint handwriting */}
-                    <g fill="#10b981" fontSize="10.5" fontWeight="900" letterSpacing="2" textAnchor="middle" opacity="0.95">
-                      <text x="500" y="756">CORRIDOR 1 (MAIN ENTRANCE)</text>
-                      <text x="540" y="616">CORRIDOR 2 (ACADEMIC HALLWAY)</text>
-                      <text x="540" y="456">CORRIDOR 3 (CENTRAL HALLWAY)</text>
-                      <text x="540" y="256">NORTH CORRIDOR (LIBRARY &amp; HALLWAY)</text>
-                      <text x="420" y="365" transform="rotate(-90 420 365)">CORRIDOR *</text>
-                      <text x="660" y="365" transform="rotate(-90 660 365)">CORRIDOR *</text>
-                    </g>
-
-                    {/* Active Navigation Route (Polyline in Vibrant Green & Animated) */}
-                    {activeRoutePolyline && (
-                      <g className="navigation-active-route">
-                        <polyline
-                          points={activeRoutePolyline}
-                          fill="none"
-                          stroke="#064e3b"
-                          strokeWidth="12"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          opacity="0.9"
-                        />
-                        <polyline
-                          points={activeRoutePolyline}
-                          fill="none"
-                          stroke="#10b981"
-                          strokeWidth="5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeDasharray="10 8"
-                          className="animate-pulse"
-                        />
-                      </g>
-                    )}
-
-                    {/* ==================================================== */}
-                    {/* ROOMS & BLOCKS LAYER (Conforming to Blueprint)       */}
+                    {/* ROOMS & ARCHITECTURAL BLOCKS (Exact CAD from Image 2) */}
                     {/* ==================================================== */}
                     <g className="rooms-layer">
-                      {currentFloorNodes.filter(n => !n.isStaircase).map(room => {
+                      {currentFloorNodes.map(room => {
                         const isDest = room.node_code === destinationId;
                         const isSrc = room.node_code === sourceId;
                         const isSelected = room.node_code === selectedLocation?.node_code;
                         const isHighlighted = isDest || isSelected;
-                        const isKabaddi = room.node_code === 'GF_KABADDI_GROUND';
                         const w = room.width || 80;
-                        const h = room.height || 45;
+                        const h = room.height || 50;
                         const rx = room.x - w / 2;
                         const ry = room.y - h / 2;
+                        const isGroundCourt = room.category === 'Courtyard' || room.category === 'Sports Ground';
+                        const isStairs = room.isStaircase;
 
                         return (
                           <g
                             key={room.node_code}
                             tabIndex="0"
                             role="button"
-                            aria-label={`Click to view photo of ${room.name}`}
+                            aria-label={`${room.name}. Click to view photo`}
                             onClick={() => handlePositionClick(room)}
-                            className="cursor-pointer transition-all duration-200"
+                            className="cursor-pointer group"
                           >
-                            {/* Room Rect: Yellow if Highlighted/Dest, Green if Source, Blue/Slate otherwise */}
+                            {/* Room Rectangle */}
                             <rect
                               x={rx}
                               y={ry}
                               width={w}
                               height={h}
-                              rx="8"
                               fill={
-                                isKabaddi
-                                  ? isHighlighted ? '#713f12' : '#23331b'
-                                  : isHighlighted
+                                isHighlighted
                                   ? '#713f12'
                                   : isSrc
                                   ? '#064e3b'
-                                  : '#181f3d'
+                                  : isGroundCourt
+                                  ? '#0f1d38'
+                                  : isStairs
+                                  ? '#191f42'
+                                  : '#11183c'
                               }
                               stroke={
                                 isHighlighted
                                   ? '#facc15'
-                                  : isKabaddi
-                                  ? '#84cc16'
                                   : isSrc
                                   ? '#34d399'
-                                  : '#33416e'
+                                  : isGroundCourt
+                                  ? '#2563eb'
+                                  : '#2563eb'
                               }
-                              strokeWidth={isHighlighted ? 3.5 : isSrc ? 2.5 : 1.5}
+                              strokeWidth={isHighlighted ? 3 : isSrc ? 2.5 : 2}
                               filter={isHighlighted ? 'url(#yellowGlow)' : undefined}
-                              opacity={isHighlighted ? 1 : 0.95}
+                              opacity="0.95"
                             />
 
-                            {/* Destination Yellow Glow Outer Ring */}
+                            {/* Destination Glowing Halo */}
                             {isHighlighted && (
                               <rect
-                                x={rx - 4}
-                                y={ry - 4}
-                                width={w + 8}
-                                height={h + 8}
-                                rx="12"
+                                x={rx - 3}
+                                y={ry - 3}
+                                width={w + 6}
+                                height={h + 6}
                                 fill="none"
                                 stroke="#facc15"
                                 strokeWidth="2"
-                                strokeDasharray="6 4"
+                                strokeDasharray="5 3"
                                 className="animate-spin-slow"
                               />
                             )}
 
-                            {/* Real Photo Thumbnail Indicator (Camera Icon) */}
-                            {room.photo && (
-                              <circle
-                                cx={rx + 10}
-                                cy={ry + 10}
-                                r="5.5"
-                                fill={isHighlighted ? '#facc15' : '#10b981'}
-                              />
+                            {/* Staircase Hatching & Directional Arrows if Stairs */}
+                            {isStairs && (
+                              <g stroke="#60a5fa" strokeWidth="1" opacity="0.6">
+                                <line x1={rx + 6} y1={ry + 8} x2={rx + w - 6} y2={ry + 8} />
+                                <line x1={rx + 6} y1={ry + 16} x2={rx + w - 6} y2={ry + 16} />
+                                <line x1={rx + 6} y1={ry + 24} x2={rx + w - 6} y2={ry + 24} />
+                                <text x={room.x} y={room.y + 6} fill="#93c5fd" fontSize="13" textAnchor="middle" fontWeight="bold">
+                                  {room.node_code === 'GF_STEPS_ENTRANCE' ? '↓' : '↑ ⇅ ↓'}
+                                </text>
+                              </g>
                             )}
 
-                            {/* Room Label Text */}
+                            {/* Room Title Text matching Image 2 */}
                             <text
                               x={room.x}
-                              y={room.y - 2}
+                              y={isStairs ? room.y - 12 : (h > 60 ? room.y - 4 : room.y + 3)}
                               textAnchor="middle"
                               fill={isHighlighted ? '#fef08a' : '#ffffff'}
-                              fontSize={w < 90 ? '9.5' : '10.5'}
-                              fontWeight="700"
+                              fontSize={w < 80 ? '9.5' : (w > 120 ? '12.5' : '10.5')}
+                              fontWeight="800"
                               pointerEvents="none"
                             >
-                              {room.name.length > 20 ? room.name.slice(0, 18) + '…' : room.name}
-                            </text>
-                            <text
-                              x={room.x}
-                              y={room.y + 11}
-                              textAnchor="middle"
-                              fill={isHighlighted ? '#fde047' : '#94a3b8'}
-                              fontSize="8"
-                              fontWeight="600"
-                              pointerEvents="none"
-                            >
-                              {room.category}
+                              {room.name}
                             </text>
 
-                            {/* Edit Icon pill if in Admin Edit Mode */}
-                            {adminEditMode && isMainAdmin && (
-                              <circle
-                                cx={rx + w - 8}
-                                cy={ry + 8}
-                                r="6"
-                                fill="#f59e0b"
-                                stroke="#ffffff"
-                                strokeWidth="1"
-                              />
-                            )}
-                          </g>
-                        );
-                      })}
-                    </g>
-
-                    {/* ==================================================== */}
-                    {/* RED DOUBLE CIRCLE SHAPE STEPS (User Requirement)     */}
-                    {/* ==================================================== */}
-                    <g className="staircases-layer">
-                      {currentFloorNodes.filter(n => n.isStaircase).map(stair => {
-                        const isDest = stair.node_code === destinationId;
-                        const isSelected = stair.node_code === selectedLocation?.node_code;
-                        const isHighlighted = isDest || isSelected;
-                        const isTransitionStair = nearestStaircase?.node_code === stair.node_code;
-
-                        return (
-                          <g
-                            key={stair.node_code}
-                            tabIndex="0"
-                            role="button"
-                            aria-label={`Staircase: ${stair.name}. Click to view photo`}
-                            onClick={() => handlePositionClick(stair)}
-                            className="cursor-pointer group"
-                          >
-                            {/* Outer Red Ring (Double Circle Outer) */}
-                            <circle
-                              cx={stair.x}
-                              cy={stair.y}
-                              r={isHighlighted ? 18 : 15}
-                              fill={isHighlighted ? 'rgba(250, 204, 21, 0.25)' : 'rgba(239, 68, 68, 0.2)'}
-                              stroke={isHighlighted ? '#facc15' : '#ef4444'}
-                              strokeWidth={isHighlighted ? 3.5 : 2.8}
-                            />
-                            {/* Inner Red Concentric Circle (Double Circle Inner) */}
-                            <circle
-                              cx={stair.x}
-                              cy={stair.y}
-                              r={isHighlighted ? 10 : 8}
-                              fill={isHighlighted ? '#eab308' : 'rgba(220, 38, 38, 0.85)'}
-                              stroke={isHighlighted ? '#ca8a04' : '#b91c1c'}
-                              strokeWidth="2"
-                            />
-                            {/* Center White Pivot Dot */}
-                            <circle
-                              cx={stair.x}
-                              cy={stair.y}
-                              r="3"
-                              fill="#ffffff"
-                            />
-
-                            {/* Crisp Steps Badge Pill */}
-                            <g transform={`translate(${stair.x}, ${stair.y + 22})`}>
-                              <rect
-                                x="-24"
-                                y="-8"
-                                width="48"
-                                height="16"
-                                rx="4"
-                                fill="rgba(15, 23, 42, 0.95)"
-                                stroke={isHighlighted ? '#facc15' : '#ef4444'}
-                                strokeWidth="1.2"
-                              />
+                            {/* Category or Second Label */}
+                            {h > 60 && !isStairs && (
                               <text
-                                x="0"
-                                y="3.5"
+                                x={room.x}
+                                y={room.y + 12}
                                 textAnchor="middle"
-                                fill={isHighlighted ? '#fef08a' : '#fca5a5'}
+                                fill={isHighlighted ? '#fde047' : '#93c5fd'}
                                 fontSize="8.5"
-                                fontWeight="900"
-                                letterSpacing="0.5"
+                                fontWeight="700"
+                                pointerEvents="none"
                               >
-                                STEPS ◎
+                                {room.category}
                               </text>
-                            </g>
-
-                            {/* Staircase Pulse Animation if active waypoint */}
-                            {(isTransitionStair || isHighlighted) && (
-                              <circle
-                                cx={stair.x}
-                                cy={stair.y}
-                                r="22"
-                                fill="none"
-                                stroke={isHighlighted ? '#facc15' : '#ef4444'}
-                                strokeWidth="2"
-                                strokeDasharray="4 4"
-                                className="animate-ping"
-                              />
                             )}
+
+                            {/* ==================================================== */}
+                            {/* LITTLE MARKER ICON ON MARKED POSITION (User Req)     */}
+                            {/* ==================================================== */}
+                            <g transform={`translate(${rx + 12}, ${ry + 12})`}>
+                              {isStairs ? (
+                                <g>
+                                  {/* Red double circle shape for steps (strits) */}
+                                  <circle r="8.5" fill="rgba(239, 68, 68, 0.25)" stroke="#ef4444" strokeWidth="2" />
+                                  <circle r="4.5" fill="#ef4444" stroke="#ffffff" strokeWidth="1.2" />
+                                </g>
+                              ) : (
+                                <g>
+                                  <circle
+                                    r="7.5"
+                                    fill={isHighlighted ? '#facc15' : isSrc ? '#34d399' : '#1e3a8a'}
+                                    stroke={isHighlighted ? '#ca8a04' : '#60a5fa'}
+                                    strokeWidth="1.4"
+                                  />
+                                  <text
+                                    x="0"
+                                    y="3.5"
+                                    textAnchor="middle"
+                                    fontSize="8"
+                                    fill={isHighlighted ? '#000000' : '#ffffff'}
+                                  >
+                                    {getMarkerIcon(room)}
+                                  </text>
+                                </g>
+                              )}
+                            </g>
                           </g>
                         );
                       })}
                     </g>
 
-                    {/* Source Point Marker (Green Pin) */}
-                    {sourceNode && sourceNode.floor === activeFloor && (
-                      <g transform={`translate(${sourceNode.x}, ${sourceNode.y})`}>
-                        <circle r="16" fill="rgba(16, 185, 129, 0.3)" stroke="#10b981" strokeWidth="2" />
-                        <circle r="6" fill="#10b981" stroke="#ffffff" strokeWidth="2" />
-                        <rect x="-30" y="-32" width="60" height="18" rx="4" fill="#047857" stroke="#34d399" strokeWidth="1" />
-                        <text x="0" y="-20" textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="800">START</text>
+                    {/* ==================================================== */}
+                    {/* GOOGLE MAPS STYLE BLUE ROUTE PATH (Image 1)          */}
+                    {/* ==================================================== */}
+                    {googleMapsRoute && (
+                      <g className="google-maps-route" filter="url(#routeGlow)">
+                        {/* Outer Glow Line */}
+                        <polyline
+                          points={googleMapsRoute}
+                          fill="none"
+                          stroke="#1d4ed8"
+                          strokeWidth="8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          opacity="0.9"
+                        />
+                        {/* Core Vibrant Blue Line */}
+                        <polyline
+                          points={googleMapsRoute}
+                          fill="none"
+                          stroke="#3b82f6"
+                          strokeWidth="5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        {/* Animated Dash Highlight */}
+                        <polyline
+                          points={googleMapsRoute}
+                          fill="none"
+                          stroke="#93c5fd"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeDasharray="8 6"
+                          className="animate-pulse"
+                        />
                       </g>
                     )}
 
-                    {/* Destination Point Marker (Vibrant Yellow Pin - User Requirement 3) */}
+                    {/* Floating Google Maps Walking Duration Badge on Path */}
                     {destNode && destNode.floor === activeFloor && (
-                      <g transform={`translate(${destNode.x}, ${destNode.y})`}>
-                        <circle r="20" fill="rgba(250, 204, 21, 0.3)" stroke="#facc15" strokeWidth="2.5" className="animate-pulse" />
-                        <circle r="8" fill="#facc15" stroke="#713f12" strokeWidth="2" />
-                        <rect x="-42" y="-34" width="84" height="20" rx="5" fill="#ca8a04" stroke="#fde047" strokeWidth="1.5" />
-                        <text x="0" y="-21" textAnchor="middle" fill="#ffffff" fontSize="9.5" fontWeight="900">TARGET</text>
+                      <g transform={`translate(${(sourceNode?.x + destNode.x) / 2}, ${(sourceNode?.y + destNode.y) / 2})`}>
+                        <rect
+                          x="-38"
+                          y="-13"
+                          width="76"
+                          height="26"
+                          rx="8"
+                          fill="#1d4ed8"
+                          stroke="#60a5fa"
+                          strokeWidth="1.5"
+                          className="shadow-xl"
+                        />
+                        <text
+                          x="0"
+                          y="4"
+                          textAnchor="middle"
+                          fill="#ffffff"
+                          fontSize="10"
+                          fontWeight="900"
+                        >
+                          2 min walk 🚶
+                        </text>
+                      </g>
+                    )}
+
+                    {/* Origin Pin (Google Maps Blue Circle Marker) */}
+                    {sourceNode && sourceNode.floor === activeFloor && (
+                      <g transform={`translate(${sourceNode.x}, ${sourceNode.y})`}>
+                        <circle r="18" fill="rgba(37, 99, 235, 0.3)" stroke="#3b82f6" strokeWidth="2" className="animate-ping" />
+                        <circle r="8" fill="#2563eb" stroke="#ffffff" strokeWidth="2.5" />
+                        <circle r="3" fill="#ffffff" />
+                      </g>
+                    )}
+
+                    {/* Destination Pin (Google Maps Red Teardrop Marker) */}
+                    {destNode && destNode.floor === activeFloor && (
+                      <g transform={`translate(${destNode.x}, ${destNode.y - 12})`}>
+                        <path
+                          d="M 0 0 C -8 -8, -10 -16, 0 -24 C 10 -16, 8 -8, 0 0 Z"
+                          fill="#ef4444"
+                          stroke="#ffffff"
+                          strokeWidth="2"
+                          filter="drop-shadow(0 4px 6px rgba(0,0,0,0.5))"
+                        />
+                        <circle cx="0" cy="-14" r="3.5" fill="#ffffff" />
                       </g>
                     )}
                   </g>
@@ -2450,9 +2414,9 @@ export default function CampusNavigation({
             </div>
           </div>
 
-          {/* Column 3: Live Photo & Details Inspector (User requirement: "when they click on that position photos will be shown to user") */}
+          {/* Column 3: Live Photo & Details Inspector */}
           <aside className="space-y-3">
-            <section className="rounded-2xl border-2 border-yellow-400/60 bg-[#161c3d]/95 p-3.5 shadow-2xl">
+            <section className="rounded-2xl border-2 border-yellow-400/60 bg-[#131b3e]/95 p-3.5 shadow-2xl">
               <div className="mb-2 flex items-center justify-between border-b border-slate-700/60 pb-2">
                 <span className="flex items-center gap-1.5 text-xs font-black uppercase text-yellow-300 tracking-wider">
                   <Camera className="h-4 w-4 text-yellow-400" />
@@ -2492,7 +2456,7 @@ export default function CampusNavigation({
                     </button>
                     <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between text-[11px] font-bold text-white">
                       <span className="truncate">{selectedLocation.name}</span>
-                      <span className="shrink-0 rounded bg-emerald-500/80 px-1.5 py-0.5 text-[9px]">Verified</span>
+                      <span className="shrink-0 rounded bg-blue-600 px-1.5 py-0.5 text-[9px]">Verified</span>
                     </div>
                   </div>
 
@@ -2505,10 +2469,10 @@ export default function CampusNavigation({
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-300 leading-relaxed">
-                      {selectedLocation.description || 'College campus indoor location matching hand-drawn architecture blueprint.'}
+                      {selectedLocation.description || 'College campus indoor location matching blueprint architecture.'}
                     </p>
                     <div className="flex items-center gap-2 text-[10px] font-semibold text-slate-400">
-                      <MapPin className="h-3 w-3 text-emerald-400" />
+                      <MapPin className="h-3 w-3 text-blue-400" />
                       <span>{selectedLocation.floor} • {selectedLocation.corridor || 'Main Wing'}</span>
                     </div>
                   </div>
@@ -2518,15 +2482,15 @@ export default function CampusNavigation({
                     <button
                       type="button"
                       onClick={() => setDestinationId(selectedLocation.node_code)}
-                      className="flex items-center justify-center gap-1.5 rounded-xl bg-yellow-400 py-2 text-xs font-black text-slate-950 hover:bg-yellow-300 transition"
+                      className="flex items-center justify-center gap-1.5 rounded-xl bg-yellow-400 py-2 text-xs font-black text-slate-950 hover:bg-yellow-300 transition cursor-pointer"
                     >
                       <MapPin className="h-3.5 w-3.5" />
-                      Set as Destination (Yellow Highlight)
+                      Set as Destination
                     </button>
                     <button
                       type="button"
                       onClick={() => setSourceId(selectedLocation.node_code)}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-[#1b2247] py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/15 transition"
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-blue-400/40 bg-[#1b2247] py-2 text-xs font-bold text-blue-300 hover:bg-blue-600/20 transition cursor-pointer"
                     >
                       <Footprints className="h-3.5 w-3.5" />
                       Set as Starting Point
@@ -2538,7 +2502,7 @@ export default function CampusNavigation({
                         className="flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/10 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-500/20"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
-                        Admin: Change Photo / Info
+                        Admin: Edit Photo / Info
                       </button>
                     )}
                   </div>
@@ -2549,372 +2513,137 @@ export default function CampusNavigation({
                 </div>
               )}
             </section>
-
-            {/* Turn-by-Turn walking summary */}
-            {sourceNode && destNode && (
-              <section className="rounded-2xl border border-emerald-500/30 bg-[#161c3d]/95 p-3.5 shadow-lg">
-                <h4 className="mb-2 text-xs font-black text-white flex items-center gap-1.5">
-                  <Navigation className="h-3.5 w-3.5 text-emerald-400" />
-                  Route Summary
-                </h4>
-                <div className="space-y-1.5 text-[11px] text-slate-300">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-400">From:</span>
-                    <strong className="text-white">{sourceNode.name}</strong>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-400">To:</span>
-                    <strong className="text-yellow-300">{destNode.name}</strong>
-                  </div>
-                  <div className="flex items-center justify-between border-t border-slate-700/60 pt-1 font-bold text-emerald-300">
-                    <span>Walking Distance:</span>
-                    <span>{routeMetrics?.distanceText}</span>
-                  </div>
-                  <div className="flex items-center justify-between font-bold text-emerald-300">
-                    <span>Estimated Walk:</span>
-                    <span>~{routeMetrics?.timeText}</span>
-                  </div>
-                </div>
-              </section>
-            )}
           </aside>
         </div>
-      </div>
 
-      {/* ================================================================= */}
-      {/* PHOTO STREET VIEW FULLSCREEN LIGHTBOX                             */}
-      {/* ================================================================= */}
-      {activePhoto && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md"
-          onClick={() => setActivePhoto(null)}
-        >
+        {/* Modal: Large Photo Preview Modal */}
+        {activePhoto && (
           <div
-            className="relative w-full max-w-3xl overflow-hidden rounded-2xl border border-emerald-400/40 bg-[#121630] shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+            onClick={() => setActivePhoto(null)}
           >
-            <button
-              type="button"
-              onClick={() => setActivePhoto(null)}
-              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/75 text-white hover:bg-black"
+            <div
+              className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-2xl border-2 border-blue-500/50 bg-[#0f142e] shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
             >
-              <X className="h-5 w-5" />
-            </button>
-            <div className="relative h-80 sm:h-96 w-full bg-slate-950 flex items-center justify-center">
+              <button
+                type="button"
+                onClick={() => setActivePhoto(null)}
+                className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black"
+              >
+                <X className="h-4 w-4" />
+              </button>
               <img
                 src={activePhoto.photo || '/static/images/placeholder_node.jpg'}
                 alt={activePhoto.name}
-                className="h-full w-full object-contain bg-black"
+                className="max-h-[75vh] w-full object-contain"
                 onError={(e) => {
                   e.currentTarget.src = '/static/images/placeholder_node.jpg';
                 }}
               />
-              <div className="absolute bottom-3 left-3 rounded-lg bg-black/70 px-3 py-1 text-xs font-bold text-emerald-300 backdrop-blur-sm">
-                Street View Photo Waypoint
+              <div className="p-4 bg-[#121838]">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-base font-extrabold text-white">{activePhoto.name}</h3>
+                    <p className="text-xs text-slate-300">{activePhoto.description}</p>
+                  </div>
+                  <span className="rounded-lg bg-blue-500/20 border border-blue-400/30 px-2.5 py-1 text-xs font-bold text-blue-300">
+                    {activePhoto.floor}
+                  </span>
+                </div>
               </div>
             </div>
-            <div className="p-5">
-              <div className="flex items-center justify-between">
-                <span className="rounded-full bg-emerald-500/20 border border-emerald-400/40 px-3 py-0.5 text-xs font-extrabold text-emerald-300 uppercase">
-                  {activePhoto.category}
-                </span>
-                <span className="text-xs text-slate-400 font-semibold">
-                  {activePhoto.building} • {activePhoto.floor}
-                </span>
-              </div>
-              <h2 className="mt-2 text-xl font-black text-white">{activePhoto.name}</h2>
-              <p className="mt-1 text-xs text-slate-300 leading-relaxed">
-                {activePhoto.description || 'Verified campus indoor location matching hand-drawn architecture blueprint.'}
-              </p>
-              <div className="mt-4 flex items-center justify-between border-t border-slate-700/60 pt-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDestinationId(activePhoto.node_code);
-                    setSelectedLocation(activePhoto);
-                    setActivePhoto(null);
-                  }}
-                  className="rounded-xl bg-yellow-400 px-4 py-2 text-xs font-black text-slate-950 hover:bg-yellow-300 transition"
-                >
-                  Set as Destination (Highlight Yellow)
+          </div>
+        )}
+
+        {/* Modal: Main Admin Node Editor Modal */}
+        {editingNode && isMainAdmin && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+            onClick={() => setEditingNode(null)}
+          >
+            <div
+              className="w-full max-w-lg rounded-2xl border border-amber-400/50 bg-[#161c3d] p-5 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="mb-3 flex items-center justify-between border-b border-slate-700 pb-2">
+                <h3 className="text-sm font-extrabold text-amber-300 flex items-center gap-2">
+                  <Edit3 className="h-4 w-4" />
+                  Edit Blueprint Location: {editingNode.name}
+                </h3>
+                <button onClick={() => setEditingNode(null)} className="text-slate-400 hover:text-white">
+                  <X className="h-4 w-4" />
                 </button>
-                {isMainAdmin && (
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Location Name</label>
+                  <input
+                    type="text"
+                    value={editingNode.name}
+                    onChange={(e) => setEditingNode({ ...editingNode, name: e.target.value })}
+                    className="w-full rounded-lg border border-slate-700 bg-[#212850] px-3 py-2 text-white outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Category</label>
+                  <input
+                    type="text"
+                    value={editingNode.category}
+                    onChange={(e) => setEditingNode({ ...editingNode, category: e.target.value })}
+                    className="w-full rounded-lg border border-slate-700 bg-[#212850] px-3 py-2 text-white outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Description</label>
+                  <textarea
+                    rows="2"
+                    value={editingNode.description || ''}
+                    onChange={(e) => setEditingNode({ ...editingNode, description: e.target.value })}
+                    className="w-full rounded-lg border border-slate-700 bg-[#212850] px-3 py-2 text-white outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Photo URL / File Path</label>
+                  <input
+                    type="text"
+                    value={editingNode.photo || ''}
+                    onChange={(e) => setEditingNode({ ...editingNode, photo: e.target.value })}
+                    className="w-full rounded-lg border border-slate-700 bg-[#212850] px-3 py-2 text-white outline-none focus:border-amber-400"
+                  />
+                </div>
+
+                <div className="pt-2 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingNode(null)}
+                    className="rounded-xl border border-slate-700 px-4 py-2 font-bold text-slate-300 hover:bg-slate-800"
+                  >
+                    Cancel
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
-                      setEditingNode(activePhoto);
-                      setActivePhoto(null);
+                      setNodes(prev => prev.map(n => n.node_code === editingNode.node_code ? editingNode : n));
+                      setSelectedLocation(editingNode);
+                      setEditingNode(null);
+                      setAdminStatusMessage(`Updated ${editingNode.name} successfully!`);
+                      setTimeout(() => setAdminStatusMessage(''), 4000);
                     }}
-                    className="rounded-xl border border-amber-400/50 bg-[#1c224a] px-3 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/20"
+                    className="rounded-xl bg-amber-400 px-5 py-2 font-black text-slate-950 hover:bg-amber-300"
                   >
-                    <Edit3 className="mr-1 inline h-3.5 w-3.5" />
-                    Admin: Edit Photo &amp; Info
+                    Save Changes
                   </button>
-                )}
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* ================================================================= */}
-      {/* MAIN ADMIN: NODE EDIT & PHOTO UPLOAD MODAL                         */}
-      {/* ================================================================= */}
-      {editingNode && isMainAdmin && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
-          onClick={() => setEditingNode(null)}
-        >
-          <div
-            className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-amber-400/60 bg-[#151a3b] p-5 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-amber-400" />
-                <h3 className="text-base font-black text-white">
-                  Main Admin: Edit Location &amp; Photo
-                </h3>
-              </div>
-              <button
-                onClick={() => setEditingNode(null)}
-                className="text-slate-400 hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveNodeEdit} className="mt-4 space-y-3">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-300">Room / Location Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={editingNode.name || ''}
-                  onChange={(e) => setEditingNode({ ...editingNode, name: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-[#212850] px-3 py-1.5 text-xs text-white outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-300">Category *</label>
-                  <select
-                    value={editingNode.category || 'Classroom'}
-                    onChange={(e) => setEditingNode({ ...editingNode, category: e.target.value })}
-                    className="mt-1 w-full rounded-lg border border-slate-700 bg-[#212850] px-2.5 py-1.5 text-xs text-white outline-none focus:border-amber-400"
-                  >
-                    <option value="Classroom">Classroom</option>
-                    <option value="Laboratory">Laboratory</option>
-                    <option value="Office">Office</option>
-                    <option value="Executive Office">Executive Office</option>
-                    <option value="HOD Chamber">HOD Chamber</option>
-                    <option value="Staff Room">Staff Room</option>
-                    <option value="Sports Ground">Sports Ground</option>
-                    <option value="Library">Library</option>
-                    <option value="Auditorium">Auditorium</option>
-                    <option value="Workshop">Workshop</option>
-                    <option value="Restroom">Restroom</option>
-                    <option value="Staircase">Staircase</option>
-                    <option value="Entrance / Gate">Entrance / Gate</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-300">Floor *</label>
-                  <select
-                    value={editingNode.floor || 'Ground Floor'}
-                    onChange={(e) => setEditingNode({ ...editingNode, floor: e.target.value })}
-                    className="mt-1 w-full rounded-lg border border-slate-700 bg-[#212850] px-2.5 py-1.5 text-xs text-white outline-none focus:border-amber-400"
-                  >
-                    <option value="Ground Floor">Ground Floor</option>
-                    <option value="1st Floor">1st Floor</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-300">Description</label>
-                <textarea
-                  rows="2"
-                  value={editingNode.description || ''}
-                  onChange={(e) => setEditingNode({ ...editingNode, description: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-[#212850] px-3 py-1.5 text-xs text-white outline-none focus:border-amber-400"
-                />
-              </div>
-
-              {/* Coordinates */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-300">Canvas Coordinate X</label>
-                  <input
-                    type="number"
-                    value={editingNode.x || 0}
-                    onChange={(e) => setEditingNode({ ...editingNode, x: Number(e.target.value) })}
-                    className="mt-1 w-full rounded-lg border border-slate-700 bg-[#212850] px-3 py-1.5 text-xs text-white outline-none focus:border-amber-400"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-300">Canvas Coordinate Y</label>
-                  <input
-                    type="number"
-                    value={editingNode.y || 0}
-                    onChange={(e) => setEditingNode({ ...editingNode, y: Number(e.target.value) })}
-                    className="mt-1 w-full rounded-lg border border-slate-700 bg-[#212850] px-3 py-1.5 text-xs text-white outline-none focus:border-amber-400"
-                  />
-                </div>
-              </div>
-
-              {/* Photo Upload Section */}
-              <div className="rounded-xl border border-slate-700 bg-[#1b2144] p-3">
-                <label className="block text-[11px] font-bold text-slate-200">
-                  Street View Photo Waypoint
-                </label>
-                <div className="mt-2 flex items-center gap-3">
-                  <img
-                    src={editingNode.photo || '/static/images/placeholder_node.jpg'}
-                    alt="Preview"
-                    className="h-14 w-14 rounded-lg object-cover border border-slate-600"
-                  />
-                  <div className="flex-1">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      ref={fileInputRef}
-                      onChange={handlePhotoUpload}
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-[#242b58] px-3 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/20"
-                    >
-                      <Upload className="h-3.5 w-3.5" />
-                      Upload New Image
-                    </button>
-                    <input
-                      type="text"
-                      placeholder="Or enter image URL..."
-                      value={editingNode.photo || ''}
-                      onChange={(e) => setEditingNode({ ...editingNode, photo: e.target.value })}
-                      className="mt-1.5 w-full rounded border border-slate-700 bg-[#212850] px-2 py-1 text-[11px] text-white outline-none"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-700/60">
-                <button
-                  type="button"
-                  onClick={() => setEditingNode(null)}
-                  className="rounded-xl px-4 py-2 text-xs font-bold text-slate-400 hover:text-white"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-xl bg-amber-400 px-5 py-2 text-xs font-black text-slate-950 hover:bg-amber-300 transition"
-                >
-                  Save &amp; Update Map
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ================================================================= */}
-      {/* MAIN ADMIN: DISTANCE & SPEED CALIBRATION MODAL                     */}
-      {/* ================================================================= */}
-      {showCalibrationModal && isMainAdmin && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
-          onClick={() => setShowCalibrationModal(false)}
-        >
-          <div
-            className="relative w-full max-w-md overflow-hidden rounded-2xl border border-amber-400/60 bg-[#151a3b] p-5 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
-              <div className="flex items-center gap-2">
-                <Sliders className="h-5 w-5 text-amber-400" />
-                <h3 className="text-base font-black text-white">
-                  Distance Measuring &amp; Speed Calibration
-                </h3>
-              </div>
-              <button
-                onClick={() => setShowCalibrationModal(false)}
-                className="text-slate-400 hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveCalibration} className="mt-4 space-y-3">
-              <div>
-                <label className="block text-[11px] font-bold text-slate-300">
-                  Map Scale (Meters per Canvas Pixel Unit)
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  required
-                  value={calibration.scale_meters_per_px}
-                  onChange={(e) => setCalibration({ ...calibration, scale_meters_per_px: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-[#212850] px-3 py-1.5 text-xs text-white outline-none focus:border-amber-400"
-                />
-                <span className="text-[10px] text-slate-400">Default: 0.25 (100 SVG units = 25 meters)</span>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-300">
-                  Average Walking Speed (Meters per Second)
-                </label>
-                <input
-                  type="number"
-                  step="0.1"
-                  required
-                  value={calibration.walking_speed_mps}
-                  onChange={(e) => setCalibration({ ...calibration, walking_speed_mps: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-[#212850] px-3 py-1.5 text-xs text-white outline-none focus:border-amber-400"
-                />
-                <span className="text-[10px] text-slate-400">Default: 1.2 m/s (Standard campus walking pace)</span>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-slate-300">
-                  Staircase Transition Overhead (Seconds)
-                </label>
-                <input
-                  type="number"
-                  step="1"
-                  required
-                  value={calibration.staircase_climb_seconds}
-                  onChange={(e) => setCalibration({ ...calibration, staircase_climb_seconds: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-[#212850] px-3 py-1.5 text-xs text-white outline-none focus:border-amber-400"
-                />
-                <span className="text-[10px] text-slate-400">Time added to climb between Ground Floor and 1st Floor (Default: 25s)</span>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-700/60">
-                <button
-                  type="button"
-                  onClick={() => setShowCalibrationModal(false)}
-                  className="rounded-xl px-4 py-2 text-xs font-bold text-slate-400 hover:text-white"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-xl bg-amber-400 px-5 py-2 text-xs font-black text-slate-950 hover:bg-amber-300 transition"
-                >
-                  Apply &amp; Persist Calibration
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
