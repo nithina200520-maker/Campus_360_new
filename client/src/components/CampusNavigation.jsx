@@ -28,1249 +28,1348 @@ import {
 // BLUEPRINT NODES: Hand-Drawn Blueprint Reconstruction with Real Photos
 // =========================================================================
 export const INITIAL_BLUEPRINT_NODES = [
-  // ----------------- GROUND FLOOR (100 Series & Labs) -----------------
   {
     id: 1,
     node_code: 'GF_ENTRANCE_CE',
-    name: 'Entrance CE',
-    building: 'Main Engineering Block',
+    name: "Entrance CE",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Entrance / Gate',
-    description: 'Main campus portal entrance into Corridor 1 with college signboard & garden',
+    description: "Main campus portal entrance into Corridor 1 with college signboard & garden",
     x: 500,
-    y: 780,
-    width: 130,
-    height: 48,
+    y: 810,
+    width: 120,
+    height: 44,
+    
     photo: '/images/navigation/entrance_ce.jpg',
     corridor: 'Corridor 1'
   },
   {
     id: 2,
     node_code: 'GF_AIDS',
-    name: 'AI & DS Department',
-    building: 'Main Engineering Block',
+    name: "AI & DS Department",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Department',
-    description: 'Artificial Intelligence & Data Science department office & student desk',
-    x: 320,
-    y: 780,
-    width: 140,
-    height: 48,
+    description: "Artificial Intelligence & Data Science department office & student desk",
+    x: 375,
+    y: 810,
+    width: 75,
+    height: 38,
+    
     photo: '/images/navigation/aids_room.jpg',
     corridor: 'Corridor 1'
   },
   {
     id: 3,
-    node_code: 'GF_KABADDI_GROUND',
-    name: 'Kabaddi Ground / Courtyard',
-    building: 'Campus Courtyard',
-    floor: 'Ground Floor',
-    category: 'Sports Ground',
-    description: 'Central outdoor sports courtyard and kabaddi ground between Corridor 1 and Corridor 2',
-    x: 500,
-    y: 670,
-    width: 160,
-    height: 60,
-    photo: '/images/navigation/kabaddi_ground.jpg',
-    corridor: 'Central Courtyard'
-  },
-  {
-    id: 4,
     node_code: 'GF_STAFF_WEST',
-    name: 'Staff Room (West / CSE Staff)',
-    building: 'Main Engineering Block',
+    name: "CSE Staff Room",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Staff Room',
-    description: 'CSE Faculty and Staff chamber, Corridor 1 West Wing',
-    x: 220,
-    y: 730,
-    width: 100,
-    height: 52,
+    description: "CSE Faculty and Staff chamber, Corridor 1 West Wing",
+    x: 260,
+    y: 810,
+    width: 75,
+    height: 38,
+    
     photo: '/images/navigation/cse_staff_room.jpg',
     corridor: 'Corridor 1'
   },
   {
-    id: 5,
+    id: 4,
     node_code: 'GF_LAB_1',
-    name: 'Lab 1 (Computer Lab 1)',
-    building: 'Main Engineering Block',
+    name: "Lab 1 (Computer Lab 1)",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Laboratory',
-    description: 'Ground Floor Computing & Hardware Lab 1 (ಗಣಕಯಂತ್ರ ಪ್ರಯೋಗಾಲಯ-1)',
-    x: 120,
-    y: 760,
-    width: 85,
-    height: 48,
+    description: "Ground Floor Computing & Hardware Lab 1 (ಗಣಕಯಂತ್ರ ಪ್ರಯೋಗಾಲಯ-1)",
+    x: 140,
+    y: 810,
+    width: 90,
+    height: 40,
+    
     photo: '/images/navigation/computer_lab_1.jpg',
     corridor: 'Corridor 1'
   },
   {
-    id: 6,
+    id: 5,
     node_code: 'GF_LAB_2',
-    name: 'Lab 2 (Computer Lab 2)',
-    building: 'Main Engineering Block',
+    name: "Lab 2 (Computer Lab 2)",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Laboratory',
-    description: 'Ground Floor Computing & Programming Lab 2',
-    x: 120,
-    y: 695,
-    width: 85,
-    height: 48,
+    description: "Ground Floor Computing & Programming Lab 2",
+    x: 140,
+    y: 740,
+    width: 90,
+    height: 40,
+    
     photo: '/images/navigation/computer_lab_2.jpg',
     corridor: 'Corridor 1'
   },
   {
-    id: 7,
+    id: 6,
     node_code: 'GF_HOD_RND',
-    name: 'HOD Cabin / R&D (Raghu / Staff)',
-    building: 'Main Engineering Block',
+    name: "HOD Cabin / R&D (Raghu / Staff)",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'HOD Chamber',
-    description: 'Head of Department, Research & Development Staff Chamber',
-    x: 740,
-    y: 715,
-    width: 160,
-    height: 50,
+    description: "Head of Department, Research & Development Staff Chamber",
+    x: 645,
+    y: 810,
+    width: 130,
+    height: 44,
+    
     photo: '/images/chamber.jpg',
     corridor: 'Corridor 1'
   },
   {
-    id: 8,
-    node_code: 'GF_OFFICE',
-    name: 'Administrative Office',
-    building: 'Main Engineering Block',
+    id: 7,
+    node_code: 'GF_FACULTY_SIR',
+    name: "Faculty Cabin (Sir)",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Office',
-    description: 'General Administrative, Accounts & Student Affairs Office',
-    x: 910,
-    y: 685,
+    category: 'Staff Room',
+    description: "Faculty Staff Cabin, Corridor 1 East",
+    x: 775,
+    y: 810,
+    width: 75,
+    height: 38,
+    
+    photo: '/images/office.jpg',
+    corridor: 'Corridor 1'
+  },
+  {
+    id: 8,
+    node_code: 'GF_PRINCIPAL',
+    name: "Principal Office (Principal Sir)",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Executive Office',
+    description: "Principal & Dean executive chamber",
+    x: 935,
+    y: 810,
     width: 110,
-    height: 46,
+    height: 44,
+    
     photo: '/images/office.jpg',
     corridor: 'Corridor 1'
   },
   {
     id: 9,
-    node_code: 'GF_PRINCIPAL',
-    name: 'Principal & Dean Office',
-    building: 'Main Engineering Block',
+    node_code: 'GF_OFFICE',
+    name: "Administrative Office",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Executive Office',
-    description: 'Principal & Dean executive chamber',
-    x: 910,
-    y: 740,
+    category: 'Office',
+    description: "General Administrative, Accounts & Student Affairs Office",
+    x: 935,
+    y: 700,
     width: 110,
-    height: 46,
+    height: 44,
+    
     photo: '/images/office.jpg',
     corridor: 'Corridor 1'
   },
   {
     id: 10,
     node_code: 'GF_STEPS_1',
-    name: 'Staircase 1 (Office Steps)',
-    building: 'Main Engineering Block',
+    name: "Staircase 1 (Office Steps)",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Staircase',
-    description: 'Staircase 1 near Principal Room & Office leading to 1st Floor',
-    x: 920,
-    y: 795,
+    description: "Staircase 1 near Principal Room & Office leading to 1st Floor",
+    x: 860,
+    y: 760,
+    width: 44,
+    height: 44,
     isStaircase: true,
-    photo: '/static/images/placeholder_node.jpg',
+    photo: '/images/navigation/lab_near_steps.jpg',
     corridor: 'Corridor 1'
   },
   {
     id: 11,
+    node_code: 'GF_KABADDI_GROUND',
+    name: "Kabaddi Ground / Courtyard",
+    building: "Campus Courtyard",
+    floor: 'Ground Floor',
+    category: 'Sports Ground',
+    description: "Central outdoor sports courtyard and kabaddi ground between Corridor 1 and Corridor 2",
+    x: 540,
+    y: 690,
+    width: 180,
+    height: 60,
+    
+    photo: '/images/navigation/kabaddi_ground.jpg',
+    corridor: 'Corridor 1'
+  },
+  {
+    id: 12,
     node_code: 'GF_ROOM_101',
-    name: 'Room 101',
-    building: 'Main Engineering Block',
+    name: "Room 101",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Classroom',
-    description: 'Lecture Hall 101, Corridor 2 West Wing (101- LECTURE HALL)',
-    x: 105,
-    y: 585,
-    width: 85,
-    height: 48,
+    description: "Lecture Hall 101, Corridor 2 West Wing (101- LECTURE HALL)",
+    x: 100,
+    y: 620,
+    width: 75,
+    height: 38,
+    
     photo: '/images/navigation/room_101.jpg',
     corridor: 'Corridor 2'
   },
   {
-    id: 12,
+    id: 13,
     node_code: 'GF_CHEM_LAB',
-    name: 'Chemistry Lab',
-    building: 'Main Engineering Block',
+    name: "Chemistry Lab",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Laboratory',
-    description: 'Engineering Chemistry Practical Laboratory & Instrumentation',
-    x: 180,
-    y: 535,
-    width: 95,
-    height: 46,
+    description: "Engineering Chemistry Practical Laboratory & Instrumentation",
+    x: 100,
+    y: 555,
+    width: 90,
+    height: 40,
+    
     photo: '/images/navigation/chemistry_lab.jpg',
-    corridor: 'Corridor 2'
-  },
-  {
-    id: 13,
-    node_code: 'GF_CHEM_STAFF',
-    name: 'Chemistry Staff Room',
-    building: 'Main Engineering Block',
-    floor: 'Ground Floor',
-    category: 'Staff Room',
-    description: 'Chemistry Faculty and Lab Instructors Office',
-    x: 215,
-    y: 585,
-    width: 100,
-    height: 44,
-    photo: '/images/navigation/chemistry_staff.jpg',
-    corridor: 'Corridor 2'
+    corridor: 'Corridor 3'
   },
   {
     id: 14,
     node_code: 'GF_ROOM_102',
-    name: 'Room 102',
-    building: 'Main Engineering Block',
+    name: "Room 102",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Classroom',
-    description: 'Lecture Hall 102, Corridor 2 (102- LECTURE HALL)',
-    x: 215,
-    y: 635,
-    width: 95,
-    height: 44,
+    description: "Lecture Hall 102, Corridor 2 (102- LECTURE HALL)",
+    x: 185,
+    y: 620,
+    width: 75,
+    height: 38,
+    
     photo: '/images/navigation/room_102.jpg',
     corridor: 'Corridor 2'
   },
   {
     id: 15,
+    node_code: 'GF_CHEM_STAFF',
+    name: "Chemistry Staff Room",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Staff Room',
+    description: "Chemistry Faculty and Lab Instructors Office",
+    x: 185,
+    y: 555,
+    width: 75,
+    height: 38,
+    
+    photo: '/images/navigation/chemistry_staff.jpg',
+    corridor: 'Corridor 3'
+  },
+  {
+    id: 16,
     node_code: 'GF_STEPS_2',
-    name: 'Staircase 2 (Steps near Lab)',
-    building: 'Main Engineering Block',
+    name: "Staircase 2 (Corridor 2 West Steps)",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Staircase',
-    description: 'Staircase 2 West connection between GF and 1st Floor near Computing Lab',
-    x: 345,
-    y: 625,
+    description: "Staircase 2 West connection between GF and 1st Floor near Computing Lab",
+    x: 260,
+    y: 620,
+    width: 44,
+    height: 44,
     isStaircase: true,
     photo: '/images/navigation/lab_near_steps.jpg',
     corridor: 'Corridor 2'
   },
   {
-    id: 16,
+    id: 17,
     node_code: 'GF_STEPS_3',
-    name: 'Staircase 3 (Corridor 2 East Steps)',
-    building: 'Main Engineering Block',
+    name: "Staircase 3 (Corridor 2 East Steps)",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Staircase',
-    description: 'Staircase 3 East connection between GF and 1st Floor',
-    x: 700,
-    y: 625,
+    description: "Staircase 3 East connection between GF and 1st Floor near Seminar Hall",
+    x: 820,
+    y: 620,
+    width: 44,
+    height: 44,
     isStaircase: true,
-    photo: '/static/images/placeholder_node.jpg',
-    corridor: 'Corridor 2'
-  },
-  {
-    id: 17,
-    node_code: 'GF_LAB_3',
-    name: 'Lab 3',
-    building: 'Main Engineering Block',
-    floor: 'Ground Floor',
-    category: 'Laboratory',
-    description: 'Computing & Electronics Lab 3',
-    x: 825,
-    y: 575,
-    width: 85,
-    height: 52,
-    photo: '/static/images/placeholder_lab.jpg',
+    photo: '/images/navigation/lab_near_steps.jpg',
     corridor: 'Corridor 2'
   },
   {
     id: 18,
-    node_code: 'GF_SEMINAR',
-    name: 'Seminar Hall',
-    building: 'Main Engineering Block',
+    node_code: 'GF_LAB_3',
+    name: "Lab 3",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Auditorium',
-    description: 'Main Campus Seminar Hall & Presentation Auditorium',
+    category: 'Laboratory',
+    description: "Computing & Electronics Lab 3",
     x: 930,
-    y: 605,
-    width: 105,
-    height: 60,
-    photo: '/static/images/placeholder_audi.jpg',
+    y: 620,
+    width: 90,
+    height: 40,
+    
+    photo: '/static/images/placeholder_lab.jpg',
     corridor: 'Corridor 2'
   },
   {
     id: 19,
-    node_code: 'GF_ROOM_103',
-    name: 'Room 103',
-    building: 'Main Engineering Block',
+    node_code: 'GF_SEMINAR',
+    name: "Seminar Hall",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Classroom',
-    description: 'Lecture Hall 103, Corridor 3 West Wing',
-    x: 195,
-    y: 395,
-    width: 85,
-    height: 48,
-    photo: '/static/images/placeholder_admin.jpg',
+    category: 'Auditorium',
+    description: "Main Campus Seminar Hall & Presentation Auditorium",
+    x: 930,
+    y: 555,
+    width: 105,
+    height: 44,
+    
+    photo: '/static/images/placeholder_audi.jpg',
     corridor: 'Corridor 3'
   },
   {
     id: 20,
-    node_code: 'GF_MECH_SHED',
-    name: 'Mechanical Lab / Shed',
-    building: 'Main Engineering Block',
+    node_code: 'GF_STEPS_4',
+    name: "Staircase 4 (Corridor 3 West Steps)",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Workshop',
-    description: 'Mechanical Engineering Workshop Shed & Fabrication Lab',
-    x: 195,
-    y: 335,
-    width: 100,
-    height: 52,
-    photo: '/static/images/placeholder_workshop.jpg',
+    category: 'Staircase',
+    description: "West Staircase connecting Corridor 3 to 1st Floor",
+    x: 260,
+    y: 460,
+    width: 44,
+    height: 44,
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
     corridor: 'Corridor 3'
   },
   {
     id: 21,
-    node_code: 'GF_GIRLS_WASH',
-    name: 'Girls Washroom',
-    building: 'Main Engineering Block',
+    node_code: 'GF_STEPS_5',
+    name: "Staircase 5 (Corridor 3 Center Steps)",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Restroom',
-    description: 'Girls Restroom & Sanitation Facility, Corridor 3',
-    x: 255,
-    y: 455,
-    width: 90,
-    height: 40,
-    photo: '/static/images/placeholder_node.jpg',
+    category: 'Staircase',
+    description: "Center Staircase connecting Corridor 3 to 1st Floor",
+    x: 540,
+    y: 460,
+    width: 44,
+    height: 44,
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
     corridor: 'Corridor 3'
   },
   {
     id: 22,
-    node_code: 'GF_CADD_DESIGN',
-    name: 'CADD & Design Lab',
-    building: 'Main Engineering Block',
+    node_code: 'GF_STEPS_6',
+    name: "Staircase 6 (Left Central Vertical Steps)",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Laboratory',
-    description: 'Computer Aided Design and 3D Modeling Laboratory',
-    x: 95,
-    y: 395,
-    width: 85,
-    height: 48,
-    photo: '/static/images/placeholder_lab.jpg',
+    category: 'Staircase',
+    description: "Staircase at base of Left Central Corridor to 1st Floor",
+    x: 420,
+    y: 460,
+    width: 44,
+    height: 44,
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
     corridor: 'Corridor 3'
   },
   {
     id: 23,
-    node_code: 'GF_GRAPHICS_LAB',
-    name: 'Graphics Lab',
-    building: 'Main Engineering Block',
+    node_code: 'GF_STEPS_7',
+    name: "Staircase 7 (Right Central Vertical Steps)",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Laboratory',
-    description: 'Engineering Graphics & Visual Simulation Lab',
-    x: 95,
-    y: 335,
-    width: 85,
-    height: 48,
-    photo: '/static/images/placeholder_lab.jpg',
+    category: 'Staircase',
+    description: "Staircase at base of Right Central Corridor to 1st Floor",
+    x: 660,
+    y: 460,
+    width: 44,
+    height: 44,
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
     corridor: 'Corridor 3'
   },
   {
     id: 24,
-    node_code: 'GF_STEPS_4',
-    name: 'Staircase 4 (Central West Steps)',
-    building: 'Main Engineering Block',
+    node_code: 'GF_GIRLS_WASH',
+    name: "Girls Washroom",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Staircase',
-    description: 'Central West Staircase connecting Corridor 3 to 1st Floor',
-    x: 345,
-    y: 495,
-    isStaircase: true,
+    category: 'Restroom',
+    description: "Girls Restroom & Sanitation Facility, Corridor 3",
+    x: 195,
+    y: 460,
+    width: 75,
+    height: 38,
+    
     photo: '/static/images/placeholder_node.jpg',
     corridor: 'Corridor 3'
   },
   {
     id: 25,
-    node_code: 'GF_STEPS_5',
-    name: 'Staircase 5 (Central East Steps)',
-    building: 'Main Engineering Block',
-    floor: 'Ground Floor',
-    category: 'Staircase',
-    description: 'Central East Staircase connecting Corridor 3 to 1st Floor',
-    x: 445,
-    y: 495,
-    isStaircase: true,
-    photo: '/static/images/placeholder_node.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 26,
-    node_code: 'GF_STEPS_MID_W',
-    name: 'Staircase Mid-West (Steps)',
-    building: 'Main Engineering Block',
-    floor: 'Ground Floor',
-    category: 'Staircase',
-    description: 'Courtyard Mid-West staircase to 1st floor',
-    x: 380,
-    y: 415,
-    isStaircase: true,
-    photo: '/static/images/placeholder_node.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 27,
-    node_code: 'GF_STEPS_MID_E',
-    name: 'Staircase Mid-East (Steps)',
-    building: 'Main Engineering Block',
-    floor: 'Ground Floor',
-    category: 'Staircase',
-    description: 'Courtyard Mid-East staircase to 1st floor',
-    x: 600,
-    y: 415,
-    isStaircase: true,
-    photo: '/static/images/placeholder_node.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 28,
-    node_code: 'GF_ROOM_104',
-    name: 'Room 104',
-    building: 'Main Engineering Block',
+    node_code: 'GF_ROOM_103',
+    name: "Room 103",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Classroom',
-    description: 'Lecture Hall 104, Corridor 3 East Wing',
-    x: 740,
-    y: 385,
-    width: 80,
-    height: 44,
+    description: "Lecture Hall 103, Corridor 3 West Wing",
+    x: 195,
+    y: 400,
+    width: 75,
+    height: 38,
+    
     photo: '/static/images/placeholder_admin.jpg',
     corridor: 'Corridor 3'
   },
   {
+    id: 26,
+    node_code: 'GF_MECH_SHED',
+    name: "Mechanical Staff / Lab Shed",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Workshop',
+    description: "Mechanical Engineering Workshop Shed & Fabrication Lab",
+    x: 195,
+    y: 340,
+    width: 75,
+    height: 38,
+    
+    photo: '/static/images/placeholder_workshop.jpg',
+    corridor: 'Corridor 3'
+  },
+  {
+    id: 27,
+    node_code: 'GF_CADD_DESIGN',
+    name: "CADD & Design Lab",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Laboratory',
+    description: "Computer Aided Design and 3D Modeling Laboratory",
+    x: 100,
+    y: 400,
+    width: 75,
+    height: 38,
+    
+    photo: '/static/images/placeholder_lab.jpg',
+    corridor: 'Corridor 3'
+  },
+  {
+    id: 28,
+    node_code: 'GF_GRAPHICS_LAB',
+    name: "Graphics Lab",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Laboratory',
+    description: "Engineering Graphics & Visual Simulation Lab",
+    x: 100,
+    y: 340,
+    width: 90,
+    height: 40,
+    
+    photo: '/static/images/placeholder_lab.jpg',
+    corridor: 'Corridor 3'
+  },
+  {
     id: 29,
-    node_code: 'GF_ROOM_110',
-    name: 'Room 110',
-    building: 'Main Engineering Block',
+    node_code: 'GF_ROOM_104',
+    name: "Room 104",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Classroom',
-    description: 'Lecture Hall 110, Corridor 3',
-    x: 740,
-    y: 335,
-    width: 80,
-    height: 44,
+    description: "Lecture Hall 104, Corridor 3 East Wing",
+    x: 745,
+    y: 420,
+    width: 75,
+    height: 38,
+    
     photo: '/static/images/placeholder_admin.jpg',
     corridor: 'Corridor 3'
   },
   {
     id: 30,
-    node_code: 'GF_ROOM_105',
-    name: 'Room 105',
-    building: 'Main Engineering Block',
+    node_code: 'GF_ROOM_110',
+    name: "Room 110",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Classroom',
-    description: 'Lecture Hall 105, Corridor 3',
-    x: 840,
-    y: 365,
-    width: 80,
-    height: 44,
+    description: "Lecture Hall 110, Corridor 3",
+    x: 745,
+    y: 360,
+    width: 75,
+    height: 38,
+    
     photo: '/static/images/placeholder_admin.jpg',
     corridor: 'Corridor 3'
   },
   {
     id: 31,
-    node_code: 'GF_COMP_NET_LAB',
-    name: 'Computer Network Lab',
-    building: 'Main Engineering Block',
+    node_code: 'GF_ROOM_105',
+    name: "Room 105",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Laboratory',
-    description: 'Networking protocols, CISCO switches and routing laboratory',
-    x: 895,
-    y: 410,
-    width: 120,
-    height: 44,
-    photo: '/static/images/placeholder_lab.jpg',
+    category: 'Classroom',
+    description: "Lecture Hall 105, Corridor 3",
+    x: 885,
+    y: 420,
+    width: 75,
+    height: 38,
+    
+    photo: '/static/images/placeholder_admin.jpg',
     corridor: 'Corridor 3'
   },
   {
     id: 32,
     node_code: 'GF_BOYS_WASH_1',
-    name: 'Boys Washroom (Wing A)',
-    building: 'Main Engineering Block',
+    name: "Boys Washroom",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Restroom',
-    description: 'Boys Restroom facility near Network Lab',
-    x: 895,
-    y: 445,
-    width: 110,
-    height: 30,
+    description: "Boys Restroom facility near Network Lab",
+    x: 885,
+    y: 465,
+    width: 75,
+    height: 38,
+    
     photo: '/static/images/placeholder_node.jpg',
     corridor: 'Corridor 3'
   },
   {
     id: 33,
-    node_code: 'GF_BOYS_WASH_2',
-    name: 'Boys Washroom (Wing B)',
-    building: 'Main Engineering Block',
+    node_code: 'GF_COMP_NET_LAB',
+    name: "Computer Network Lab",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Restroom',
-    description: 'Boys Restroom facility near Training Room',
-    x: 845,
-    y: 485,
-    width: 110,
-    height: 32,
-    photo: '/static/images/placeholder_node.jpg',
+    category: 'Laboratory',
+    description: "Networking protocols, CISCO switches and routing laboratory",
+    x: 890,
+    y: 365,
+    width: 90,
+    height: 40,
+    
+    photo: '/static/images/placeholder_lab.jpg',
     corridor: 'Corridor 3'
   },
   {
     id: 34,
     node_code: 'GF_TRAINING_ROOM',
-    name: 'Training Room / Placement Cell',
-    building: 'Main Engineering Block',
+    name: "Training Room / Placement",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Classroom',
-    description: 'Placement training and corporate interview presentation hall',
-    x: 935,
-    y: 495,
-    width: 110,
-    height: 48,
+    description: "Placement training and corporate interview presentation hall",
+    x: 995,
+    y: 440,
+    width: 75,
+    height: 38,
+    
     photo: '/static/images/placeholder_admin.jpg',
     corridor: 'Corridor 3'
   },
   {
     id: 35,
+    node_code: 'GF_TUTORIAL',
+    name: "Tutorial Room",
+    building: "Main Engineering Block",
+    floor: 'Ground Floor',
+    category: 'Classroom',
+    description: "Interactive tutorial and small group discussion chamber",
+    x: 995,
+    y: 360,
+    width: 75,
+    height: 38,
+    
+    photo: '/static/images/placeholder_admin.jpg',
+    corridor: 'Corridor 3'
+  },
+  {
+    id: 36,
     node_code: 'GF_LIBRARY',
-    name: 'Central Library & Reading Room',
-    building: 'Main Engineering Block',
+    name: "Central Library",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Library',
-    description: 'Central Library, digital catalog, reading area and reference archives',
-    x: 185,
-    y: 245,
-    width: 150,
-    height: 60,
+    description: "Central Library, digital catalog, reading area and reference archives",
+    x: 130,
+    y: 260,
+    width: 125,
+    height: 50,
+    
     photo: '/static/images/placeholder_library.jpg',
     corridor: 'Top Corridor'
   },
   {
-    id: 36,
-    node_code: 'GF_STEPS_6',
-    name: 'Staircase 6 (North-West Library Steps)',
-    building: 'Main Engineering Block',
-    floor: 'Ground Floor',
-    category: 'Staircase',
-    description: 'North-West staircase near Central Library',
-    x: 345,
-    y: 285,
-    isStaircase: true,
-    photo: '/static/images/placeholder_node.jpg',
-    corridor: 'Top Corridor'
-  },
-  {
     id: 37,
-    node_code: 'GF_STEPS_7',
-    name: 'Staircase 7 (North-East Corridor Steps)',
-    building: 'Main Engineering Block',
+    node_code: 'GF_STEPS_8',
+    name: "Staircase 8 (North-West Library Steps)",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Staircase',
-    description: 'North-East staircase near Room 106 and Exit Gate',
-    x: 645,
-    y: 265,
+    description: "North-West staircase near Central Library",
+    x: 260,
+    y: 260,
+    width: 44,
+    height: 44,
     isStaircase: true,
-    photo: '/static/images/placeholder_node.jpg',
+    photo: '/images/navigation/lab_near_steps.jpg',
     corridor: 'Top Corridor'
   },
   {
     id: 38,
-    node_code: 'GF_ROOM_106',
-    name: 'Room 106',
-    building: 'Main Engineering Block',
+    node_code: 'GF_STEPS_9',
+    name: "Staircase 9 (North-East Corridor Steps)",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Classroom',
-    description: 'Lecture Hall 106, Top Corridor East',
-    x: 740,
-    y: 245,
-    width: 80,
+    category: 'Staircase',
+    description: "North-East staircase near Room 106 and Exit Gate",
+    x: 660,
+    y: 260,
+    width: 44,
     height: 44,
-    photo: '/static/images/placeholder_admin.jpg',
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
     corridor: 'Top Corridor'
   },
   {
     id: 39,
-    node_code: 'GF_ROOM_108',
-    name: 'Room 108',
-    building: 'Main Engineering Block',
+    node_code: 'GF_EXIT_GATE',
+    name: "Exit Gate Hall",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Classroom',
-    description: 'Lecture Hall 108, North Corridor',
-    x: 740,
-    y: 185,
-    width: 80,
-    height: 44,
-    photo: '/static/images/placeholder_admin.jpg',
+    category: 'Entrance / Gate',
+    description: "East wing campus exit hallway and foyer",
+    x: 745,
+    y: 260,
+    width: 75,
+    height: 38,
+    
+    photo: '/static/images/placeholder_gate.jpg',
     corridor: 'Top Corridor'
   },
   {
     id: 40,
-    node_code: 'GF_ROOM_107',
-    name: 'Room 107',
-    building: 'Main Engineering Block',
+    node_code: 'GF_ROOM_106',
+    name: "Room 106",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Classroom',
-    description: 'Lecture Hall 107, North East Wing',
-    x: 870,
-    y: 215,
-    width: 80,
-    height: 44,
+    description: "Lecture Hall 106, Top Corridor East",
+    x: 835,
+    y: 260,
+    width: 75,
+    height: 38,
+    
     photo: '/static/images/placeholder_admin.jpg',
     corridor: 'Top Corridor'
   },
   {
     id: 41,
-    node_code: 'GF_ROOM_109',
-    name: 'Room 109',
-    building: 'Main Engineering Block',
+    node_code: 'GF_ROOM_108',
+    name: "Room 108",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Classroom',
-    description: 'Lecture Hall 109, Far North East Corner',
-    x: 870,
-    y: 145,
-    width: 80,
-    height: 44,
+    description: "Lecture Hall 108, North Corridor",
+    x: 835,
+    y: 180,
+    width: 75,
+    height: 38,
+    
     photo: '/static/images/placeholder_admin.jpg',
     corridor: 'Top Corridor'
   },
   {
     id: 42,
-    node_code: 'GF_TUTORIAL',
-    name: 'Tutorial Room',
-    building: 'Main Engineering Block',
+    node_code: 'GF_ROOM_107',
+    name: "Room 107",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
     category: 'Classroom',
-    description: 'Interactive tutorial and small group discussion chamber',
-    x: 895,
-    y: 310,
-    width: 95,
-    height: 46,
+    description: "Lecture Hall 107, North East Wing",
+    x: 940,
+    y: 260,
+    width: 75,
+    height: 38,
+    
     photo: '/static/images/placeholder_admin.jpg',
     corridor: 'Top Corridor'
   },
   {
     id: 43,
-    node_code: 'GF_EXIT_GATE',
-    name: 'Exit Gate Hall',
-    building: 'Main Engineering Block',
+    node_code: 'GF_ROOM_109',
+    name: "Room 109",
+    building: "Main Engineering Block",
     floor: 'Ground Floor',
-    category: 'Entrance / Gate',
-    description: 'East wing campus exit hallway and foyer',
-    x: 855,
-    y: 275,
-    width: 100,
-    height: 44,
-    photo: '/static/images/placeholder_gate.jpg',
+    category: 'Classroom',
+    description: "Lecture Hall 109, Far North East Corner",
+    x: 940,
+    y: 180,
+    width: 75,
+    height: 38,
+    
+    photo: '/static/images/placeholder_admin.jpg',
     corridor: 'Top Corridor'
   },
-
-  // ----------------- 1ST FLOOR (200 Series & Depts) -----------------
   {
-    id: 101,
+    id: 44,
     node_code: '1F_CSE_DEPT',
-    name: 'CSE Department Main Office',
-    building: 'Main Engineering Block',
+    name: "CSE Department Main Office",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Department',
-    description: 'Computer Science and Engineering department main office',
-    x: 320,
-    y: 780,
-    width: 140,
-    height: 48,
+    description: "Computer Science and Engineering department main office",
+    x: 375,
+    y: 810,
+    width: 75,
+    height: 38,
+    
     photo: '/images/chamber.jpg',
     corridor: 'Corridor 1'
   },
   {
-    id: 102,
+    id: 45,
     node_code: '1F_FACULTY_WEST',
-    name: 'Faculty Staff Room (1st Floor)',
-    building: 'Main Engineering Block',
+    name: "Faculty Staff Room (1st Floor)",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Staff Room',
-    description: 'Faculty Staff Room for 1st Floor departments',
-    x: 220,
-    y: 730,
-    width: 90,
-    height: 52,
+    description: "Faculty Staff Room for 1st Floor departments",
+    x: 260,
+    y: 810,
+    width: 75,
+    height: 38,
+    
     photo: '/images/office.jpg',
     corridor: 'Corridor 1'
   },
   {
-    id: 103,
-    node_code: '1F_ADV_LAB_1',
-    name: 'Advanced Software Lab 1',
-    building: 'Main Engineering Block',
+    id: 46,
+    node_code: '1F_CSE_LAB_1',
+    name: "CSE Advanced Computing Lab 1",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Laboratory',
-    description: 'Advanced Software Engineering & Full-Stack Development Lab',
-    x: 120,
-    y: 760,
-    width: 80,
-    height: 48,
+    description: "Cloud Computing, AI & Machine Learning Lab",
+    x: 140,
+    y: 810,
+    width: 90,
+    height: 40,
+    
     photo: '/images/navigation/computer_lab_1.jpg',
     corridor: 'Corridor 1'
   },
   {
-    id: 104,
-    node_code: '1F_ADV_LAB_2',
-    name: 'Systems & Networks Lab 2',
-    building: 'Main Engineering Block',
+    id: 47,
+    node_code: '1F_CSE_LAB_2',
+    name: "CSE Software Engineering Lab 2",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Laboratory',
-    description: 'Operating Systems & Distributed Networks Lab',
-    x: 120,
-    y: 695,
-    width: 80,
-    height: 48,
+    description: "Full-stack software engineering and project laboratory",
+    x: 140,
+    y: 740,
+    width: 90,
+    height: 40,
+    
     photo: '/images/navigation/computer_lab_2.jpg',
     corridor: 'Corridor 1'
   },
   {
-    id: 105,
+    id: 48,
     node_code: '1F_HOD_CSE',
-    name: 'HOD Office - Computer Science',
-    building: 'Main Engineering Block',
+    name: "HOD Cabin - CSE Department",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'HOD Chamber',
-    description: 'Head of Department - Computer Science & Engineering',
-    x: 740,
-    y: 715,
-    width: 160,
-    height: 50,
+    description: "Head of Computer Science & Engineering department office",
+    x: 645,
+    y: 810,
+    width: 130,
+    height: 44,
+    
     photo: '/images/chamber.jpg',
     corridor: 'Corridor 1'
   },
   {
-    id: 106,
-    node_code: '1F_DEAN_ACAD',
-    name: 'Dean Academic Affairs Office',
-    building: 'Main Engineering Block',
+    id: 49,
+    node_code: '1F_FACULTY_EAST',
+    name: "Senior Professors Cabin",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Staff Room',
+    description: "Senior Academic Staff & Research Advisors office",
+    x: 775,
+    y: 810,
+    width: 75,
+    height: 38,
+    
+    photo: '/images/office.jpg',
+    corridor: 'Corridor 1'
+  },
+  {
+    id: 50,
+    node_code: '1F_DEAN_OFFICE',
+    name: "Dean Academics Office",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Executive Office',
-    description: 'Office of Dean Academics & Curriculum Planning',
-    x: 910,
-    y: 685,
+    description: "Dean of Academic Affairs executive chamber",
+    x: 935,
+    y: 810,
     width: 110,
-    height: 46,
+    height: 44,
+    
     photo: '/images/office.jpg',
     corridor: 'Corridor 1'
   },
   {
-    id: 107,
-    node_code: '1F_CONF_ROOM',
-    name: 'Executive Conference Room',
-    building: 'Main Engineering Block',
+    id: 51,
+    node_code: '1F_BOARD_ROOM',
+    name: "Executive Board Room",
+    building: "Main Engineering Block",
     floor: '1st Floor',
-    category: 'Auditorium',
-    description: 'Board Meeting & Faculty Academic Senate Conference Room',
-    x: 910,
-    y: 740,
+    category: 'Office',
+    description: "College governing council and syndicate meeting chamber",
+    x: 935,
+    y: 700,
     width: 110,
-    height: 46,
+    height: 44,
+    
     photo: '/images/office.jpg',
     corridor: 'Corridor 1'
   },
   {
-    id: 108,
+    id: 52,
     node_code: '1F_STEPS_1',
-    name: 'Staircase 1 (Office Steps)',
-    building: 'Main Engineering Block',
+    name: "Staircase 1 (1st Floor Office Steps)",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Staircase',
-    description: 'Staircase 1 connecting 1st Floor to Ground Floor',
-    x: 920,
-    y: 795,
+    description: "Staircase 1 connection from 1st Floor down to Ground Floor",
+    x: 860,
+    y: 760,
+    width: 44,
+    height: 44,
     isStaircase: true,
-    photo: '/static/images/placeholder_node.jpg',
+    photo: '/images/navigation/lab_near_steps.jpg',
     corridor: 'Corridor 1'
   },
   {
-    id: 109,
+    id: 53,
     node_code: '1F_ROOM_201',
-    name: 'Room 201',
-    building: 'Main Engineering Block',
+    name: "Room 201",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Classroom',
-    description: 'Lecture Hall 201, 1st Floor Corridor 2',
-    x: 105,
-    y: 585,
-    width: 85,
-    height: 48,
+    description: "Lecture Hall 201, Corridor 2 West Wing",
+    x: 100,
+    y: 620,
+    width: 75,
+    height: 38,
+    
     photo: '/images/navigation/room_101.jpg',
     corridor: 'Corridor 2'
   },
   {
-    id: 110,
+    id: 54,
     node_code: '1F_PHYSICS_LAB',
-    name: 'Physics & Optics Lab',
-    building: 'Main Engineering Block',
+    name: "Engineering Physics Lab",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Laboratory',
-    description: 'Engineering Physics & Laser Optics Experimental Lab',
-    x: 180,
-    y: 535,
-    width: 95,
-    height: 46,
+    description: "Optics, Laser and Semiconductor Physics Laboratory",
+    x: 100,
+    y: 555,
+    width: 90,
+    height: 40,
+    
     photo: '/images/navigation/chemistry_lab.jpg',
-    corridor: 'Corridor 2'
+    corridor: 'Corridor 3'
   },
   {
-    id: 111,
-    node_code: '1F_PHYSICS_STAFF',
-    name: 'Physics Staff Room',
-    building: 'Main Engineering Block',
-    floor: '1st Floor',
-    category: 'Staff Room',
-    description: 'Physics Department Faculty and Staff Room',
-    x: 215,
-    y: 585,
-    width: 100,
-    height: 44,
-    photo: '/images/navigation/chemistry_staff.jpg',
-    corridor: 'Corridor 2'
-  },
-  {
-    id: 112,
+    id: 55,
     node_code: '1F_ROOM_202',
-    name: 'Room 202',
-    building: 'Main Engineering Block',
+    name: "Room 202",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Classroom',
-    description: 'Lecture Hall 202, 1st Floor Corridor 2',
-    x: 215,
-    y: 635,
-    width: 95,
-    height: 44,
+    description: "Lecture Hall 202, Corridor 2 West Wing",
+    x: 185,
+    y: 620,
+    width: 75,
+    height: 38,
+    
     photo: '/images/navigation/room_102.jpg',
     corridor: 'Corridor 2'
   },
   {
-    id: 113,
+    id: 56,
+    node_code: '1F_PHYSICS_STAFF',
+    name: "Physics Staff Room",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Staff Room',
+    description: "Physics department faculty room",
+    x: 185,
+    y: 555,
+    width: 75,
+    height: 38,
+    
+    photo: '/images/navigation/chemistry_staff.jpg',
+    corridor: 'Corridor 3'
+  },
+  {
+    id: 57,
     node_code: '1F_STEPS_2',
-    name: 'Staircase 2 (Steps near Lab)',
-    building: 'Main Engineering Block',
+    name: "Staircase 2 (1st Floor West Steps)",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Staircase',
-    description: 'Staircase 2 West connection between 1st Floor and Ground Floor near Computing Lab',
-    x: 345,
-    y: 625,
+    description: "Staircase 2 connection from 1st Floor down to Ground Floor",
+    x: 260,
+    y: 620,
+    width: 44,
+    height: 44,
     isStaircase: true,
     photo: '/images/navigation/lab_near_steps.jpg',
     corridor: 'Corridor 2'
   },
   {
-    id: 114,
+    id: 58,
     node_code: '1F_STEPS_3',
-    name: 'Staircase 3 (Corridor 2 East Steps)',
-    building: 'Main Engineering Block',
+    name: "Staircase 3 (1st Floor East Steps)",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Staircase',
-    description: 'Staircase 3 East connection between 1st Floor and Ground Floor',
-    x: 700,
-    y: 625,
+    description: "Staircase 3 connection from 1st Floor down to Ground Floor",
+    x: 820,
+    y: 620,
+    width: 44,
+    height: 44,
     isStaircase: true,
-    photo: '/static/images/placeholder_node.jpg',
+    photo: '/images/navigation/lab_near_steps.jpg',
     corridor: 'Corridor 2'
   },
   {
-    id: 115,
-    node_code: '1F_AI_PROJECT_LAB',
-    name: 'AI & Robotics Project Lab',
-    building: 'Main Engineering Block',
+    id: 59,
+    node_code: '1F_EC_LAB',
+    name: "VLSI & Embedded Systems Lab",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Laboratory',
-    description: 'Artificial Intelligence, Computer Vision & Autonomous Robotics Lab',
-    x: 825,
-    y: 575,
-    width: 85,
-    height: 52,
+    description: "Electronics, Microcontrollers and FPGA Design Lab",
+    x: 930,
+    y: 620,
+    width: 90,
+    height: 40,
+    
     photo: '/static/images/placeholder_lab.jpg',
     corridor: 'Corridor 2'
   },
   {
-    id: 116,
-    node_code: '1F_SEMINAR_BALCONY',
-    name: 'Seminar Hall (Upper Tier)',
-    building: 'Main Engineering Block',
+    id: 60,
+    node_code: '1F_CONFERENCE_HALL',
+    name: "Academic Conference Hall",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Auditorium',
-    description: 'Seminar Hall Balcony & Upper Tier Seating',
+    description: "1st Floor Academic Seminar & Symposium Hall",
     x: 930,
-    y: 605,
+    y: 555,
     width: 105,
-    height: 60,
+    height: 44,
+    
     photo: '/static/images/placeholder_audi.jpg',
-    corridor: 'Corridor 2'
+    corridor: 'Corridor 3'
   },
   {
-    id: 117,
+    id: 61,
+    node_code: '1F_STEPS_4',
+    name: "Staircase 4 (1st Floor West Steps)",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Staircase',
+    description: "Staircase 4 connection from 1st Floor down to Ground Floor",
+    x: 260,
+    y: 460,
+    width: 44,
+    height: 44,
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
+    corridor: 'Corridor 3'
+  },
+  {
+    id: 62,
+    node_code: '1F_STEPS_5',
+    name: "Staircase 5 (1st Floor Center Steps)",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Staircase',
+    description: "Staircase 5 connection from 1st Floor down to Ground Floor",
+    x: 540,
+    y: 460,
+    width: 44,
+    height: 44,
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
+    corridor: 'Corridor 3'
+  },
+  {
+    id: 63,
+    node_code: '1F_STEPS_6',
+    name: "Staircase 6 (1st Floor Left Central Steps)",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Staircase',
+    description: "Staircase 6 connection from 1st Floor down to Ground Floor",
+    x: 420,
+    y: 460,
+    width: 44,
+    height: 44,
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
+    corridor: 'Corridor 3'
+  },
+  {
+    id: 64,
+    node_code: '1F_STEPS_7',
+    name: "Staircase 7 (1st Floor Right Central Steps)",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Staircase',
+    description: "Staircase 7 connection from 1st Floor down to Ground Floor",
+    x: 660,
+    y: 460,
+    width: 44,
+    height: 44,
+    isStaircase: true,
+    photo: '/images/navigation/lab_near_steps.jpg',
+    corridor: 'Corridor 3'
+  },
+  {
+    id: 65,
+    node_code: '1F_GIRLS_WASH_2',
+    name: "Girls Washroom (1st Floor)",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Restroom',
+    description: "1st Floor Girls Restroom facility",
+    x: 195,
+    y: 460,
+    width: 75,
+    height: 38,
+    
+    photo: '/static/images/placeholder_node.jpg',
+    corridor: 'Corridor 3'
+  },
+  {
+    id: 66,
     node_code: '1F_ROOM_203',
-    name: 'Room 203',
-    building: 'Main Engineering Block',
+    name: "Room 203",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Classroom',
-    description: 'Lecture Hall 203, 1st Floor Corridor 3',
+    description: "Lecture Hall 203, Corridor 3 West Wing",
     x: 195,
-    y: 395,
-    width: 85,
-    height: 48,
+    y: 400,
+    width: 75,
+    height: 38,
+    
     photo: '/static/images/placeholder_admin.jpg',
     corridor: 'Corridor 3'
   },
   {
-    id: 118,
-    node_code: '1F_MECH_SIM_LAB',
-    name: 'Mechanical Simulation Lab',
-    building: 'Main Engineering Block',
+    id: 67,
+    node_code: '1F_MECH_DEPT',
+    name: "Mechanical Dept Faculty Room",
+    building: "Main Engineering Block",
     floor: '1st Floor',
-    category: 'Laboratory',
-    description: 'Finite Element Analysis & CFD Modeling Lab',
+    category: 'Department',
+    description: "Mechanical Engineering departmental staff room",
     x: 195,
-    y: 335,
-    width: 100,
-    height: 52,
+    y: 340,
+    width: 75,
+    height: 38,
+    
     photo: '/static/images/placeholder_workshop.jpg',
     corridor: 'Corridor 3'
   },
   {
-    id: 119,
-    node_code: '1F_GIRLS_WASH',
-    name: 'Girls Washroom (1st Floor)',
-    building: 'Main Engineering Block',
+    id: 68,
+    node_code: '1F_SIMULATION_LAB',
+    name: "CAD / FEA Simulation Lab",
+    building: "Main Engineering Block",
     floor: '1st Floor',
-    category: 'Restroom',
-    description: 'Girls Restroom & Washroom, 1st Floor',
-    x: 255,
-    y: 455,
+    category: 'Laboratory',
+    description: "Finite Element Analysis and ANSYS simulation laboratory",
+    x: 100,
+    y: 400,
     width: 90,
     height: 40,
-    photo: '/static/images/placeholder_node.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 120,
-    node_code: '1F_IOT_LAB',
-    name: 'IoT & Embedded Systems Lab',
-    building: 'Main Engineering Block',
-    floor: '1st Floor',
-    category: 'Laboratory',
-    description: 'Microcontrollers, ARM, Raspberry Pi & Sensor Networks Lab',
-    x: 95,
-    y: 395,
-    width: 85,
-    height: 48,
+    
     photo: '/static/images/placeholder_lab.jpg',
     corridor: 'Corridor 3'
   },
   {
-    id: 121,
-    node_code: '1F_DATA_SCIENCE_LAB',
-    name: 'Data Science Research Lab',
-    building: 'Main Engineering Block',
+    id: 69,
+    node_code: '1F_ROBOTICS_LAB',
+    name: "Robotics & Automation Lab",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Laboratory',
-    description: 'Big Data Analytics & Machine Learning High-Performance Compute Lab',
-    x: 95,
-    y: 335,
-    width: 85,
-    height: 48,
+    description: "Industrial robotics, IoT and automation center",
+    x: 100,
+    y: 340,
+    width: 90,
+    height: 40,
+    
     photo: '/static/images/placeholder_lab.jpg',
     corridor: 'Corridor 3'
   },
   {
-    id: 122,
-    node_code: '1F_STEPS_4',
-    name: 'Staircase 4 (Central West Steps)',
-    building: 'Main Engineering Block',
-    floor: '1st Floor',
-    category: 'Staircase',
-    description: 'Central West Staircase connecting 1st Floor to Ground Floor',
-    x: 345,
-    y: 495,
-    isStaircase: true,
-    photo: '/static/images/placeholder_node.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 123,
-    node_code: '1F_STEPS_5',
-    name: 'Staircase 5 (Central East Steps)',
-    building: 'Main Engineering Block',
-    floor: '1st Floor',
-    category: 'Staircase',
-    description: 'Central East Staircase connecting 1st Floor to Ground Floor',
-    x: 445,
-    y: 495,
-    isStaircase: true,
-    photo: '/static/images/placeholder_node.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 124,
-    node_code: '1F_STEPS_MID_W',
-    name: 'Staircase Mid-West (Steps)',
-    building: 'Main Engineering Block',
-    floor: '1st Floor',
-    category: 'Staircase',
-    description: 'Courtyard Mid-West Staircase connecting 1st Floor to Ground Floor',
-    x: 380,
-    y: 415,
-    isStaircase: true,
-    photo: '/static/images/placeholder_node.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 125,
-    node_code: '1F_STEPS_MID_E',
-    name: 'Staircase Mid-East (Steps)',
-    building: 'Main Engineering Block',
-    floor: '1st Floor',
-    category: 'Staircase',
-    description: 'Courtyard Mid-East Staircase connecting 1st Floor to Ground Floor',
-    x: 600,
-    y: 415,
-    isStaircase: true,
-    photo: '/static/images/placeholder_node.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 126,
+    id: 70,
     node_code: '1F_ROOM_204',
-    name: 'Room 204',
-    building: 'Main Engineering Block',
+    name: "Room 204",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Classroom',
-    description: 'Lecture Hall 204, 1st Floor Corridor 3',
-    x: 740,
-    y: 385,
-    width: 80,
-    height: 44,
+    description: "Lecture Hall 204, Corridor 3 East Wing",
+    x: 745,
+    y: 420,
+    width: 75,
+    height: 38,
+    
     photo: '/static/images/placeholder_admin.jpg',
     corridor: 'Corridor 3'
   },
   {
-    id: 127,
+    id: 71,
     node_code: '1F_ROOM_210',
-    name: 'Room 210',
-    building: 'Main Engineering Block',
+    name: "Room 210",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Classroom',
-    description: 'Lecture Hall 210, 1st Floor Corridor 3',
-    x: 740,
-    y: 335,
-    width: 80,
-    height: 44,
+    description: "Lecture Hall 210, Corridor 3",
+    x: 745,
+    y: 360,
+    width: 75,
+    height: 38,
+    
     photo: '/static/images/placeholder_admin.jpg',
     corridor: 'Corridor 3'
   },
   {
-    id: 128,
+    id: 72,
     node_code: '1F_ROOM_205',
-    name: 'Room 205',
-    building: 'Main Engineering Block',
+    name: "Room 205",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Classroom',
-    description: 'Lecture Hall 205, 1st Floor Corridor 3',
-    x: 840,
-    y: 365,
-    width: 80,
-    height: 44,
+    description: "Lecture Hall 205, Corridor 3",
+    x: 885,
+    y: 420,
+    width: 75,
+    height: 38,
+    
     photo: '/static/images/placeholder_admin.jpg',
     corridor: 'Corridor 3'
   },
   {
-    id: 129,
-    node_code: '1F_CYBER_SEC_LAB',
-    name: 'Cyber Security & Cloud Lab',
-    building: 'Main Engineering Block',
+    id: 73,
+    node_code: '1F_BOYS_WASH_3',
+    name: "Boys Washroom (1st Floor)",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Restroom',
+    description: "1st Floor Boys Restroom facility",
+    x: 885,
+    y: 465,
+    width: 75,
+    height: 38,
+    
+    photo: '/static/images/placeholder_node.jpg',
+    corridor: 'Corridor 3'
+  },
+  {
+    id: 74,
+    node_code: '1F_AI_RESEARCH_LAB',
+    name: "AI & Data Intelligence Lab",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Laboratory',
-    description: 'Cloud Computing, AWS, Threat Intelligence & Ethical Hacking Lab',
-    x: 895,
-    y: 410,
-    width: 120,
-    height: 44,
+    description: "Deep Learning, NLP and Neural Compute cluster room",
+    x: 890,
+    y: 365,
+    width: 90,
+    height: 40,
+    
     photo: '/static/images/placeholder_lab.jpg',
     corridor: 'Corridor 3'
   },
   {
-    id: 130,
-    node_code: '1F_BOYS_WASH_1',
-    name: 'Boys Washroom (1st Floor A)',
-    building: 'Main Engineering Block',
+    id: 75,
+    node_code: '1F_SEMINAR_2',
+    name: "Mini Seminar Hall 2",
+    building: "Main Engineering Block",
     floor: '1st Floor',
-    category: 'Restroom',
-    description: 'Boys Restroom facility on 1st Floor near Cyber Lab',
-    x: 895,
-    y: 445,
-    width: 110,
-    height: 30,
-    photo: '/static/images/placeholder_node.jpg',
+    category: 'Auditorium',
+    description: "Departmental seminar and technical colloquium chamber",
+    x: 995,
+    y: 440,
+    width: 75,
+    height: 38,
+    
+    photo: '/static/images/placeholder_admin.jpg',
     corridor: 'Corridor 3'
   },
   {
-    id: 131,
-    node_code: '1F_BOYS_WASH_2',
-    name: 'Boys Washroom (1st Floor B)',
-    building: 'Main Engineering Block',
-    floor: '1st Floor',
-    category: 'Restroom',
-    description: 'Boys Restroom facility on 1st Floor near Incubation Cell',
-    x: 845,
-    y: 485,
-    width: 110,
-    height: 32,
-    photo: '/static/images/placeholder_node.jpg',
-    corridor: 'Corridor 3'
-  },
-  {
-    id: 132,
+    id: 76,
     node_code: '1F_INCUBATION_CELL',
-    name: 'Incubation & Startup Cell',
-    building: 'Main Engineering Block',
+    name: "Innovation & Incubation Cell",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Office',
-    description: 'Entrepreneurship Development Cell & Innovation Hub',
-    x: 935,
-    y: 495,
-    width: 110,
-    height: 48,
-    photo: '/images/office.jpg',
+    description: "Startup incubator, patent filing and entrepreneurship cell",
+    x: 995,
+    y: 360,
+    width: 75,
+    height: 38,
+    
+    photo: '/static/images/placeholder_admin.jpg',
     corridor: 'Corridor 3'
   },
   {
-    id: 133,
+    id: 77,
     node_code: '1F_DIGITAL_LIBRARY',
-    name: 'Digital Library Reference Deck',
-    building: 'Main Engineering Block',
+    name: "Digital Library & E-Learning",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Library',
-    description: 'E-Journal access, IEEE Xplore terminals and quiet research carrels',
-    x: 185,
-    y: 245,
-    width: 150,
-    height: 60,
+    description: "E-journal terminals, IEEE digital access and study booths",
+    x: 130,
+    y: 260,
+    width: 125,
+    height: 50,
+    
     photo: '/static/images/placeholder_library.jpg',
     corridor: 'Top Corridor'
   },
   {
-    id: 134,
-    node_code: '1F_STEPS_6',
-    name: 'Staircase 6 (North-West Library Steps)',
-    building: 'Main Engineering Block',
+    id: 78,
+    node_code: '1F_STEPS_8',
+    name: "Staircase 8 (1st Floor North-West Steps)",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Staircase',
-    description: 'North-West staircase connecting 1st Floor to Ground Floor',
-    x: 345,
-    y: 285,
+    description: "Staircase 8 connection from 1st Floor down to Ground Floor",
+    x: 260,
+    y: 260,
+    width: 44,
+    height: 44,
     isStaircase: true,
-    photo: '/static/images/placeholder_node.jpg',
+    photo: '/images/navigation/lab_near_steps.jpg',
     corridor: 'Top Corridor'
   },
   {
-    id: 135,
-    node_code: '1F_STEPS_7',
-    name: 'Staircase 7 (North-East Corridor Steps)',
-    building: 'Main Engineering Block',
+    id: 79,
+    node_code: '1F_STEPS_9',
+    name: "Staircase 9 (1st Floor North-East Steps)",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Staircase',
-    description: 'North-East staircase connecting 1st Floor to Ground Floor',
-    x: 645,
-    y: 265,
+    description: "Staircase 9 connection from 1st Floor down to Ground Floor",
+    x: 660,
+    y: 260,
+    width: 44,
+    height: 44,
     isStaircase: true,
-    photo: '/static/images/placeholder_node.jpg',
+    photo: '/images/navigation/lab_near_steps.jpg',
     corridor: 'Top Corridor'
   },
   {
-    id: 136,
+    id: 80,
+    node_code: '1F_EXIT_GATE_2',
+    name: "1st Floor North Foyer",
+    building: "Main Engineering Block",
+    floor: '1st Floor',
+    category: 'Entrance / Gate',
+    description: "North wing balcony and assembly foyer",
+    x: 745,
+    y: 260,
+    width: 75,
+    height: 38,
+    
+    photo: '/static/images/placeholder_gate.jpg',
+    corridor: 'Top Corridor'
+  },
+  {
+    id: 81,
     node_code: '1F_ROOM_206',
-    name: 'Room 206',
-    building: 'Main Engineering Block',
+    name: "Room 206",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Classroom',
-    description: 'Lecture Hall 206, North Corridor East',
-    x: 740,
-    y: 245,
-    width: 80,
-    height: 44,
+    description: "Lecture Hall 206, 1st Floor North East Wing",
+    x: 835,
+    y: 260,
+    width: 75,
+    height: 38,
+    
     photo: '/images/navigation/room_101.jpg',
     corridor: 'Top Corridor'
   },
   {
-    id: 137,
+    id: 82,
     node_code: '1F_ROOM_208',
-    name: 'Room 208',
-    building: 'Main Engineering Block',
+    name: "Room 208",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Classroom',
-    description: 'Lecture Hall 208, North Corridor',
-    x: 740,
-    y: 185,
-    width: 80,
-    height: 44,
-    photo: '/images/navigation/room_102.jpg',
-    corridor: 'Top Corridor'
-  },
-  {
-    id: 138,
-    node_code: '1F_ROOM_207',
-    name: 'Room 207',
-    building: 'Main Engineering Block',
-    floor: '1st Floor',
-    category: 'Classroom',
-    description: 'Lecture Hall 207, North East Wing',
-    x: 870,
-    y: 215,
-    width: 80,
-    height: 44,
+    description: "Lecture Hall 208, 1st Floor North Wing",
+    x: 835,
+    y: 180,
+    width: 75,
+    height: 38,
+    
     photo: '/images/navigation/room_101.jpg',
     corridor: 'Top Corridor'
   },
   {
-    id: 139,
-    node_code: '1F_ROOM_209',
-    name: 'Room 209',
-    building: 'Main Engineering Block',
+    id: 83,
+    node_code: '1F_ROOM_207',
+    name: "Room 207",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Classroom',
-    description: 'Lecture Hall 209, North East Corner',
-    x: 870,
-    y: 145,
-    width: 80,
-    height: 44,
+    description: "Lecture Hall 207, 1st Floor East Wing",
+    x: 940,
+    y: 260,
+    width: 75,
+    height: 38,
+    
     photo: '/images/navigation/room_102.jpg',
     corridor: 'Top Corridor'
   },
   {
-    id: 140,
-    node_code: '1F_TUTORIAL_2',
-    name: 'Tutorial Room 2',
-    building: 'Main Engineering Block',
+    id: 84,
+    node_code: '1F_ROOM_209',
+    name: "Room 209",
+    building: "Main Engineering Block",
     floor: '1st Floor',
     category: 'Classroom',
-    description: '1st Floor Tutorial and Group Study Seminar Room',
-    x: 895,
-    y: 310,
-    width: 95,
-    height: 46,
-    photo: '/static/images/placeholder_admin.jpg',
-    corridor: 'Top Corridor'
-  },
-  {
-    id: 141,
-    node_code: '1F_STUDENT_COUNCIL',
-    name: 'Student Council Room',
-    building: 'Main Engineering Block',
-    floor: '1st Floor',
-    category: 'Office',
-    description: 'Student Council Headquarters & Activity Room',
-    x: 855,
-    y: 275,
-    width: 100,
-    height: 44,
-    photo: '/images/office.jpg',
+    description: "Lecture Hall 209, North East Corner",
+    x: 940,
+    y: 180,
+    width: 75,
+    height: 38,
+    
+    photo: '/images/navigation/room_102.jpg',
     corridor: 'Top Corridor'
   }
 ];
@@ -1944,6 +2043,27 @@ export default function CampusNavigation({
                 </div>
               </div>
 
+              {/* Map Legend Banner */}
+              <div className="mb-2 flex flex-wrap items-center gap-3 rounded-lg bg-[#141933] border border-slate-700/60 px-3 py-1.5 text-xs text-slate-300">
+                <span className="font-extrabold text-white text-[11px] uppercase tracking-wider">Map Legend:</span>
+                <span className="flex items-center gap-1.5 font-bold text-red-400">
+                  <span className="inline-flex h-4 w-4 rounded-full border-2 border-red-500 bg-red-500/20 items-center justify-center text-[9px] text-white">◎</span>
+                  <span>Steps / Stairs (Double Circle)</span>
+                </span>
+                <span className="flex items-center gap-1.5 font-bold text-emerald-400">
+                  <span className="inline-block h-2.5 w-5 rounded bg-emerald-500"></span>
+                  <span>Green Corridors</span>
+                </span>
+                <span className="flex items-center gap-1.5 font-bold text-yellow-400">
+                  <span className="inline-block h-3.5 w-4 rounded border border-yellow-400 bg-yellow-400/30"></span>
+                  <span>Selected / Destination (Photo View)</span>
+                </span>
+                <span className="flex items-center gap-1.5 font-semibold text-slate-400">
+                  <span className="inline-block h-3.5 w-4 rounded border border-blue-500/40 bg-[#181f3d]"></span>
+                  <span>Classrooms &amp; Labs</span>
+                </span>
+              </div>
+
               {/* Map SVG Container */}
               <div
                 className={`relative overflow-hidden rounded-xl border border-slate-800 bg-[#0b0e1e] ${
@@ -1966,7 +2086,7 @@ export default function CampusNavigation({
                 }}
               >
                 <svg
-                  viewBox="0 0 1060 860"
+                  viewBox="0 0 1100 900"
                   className="h-full w-full select-none cursor-grab active:cursor-grabbing"
                 >
                   <defs>
@@ -1992,64 +2112,79 @@ export default function CampusNavigation({
                     </pattern>
                   </defs>
 
-                  <g transform={`translate(${pan.x + (1060 * (1 - zoom)) / 2}, ${pan.y + (860 * (1 - zoom)) / 2}) scale(${zoom})`}>
+                  <g transform={`translate(${pan.x + (1100 * (1 - zoom)) / 2}, ${pan.y + (900 * (1 - zoom)) / 2}) scale(${zoom})`}>
                     {/* Background Canvas */}
-                    <rect width="1060" height="860" fill="#0b0e1e" />
-                    <rect width="1060" height="860" fill="url(#gridPattern)" />
+                    <rect width="1100" height="900" fill="#0b0e1e" />
+                    <rect width="1100" height="900" fill="url(#gridPattern)" />
 
                     {/* Outer Campus Building Envelope matching Blueprint */}
                     <rect
-                      x="50"
-                      y="90"
-                      width="960"
-                      height="740"
+                      x="40"
+                      y="80"
+                      width="1020"
+                      height="790"
                       rx="16"
                       fill="#121630"
                       stroke="#222b54"
                       strokeWidth="3"
                     />
 
+                    {/* Courtyard Watermarks */}
+                    <g fill="#1e293b" opacity="0.4" fontSize="12" fontWeight="900" letterSpacing="3" textAnchor="middle">
+                      <text x="540" y="540">CENTRAL COURTYARD</text>
+                      <text x="540" y="360">LIGHTWELL / QUADRANGLE</text>
+                    </g>
+
                     {/* ==================================================== */}
-                    {/* GREEN WALKABLE CORRIDORS (User Requirement 1)        */}
+                    {/* GREEN WALKABLE CORRIDORS (Hand-Drawn Blueprint Grid) */}
                     {/* ==================================================== */}
                     <g className="corridors-layer" filter="url(#greenGlow)">
-                      {/* Corridor 1 (Bottom Hallway) */}
-                      <rect x="70" y="735" width="920" height="34" rx="6" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.85" />
-                      
-                      {/* Corridor 2 (Middle-Lower Hallway) */}
-                      <rect x="70" y="590" width="920" height="34" rx="6" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.85" />
+                      {/* Corridor 1 (Bottom Hallway - Main Entrance) */}
+                      <rect x="80" y="748" width="900" height="24" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.9" />
 
-                      {/* Corridor 3 (Middle-Upper Hallway) */}
-                      <rect x="70" y="440" width="920" height="34" rx="6" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.85" />
+                      {/* Corridor 2 (Academic Hallway - 101/102 & Labs) */}
+                      <rect x="200" y="608" width="680" height="24" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.9" />
 
-                      {/* Top Corridor (North Hallway) */}
-                      <rect x="70" y="260" width="920" height="34" rx="6" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.85" />
+                      {/* Corridor 3 (Central Cross Hallway - 103/104/105) */}
+                      <rect x="200" y="448" width="680" height="24" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.9" />
 
-                      {/* Vertical Spine Corridors matching `corridor *` in drawing */}
-                      <rect x="330" y="260" width="30" height="505" rx="4" fill="#064e3b" stroke="#10b981" strokeWidth="1.5" opacity="0.8" />
-                      <rect x="430" y="260" width="30" height="505" rx="4" fill="#064e3b" stroke="#10b981" strokeWidth="1.5" opacity="0.8" />
-                      <rect x="585" y="260" width="30" height="505" rx="4" fill="#064e3b" stroke="#10b981" strokeWidth="1.5" opacity="0.8" />
-                      <rect x="685" y="260" width="30" height="505" rx="4" fill="#064e3b" stroke="#10b981" strokeWidth="1.5" opacity="0.8" />
+                      {/* North Corridor (Top Hallway - Library & 106-109) */}
+                      <rect x="120" y="248" width="880" height="24" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.9" />
+
+                      {/* West Vertical Spine (Left Hallway from Corridor 1 to North Corridor) */}
+                      <rect x="248" y="248" width="24" height="524" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.9" />
+
+                      {/* East Vertical Spine (Right Hallway from Corridor 1 to North Corridor) */}
+                      <rect x="808" y="248" width="24" height="524" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.9" />
+
+                      {/* Two Central Vertical Corridors (from Corridor 3 up to North Corridor) */}
+                      {/* Left Central Vertical Corridor (corridor * in drawing) */}
+                      <rect x="408" y="248" width="24" height="224" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.9" />
+
+                      {/* Right Central Vertical Corridor (corridor * in drawing) */}
+                      <rect x="648" y="248" width="24" height="224" rx="5" fill="#064e3b" stroke="#10b981" strokeWidth="2" opacity="0.9" />
                     </g>
 
-                    {/* Corridor Green Center Walking Lines & Labels */}
+                    {/* Corridor Green Center Walking Lines */}
                     <g className="corridor-center-lines" stroke="#34d399" strokeWidth="2" strokeDasharray="6 6">
-                      <line x1="75" y1="752" x2="980" y2="752" />
-                      <line x1="75" y1="607" x2="980" y2="607" />
-                      <line x1="75" y1="457" x2="980" y2="457" />
-                      <line x1="75" y1="277" x2="980" y2="277" />
-                      <line x1="345" y1="260" x2="345" y2="765" />
-                      <line x1="600" y1="260" x2="600" y2="765" />
+                      <line x1="90" y1="760" x2="970" y2="760" />
+                      <line x1="210" y1="620" x2="870" y2="620" />
+                      <line x1="210" y1="460" x2="870" y2="460" />
+                      <line x1="130" y1="260" x2="990" y2="260" />
+                      <line x1="260" y1="260" x2="260" y2="760" />
+                      <line x1="820" y1="260" x2="820" y2="760" />
+                      <line x1="420" y1="260" x2="420" y2="460" />
+                      <line x1="660" y1="260" x2="660" y2="460" />
                     </g>
 
-                    {/* Corridor Text Labels in Blueprint Font */}
-                    <g fill="#10b981" fontSize="11" fontWeight="800" letterSpacing="2" textAnchor="middle" opacity="0.95">
-                      <text x="500" y="747">CORRIDOR 1 (ENTRANCE HALLWAY)</text>
-                      <text x="500" y="602">CORRIDOR 2 (ACADEMIC HALLWAY)</text>
-                      <text x="500" y="452">CORRIDOR 3 (CENTRAL HALLWAY)</text>
-                      <text x="500" y="272">NORTH CORRIDOR (LIBRARY &amp; HALLWAY)</text>
-                      <text x="345" y="380" transform="rotate(-90 345 380)">CORRIDOR *</text>
-                      <text x="600" y="380" transform="rotate(-90 600 380)">CORRIDOR *</text>
+                    {/* Corridor Text Labels matching blueprint handwriting */}
+                    <g fill="#10b981" fontSize="10.5" fontWeight="900" letterSpacing="2" textAnchor="middle" opacity="0.95">
+                      <text x="500" y="756">CORRIDOR 1 (MAIN ENTRANCE)</text>
+                      <text x="540" y="616">CORRIDOR 2 (ACADEMIC HALLWAY)</text>
+                      <text x="540" y="456">CORRIDOR 3 (CENTRAL HALLWAY)</text>
+                      <text x="540" y="256">NORTH CORRIDOR (LIBRARY &amp; HALLWAY)</text>
+                      <text x="420" y="365" transform="rotate(-90 420 365)">CORRIDOR *</text>
+                      <text x="660" y="365" transform="rotate(-90 660 365)">CORRIDOR *</text>
                     </g>
 
                     {/* Active Navigation Route (Polyline in Vibrant Green & Animated) */}
@@ -2198,7 +2333,7 @@ export default function CampusNavigation({
                     </g>
 
                     {/* ==================================================== */}
-                    {/* RED DOUBLE CIRCLE SHAPE STEPS (User Requirement 2)   */}
+                    {/* RED DOUBLE CIRCLE SHAPE STEPS (User Requirement)     */}
                     {/* ==================================================== */}
                     <g className="staircases-layer">
                       {currentFloorNodes.filter(n => n.isStaircase).map(stair => {
@@ -2214,45 +2349,58 @@ export default function CampusNavigation({
                             role="button"
                             aria-label={`Staircase: ${stair.name}. Click to view photo`}
                             onClick={() => handlePositionClick(stair)}
-                            className="cursor-pointer"
+                            className="cursor-pointer group"
                           >
-                            {/* Outer Red Circle */}
+                            {/* Outer Red Ring (Double Circle Outer) */}
                             <circle
                               cx={stair.x}
                               cy={stair.y}
-                              r={isTransitionStair || isHighlighted ? 16 : 13}
-                              fill="rgba(239, 68, 68, 0.25)"
-                              stroke="#ef4444"
-                              strokeWidth="2.5"
+                              r={isHighlighted ? 18 : 15}
+                              fill={isHighlighted ? 'rgba(250, 204, 21, 0.25)' : 'rgba(239, 68, 68, 0.2)'}
+                              stroke={isHighlighted ? '#facc15' : '#ef4444'}
+                              strokeWidth={isHighlighted ? 3.5 : 2.8}
                             />
-                            {/* Inner Red Concentric Circle (Double Circle Shape) */}
+                            {/* Inner Red Concentric Circle (Double Circle Inner) */}
                             <circle
                               cx={stair.x}
                               cy={stair.y}
-                              r={isTransitionStair || isHighlighted ? 9 : 7.5}
-                              fill={isHighlighted ? '#facc15' : 'rgba(220, 38, 38, 0.7)'}
+                              r={isHighlighted ? 10 : 8}
+                              fill={isHighlighted ? '#eab308' : 'rgba(220, 38, 38, 0.85)'}
                               stroke={isHighlighted ? '#ca8a04' : '#b91c1c'}
                               strokeWidth="2"
                             />
-                            {/* Center Dot */}
+                            {/* Center White Pivot Dot */}
                             <circle
                               cx={stair.x}
                               cy={stair.y}
-                              r="2.5"
+                              r="3"
                               fill="#ffffff"
                             />
 
-                            {/* Staircase Label */}
-                            <text
-                              x={stair.x}
-                              y={stair.y + 22}
-                              textAnchor="middle"
-                              fill="#fca5a5"
-                              fontSize="9"
-                              fontWeight="800"
-                            >
-                              steps
-                            </text>
+                            {/* Crisp Steps Badge Pill */}
+                            <g transform={`translate(${stair.x}, ${stair.y + 22})`}>
+                              <rect
+                                x="-24"
+                                y="-8"
+                                width="48"
+                                height="16"
+                                rx="4"
+                                fill="rgba(15, 23, 42, 0.95)"
+                                stroke={isHighlighted ? '#facc15' : '#ef4444'}
+                                strokeWidth="1.2"
+                              />
+                              <text
+                                x="0"
+                                y="3.5"
+                                textAnchor="middle"
+                                fill={isHighlighted ? '#fef08a' : '#fca5a5'}
+                                fontSize="8.5"
+                                fontWeight="900"
+                                letterSpacing="0.5"
+                              >
+                                STEPS ◎
+                              </text>
+                            </g>
 
                             {/* Staircase Pulse Animation if active waypoint */}
                             {(isTransitionStair || isHighlighted) && (
@@ -2261,8 +2409,8 @@ export default function CampusNavigation({
                                 cy={stair.y}
                                 r="22"
                                 fill="none"
-                                stroke="#ef4444"
-                                strokeWidth="1.5"
+                                stroke={isHighlighted ? '#facc15' : '#ef4444'}
+                                strokeWidth="2"
                                 strokeDasharray="4 4"
                                 className="animate-ping"
                               />
