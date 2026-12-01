@@ -213,6 +213,11 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
   const handleSidebarAction = (target) => {
     setSidebarOpen(false);
 
+    if (target === 'overview') {
+      setActiveSidebar('overview');
+      return;
+    }
+
     if (target === 'campus') {
       onNavigate('navigation');
       return;
@@ -233,6 +238,11 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
       return;
     }
 
+    if (target === 'notifications') {
+      setShowNotifModal(true);
+      return;
+    }
+
     if (target === 'settings') {
       setShowProfileModal(true);
       return;
@@ -240,6 +250,11 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
 
     if (target === 'about') {
       setShowHelpModal(true);
+      return;
+    }
+
+    if (target === 'logout' && onLogout) {
+      onLogout();
     }
   };
 
@@ -274,17 +289,18 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
   const ActiveNotificationIcon = selectedModule?.icon || Compass;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
       
-      {/* Top Breadcrumb & User Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div className="flex items-center gap-3">
+      {/* Top Action Bar: 3-Lines Menu Drawer + Notifications Bar + Active Session */}
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-4 sm:mb-6">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <div ref={navRef} className="relative">
             <button
               type="button"
               aria-label="Open dashboard menu"
+              aria-expanded={sidebarOpen}
               onClick={() => setSidebarOpen((open) => !open)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/40 bg-[#09162e]/90 text-cyan-300 shadow-[0_0_15px_rgba(0,242,254,0.3)] transition-all hover:bg-cyan-500/25 hover:text-white"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/40 bg-[#09162e]/90 text-cyan-300 shadow-[0_0_15px_rgba(0,242,254,0.3)] transition-all hover:bg-cyan-500/25 hover:text-white cursor-pointer"
             >
               <span className="flex flex-col gap-1.5">
                 <span className="block h-0.5 w-5 rounded-full bg-current"></span>
@@ -294,220 +310,172 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
             </button>
 
             {sidebarOpen && (
-              <div className="absolute left-0 top-12 z-40 w-64 rounded-2xl border border-cyan-400/40 bg-[#081421]/95 p-3 shadow-[0_0_30px_rgba(0,242,254,0.2)] backdrop-blur-md">
-                <div className="space-y-1.5">
-                  {[
-                    { id: 'campus', label: 'Campus Indoor Navigation' },
-                    { id: 'exam', label: 'Exam System' },
-                    { id: 'lost-found', label: 'Lost and Found' },
-                    { id: 'canteen', label: 'Smart Canteen' },
-                    { id: 'settings', label: 'Settings' },
-                    { id: 'about', label: 'About' },
-                  ].map((item) => (
+              <div className="absolute left-0 top-12 z-50 w-72 sm:w-80 rounded-3xl border border-cyan-400/40 bg-[#09152b]/95 p-4 shadow-[0_0_35px_rgba(0,242,254,0.28)] backdrop-blur-xl">
+                <div className="flex items-center justify-between gap-3 pb-3.5 mb-3 border-b border-cyan-500/20">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-cyan-600 to-blue-700 border border-cyan-400 flex items-center justify-center text-white font-extrabold shadow-[0_0_15px_rgba(0,242,254,0.5)]">
+                      360°
+                    </div>
+                    <div>
+                      <div className="text-xs font-black text-white tracking-wide">STUDENT HUB</div>
+                      <div className="text-[10px] text-cyan-400/90 font-mono">USN: {currentUser?.usn || currentUser?.usnOrId || "4HG22CS045"}</div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Close dashboard menu"
+                    onClick={() => setSidebarOpen(false)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <nav className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => handleSidebarAction('overview')}
+                    className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                      activeSidebar === 'overview'
+                        ? 'bg-gradient-to-r from-cyan-500/30 to-blue-600/25 border border-cyan-400 text-white shadow-[0_0_15px_rgba(0,242,254,0.3)]'
+                        : 'text-slate-300 hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    <LayoutDashboard className="w-4 h-4 text-cyan-400" />
+                    <span>Overview</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSidebarAction('campus')}
+                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Compass className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
+                      <span>Campus Navigation</span>
+                    </div>
+                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/30 text-cyan-300">3D</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSidebarAction('lost-found')}
+                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Box className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
+                      <span>Lost &amp; Found</span>
+                    </div>
+                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/30 text-cyan-300">AI</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSidebarAction('canteen')}
+                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Utensils className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
+                      <span>Smart Canteen</span>
+                    </div>
+                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/30 text-cyan-300">Fast</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSidebarAction('exam')}
+                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <GraduationCap className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
+                      <span>Exam Management</span>
+                    </div>
+                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-400/40 text-cyan-300 font-bold">VTU</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSidebarAction('settings')}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
+                  >
+                    <User className="w-4 h-4 text-cyan-400" />
+                    <span>My Profile</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSidebarAction('notifications')}
+                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Bell className="w-4 h-4 text-cyan-400" />
+                      <span>Notifications</span>
+                    </div>
+                    {unreadNotifs > 0 && (
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-cyan-500 text-black font-bold">
+                        {unreadNotifs}
+                      </span>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSidebarAction('about')}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
+                  >
+                    <HelpCircle className="w-4 h-4 text-cyan-400" />
+                    <span>Help &amp; Support</span>
+                  </button>
+
+                  <div className="pt-2 mt-2 border-t border-cyan-500/20">
                     <button
-                      key={item.id}
                       type="button"
-                      onClick={() => handleSidebarAction(item.id)}
-                      className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-200 transition-colors hover:bg-cyan-500/10 hover:text-cyan-200"
+                      onClick={() => handleSidebarAction('logout')}
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-red-400 hover:text-red-300 hover:bg-red-950/30 transition-all cursor-pointer"
                     >
-                      <span>{item.label}</span>
-                      <ArrowRight className="h-3.5 w-3.5 text-cyan-300" />
+                      <LogOut className="w-4 h-4" />
+                      <span>Logout Session</span>
                     </button>
-                  ))}
+                  </div>
+                </nav>
+
+                <div className="mt-3 pt-3 border-t border-cyan-500/20 text-[10px] space-y-1 text-slate-400">
+                  <div className="font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
+                    <Shield className="w-3 h-3" />
+                    <span>Campus Security Desk</span>
+                  </div>
+                  <div>Main Gate: +91 8172 245001</div>
+                  <div>IT Support: itdesk@gechassan.ac.in</div>
                 </div>
               </div>
             )}
           </div>
+
+          {/* Notifications Bar Button inside the 3-Lines Top Bar */}
+          <button
+            type="button"
+            onClick={() => setShowNotifModal(true)}
+            className="flex items-center gap-1.5 sm:gap-2 h-10 px-3 sm:px-3.5 rounded-xl border border-cyan-400/40 bg-[#09162e]/90 text-xs font-bold text-white shadow-[0_0_15px_rgba(0,242,254,0.2)] transition-all hover:border-cyan-400 hover:bg-cyan-500/20 cursor-pointer"
+          >
+            <Bell className="w-4 h-4 text-cyan-300 shrink-0" />
+            <span>Notifications</span>
+            <span className="rounded-full bg-cyan-500 px-1.5 sm:px-2 py-0.5 text-[10px] font-extrabold text-black">
+              {totalUnreadNotifications}<span className="hidden sm:inline"> unread</span>
+            </span>
+          </button>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="text-[11px] text-cyan-300 font-semibold flex items-center gap-1.5 bg-cyan-950/80 px-3.5 py-1 rounded-full border border-cyan-400/30">
-            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-            <span>Student Active Session</span>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="text-[11px] text-cyan-300 font-semibold flex items-center gap-1.5 bg-cyan-950/80 px-2.5 sm:px-3.5 py-1.5 rounded-full border border-cyan-400/30">
+            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shrink-0"></span>
+            <span><span className="hidden sm:inline">Student </span>Active Session</span>
           </div>
         </div>
       </div>
 
-      <div className="mb-6 space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-white">Notifications</h2>
-          <div className="rounded-full border border-cyan-400/30 bg-cyan-950/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-cyan-300">
-            {totalUnreadNotifications} unread
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {notificationCards.map((card) => {
-            const Icon = card.icon;
-            const isNew = card.status === 'new' && card.unread > 0;
-
-            return (
-              <button
-                key={card.id}
-                type="button"
-                onClick={() => openModuleDetails(card)}
-                className="group rounded-2xl border border-cyan-500/20 bg-[#09152b]/85 p-4 text-left shadow-[0_0_15px_rgba(6,182,212,0.15)] transition-all hover:border-cyan-400 hover:shadow-[0_0_25px_rgba(0,242,254,0.35)]"
-              >
-                <div className="mb-3 flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-950/60 text-cyan-300">
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Module</div>
-                      <div className="text-sm font-bold text-white">{card.name}</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`inline-flex h-2.5 w-2.5 rounded-full ${isNew ? 'bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.9)]' : 'bg-slate-600'}`}
-                    ></span>
-                    {card.unread > 0 && (
-                      <span className="rounded-full bg-cyan-500 px-1.5 py-0.5 text-[10px] font-bold text-black">
-                        {card.unread}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mb-2 text-[11px] font-semibold text-cyan-300">{card.latestTitle}</div>
-                <div className="line-clamp-2 text-[11px] leading-relaxed text-slate-300">{card.latestMessage}</div>
-
-                <div className="mt-4 flex items-center justify-between text-[10px] text-slate-400">
-                  <span>{card.sender}</span>
-                  <span>{card.latestTime}</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Main Grid: 3D Sidebar + Dashboard Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-
-        {/* 1. Futuristic 3D Sidebar */}
-        <aside className="lg:col-span-1 space-y-4">
-          <div className="p-4 rounded-3xl bg-[#09152b]/90 backdrop-blur-xl border border-cyan-400/40 shadow-[0_0_25px_rgba(6,182,212,0.15)]">
-            <div className="flex items-center gap-3 pb-4 mb-3 border-b border-cyan-500/20">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-cyan-600 to-blue-700 border border-cyan-400 flex items-center justify-center text-white font-extrabold shadow-[0_0_15px_rgba(0,242,254,0.5)]">
-                360°
-              </div>
-              <div>
-                <div className="text-xs font-black text-white tracking-wide">STUDENT HUB</div>
-                <div className="text-[10px] text-cyan-400/90 font-mono">USN: {currentUser?.usn || currentUser?.usnOrId || "4HG22CS045"}</div>
-              </div>
-            </div>
-
-            <nav className="space-y-1">
-              <button
-                onClick={() => setActiveSidebar('overview')}
-                className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  activeSidebar === 'overview'
-                    ? 'bg-gradient-to-r from-cyan-500/30 to-blue-600/25 border border-cyan-400 text-white shadow-[0_0_15px_rgba(0,242,254,0.3)]'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <LayoutDashboard className="w-4 h-4 text-cyan-400" />
-                <span>Overview</span>
-              </button>
-
-              <button
-                onClick={() => onNavigate('navigation')}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Compass className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
-                  <span>Campus Navigation</span>
-                </div>
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/30 text-cyan-300">3D</span>
-              </button>
-
-              <button
-                onClick={() => onNavigate('lost-found')}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Box className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
-                  <span>Lost &amp; Found</span>
-                </div>
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/30 text-cyan-300">AI</span>
-              </button>
-
-              <button
-                onClick={() => onNavigate('canteen')}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Utensils className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
-                  <span>Smart Canteen</span>
-                </div>
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/30 text-cyan-300">Fast</span>
-              </button>
-
-              <button
-                onClick={() => onNavigate('exams')}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <GraduationCap className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
-                  <span>Exam Management</span>
-                </div>
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-400/40 text-cyan-300 font-bold">VTU</span>
-              </button>
-
-              <button
-                onClick={() => setShowProfileModal(true)}
-                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
-              >
-                <User className="w-4 h-4 text-cyan-400" />
-                <span>My Profile</span>
-              </button>
-
-              <button
-                onClick={() => setShowNotifModal(true)}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Bell className="w-4 h-4 text-cyan-400" />
-                  <span>Notifications</span>
-                </div>
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-cyan-500 text-black font-bold">3</span>
-              </button>
-
-              <button
-                onClick={() => setShowHelpModal(true)}
-                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
-              >
-                <HelpCircle className="w-4 h-4 text-cyan-400" />
-                <span>Help &amp; Support</span>
-              </button>
-
-              <div className="pt-3 mt-3 border-t border-cyan-500/20">
-                <button
-                  onClick={onLogout}
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-red-400 hover:text-red-300 hover:bg-red-950/30 transition-all cursor-pointer"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span>Logout Session</span>
-                </button>
-              </div>
-            </nav>
-          </div>
-
-          {/* Quick Emergency / Help Widget */}
-          <div className="p-4 rounded-3xl bg-[#09152b]/80 border border-cyan-500/20 text-xs space-y-2">
-            <div className="text-[11px] font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
-              <Shield className="w-3.5 h-3.5" />
-              <span>Campus Security Desk</span>
-            </div>
-            <div className="text-[10px] text-slate-400">Main Gate Post: +91 8172 245001</div>
-            <div className="text-[10px] text-slate-400">IT Support: itdesk@gechassan.ac.in</div>
-          </div>
-        </aside>
-
-        {/* 2. Main Dashboard Area */}
-        <div className="lg:col-span-3 space-y-6">
+      {/* Main Dashboard Content (Starts immediately with Welcome Banner for Mobile & Desktop) */}
+      <div className="space-y-6">
+        <div className="space-y-6">
 
           {/* Welcome Banner Card */}
           <div className="relative overflow-hidden rounded-3xl bg-[#0a1835]/90 backdrop-blur-xl border border-cyan-400/40 p-6 sm:p-8 shadow-[0_0_35px_rgba(6,182,212,0.25)]">
@@ -698,15 +666,15 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
               </Tilt3DCard>
             </div>
 
-            {/* Row 2: Activities, Notifications, Announcements */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {/* Row 2: Activities & Campus Announcements */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               
               {/* Card 4: My Activities */}
               <div className="p-5 rounded-3xl bg-[#09152b]/85 backdrop-blur-md border border-cyan-500/30 text-left">
                 <div className="flex items-center justify-between mb-3 pb-2 border-b border-cyan-500/20">
                   <div className="flex items-center gap-2 text-xs font-bold text-white">
                     <Activity className="w-4 h-4 text-cyan-400" />
-                    <span>4. My Activities</span>
+                    <span>5. My Activities</span>
                   </div>
                   <span className="text-[10px] text-cyan-400 font-mono">Live Sync</span>
                 </div>
@@ -724,29 +692,7 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
                 </div>
               </div>
 
-              {/* Card 5: Notifications */}
-              <div className="p-5 rounded-3xl bg-[#09152b]/85 backdrop-blur-md border border-cyan-500/30 text-left">
-                <div className="flex items-center justify-between mb-3 pb-2 border-b border-cyan-500/20">
-                  <div className="flex items-center gap-2 text-xs font-bold text-white">
-                    <Bell className="w-4 h-4 text-cyan-400" />
-                    <span>5. Notifications</span>
-                  </div>
-                  <span className="text-[10px] text-slate-400">Recent Alerts</span>
-                </div>
-                <div className="space-y-2.5">
-                  {notificationsList.map((notif) => (
-                    <div key={notif.id} className="p-2.5 rounded-xl bg-[#060e20] border border-cyan-500/10 text-xs">
-                      <div className="font-bold text-cyan-300 text-[11px] flex justify-between">
-                        <span>{notif.title}</span>
-                        <span className="text-[9px] text-slate-500">{notif.time}</span>
-                      </div>
-                      <div className="text-[10px] text-slate-300 mt-0.5">{notif.text}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Card 6: Campus Announcements */}
+              {/* Card 5: Campus Announcements */}
               <div className="p-5 rounded-3xl bg-[#09152b]/85 backdrop-blur-md border border-cyan-500/30 text-left">
                 <div className="flex items-center justify-between mb-3 pb-2 border-b border-cyan-500/20">
                   <div className="flex items-center gap-2 text-xs font-bold text-white">
@@ -970,55 +916,102 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
         </div>
       )}
 
-      {/* Modal: Notifications Drawer */}
+      {/* Modal: Notifications Bar Overlay */}
       {showNotifModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-md p-6 rounded-3xl bg-[#09152b] border border-cyan-400/50 shadow-[0_0_40px_rgba(0,242,254,0.4)] text-left">
-            <button
-              onClick={() => setShowNotifModal(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-cyan-300">
-                <Bell className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-white">Live Campus Alerts</h3>
-                <p className="text-[11px] text-slate-400">All recent system notifications</p>
-              </div>
-            </div>
-            <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
-              {notificationCards.map((card) => (
-                <div key={card.id} className="p-3 rounded-xl bg-[#060e20] border border-cyan-500/20 text-xs">
-                  <div className="flex items-center justify-between gap-3 font-bold text-cyan-300">
-                    <span>{card.name}</span>
-                    {card.unread > 0 && (
-                      <span className="rounded-full bg-cyan-500 px-1.5 py-0.5 text-[9px] font-bold text-black">
-                        {card.unread}
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-1 text-[11px] font-semibold text-white">{card.latestTitle}</div>
-                  <div className="mt-1 text-slate-300 text-[11px]">{card.latestMessage}</div>
-                  <div className="mt-1 text-[9px] text-slate-500">{card.latestTime}</div>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in"
+          onClick={() => setShowNotifModal(false)}
+        >
+          <div
+            className="relative w-full max-w-3xl p-5 sm:p-6 rounded-3xl bg-[#09152b] border border-cyan-400/50 shadow-[0_0_40px_rgba(0,242,254,0.4)] text-left max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-cyan-500/20">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-cyan-300">
+                  <Bell className="w-5 h-5" />
                 </div>
-              ))}
+                <div>
+                  <h2 className="text-lg font-bold text-white">Notifications</h2>
+                  <p className="text-[11px] text-slate-400">Module alerts and live campus updates</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <div className="rounded-full border border-cyan-400/30 bg-cyan-950/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-cyan-300">
+                  {totalUnreadNotifications} unread
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close notifications"
+                  onClick={() => setShowNotifModal(false)}
+                  className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
-            <div className="mt-4 flex justify-between items-center text-xs">
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {notificationCards.map((card) => {
+                const Icon = card.icon;
+                const isNew = card.status === 'new' && card.unread > 0;
+
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    onClick={() => {
+                      setShowNotifModal(false);
+                      openModuleDetails(card);
+                    }}
+                    className="group rounded-2xl border border-cyan-500/20 bg-[#060e20] p-4 text-left shadow-[0_0_15px_rgba(6,182,212,0.12)] transition-all hover:border-cyan-400 hover:shadow-[0_0_25px_rgba(0,242,254,0.3)] cursor-pointer"
+                  >
+                    <div className="mb-3 flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-950/60 text-cyan-300">
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Module</div>
+                          <div className="text-sm font-bold text-white">{card.name}</div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`inline-flex h-2.5 w-2.5 rounded-full ${isNew ? 'bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.9)]' : 'bg-slate-600'}`}
+                        ></span>
+                        {card.unread > 0 && (
+                          <span className="rounded-full bg-cyan-500 px-1.5 py-0.5 text-[10px] font-bold text-black">
+                            {card.unread}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="mb-2 text-[11px] font-semibold text-cyan-300">{card.latestTitle}</div>
+                    <div className="line-clamp-2 text-[11px] leading-relaxed text-slate-300">{card.latestMessage}</div>
+
+                    <div className="mt-4 flex items-center justify-between text-[10px] text-slate-400">
+                      <span>{card.sender}</span>
+                      <span>{card.latestTime}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-5 pt-3 border-t border-cyan-500/20 flex justify-between items-center text-xs">
               <button
-                onClick={() => {
-                  markAllModuleReads();
-                  setShowNotifModal(false);
-                }}
-                className="text-cyan-400 hover:underline"
+                type="button"
+                onClick={markAllModuleReads}
+                className="text-cyan-400 hover:underline font-semibold cursor-pointer"
               >
                 Mark all as read
               </button>
               <button
+                type="button"
                 onClick={() => setShowNotifModal(false)}
-                className="px-4 py-1.5 rounded-xl bg-cyan-500 text-black font-bold"
+                className="px-4 py-1.5 rounded-xl bg-cyan-500 text-black font-bold hover:bg-cyan-400 cursor-pointer"
               >
                 Close
               </button>

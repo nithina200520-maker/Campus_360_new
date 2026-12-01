@@ -1155,3 +1155,249 @@ export const DEFAULT_BLUEPRINT_NODES = [
     "is_published": true
   }
 ];
+
+// -------------------------------------------------------------
+// Database Initialization & Calibration
+// -------------------------------------------------------------
+
+export function initNavDb() {
+  const db = getDb();
+  try {
+    // 1. Ensure calibration table exists
+    db.prepare(`
+      CREATE TABLE IF NOT EXISTS navigation_calibration (
+        key TEXT PRIMARY KEY,
+        value TEXT,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `).run();
+
+    // Default calibration values: 1 SVG pixel = 0.25 meters; walking speed = 1.2 m/s
+    const calibKeys = [
+      { key: 'scale_meters_per_px', value: '0.25' },
+      { key: 'walking_speed_mps', value: '1.2' },
+      { key: 'corridor_speed_boost', value: '1.0' },
+      { key: 'staircase_climb_seconds', value: '25' }
+    ];
+    for (const item of calibKeys) {
+      const existing = db.prepare('SELECT key FROM navigation_calibration WHERE key = ?').get(item.key);
+      if (!existing) {
+        db.prepare('INSERT INTO navigation_calibration (key, value) VALUES (?, ?)').run(item.key, item.value);
+      }
+    }
+
+    // 2. Ensure navigation upload directory exists
+    const uploadsDir = path.resolve(process.cwd(), 'app', 'static', 'uploads', 'navigation');
+    if (!fs.existsSync(uploadsDir)) {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+    }
+
+    // 3. Check if blueprint nodes are already present
+    const testBlueprint = db.prepare("SELECT id FROM navigation_nodes WHERE node_code = 'GF_ENTRANCE_CE'").get();
+    if (!testBlueprint) {
+      console.log('Seeding blueprint nodes into navigation_nodes...');
+      const insertStmt = db.prepare(`
+        INSERT INTO navigation_nodes (
+          node_code, name, building, floor, category, description,
+          x_coord, y_coord, photo_url, is_panoramic, is_accessible,
+          is_sample_data, is_published, created_at, updated_at
+        ) VALUES (
+          ?, ?, ?, ?, ?, ?,
+          ?, ?, ?, 0, ?,
+          0, ?, datetime('now'), datetime('now')
+        )
+      `);
+
+      for (const node of DEFAULT_BLUEPRINT_NODES) {
+        const exist = db.prepare('SELECT id FROM navigation_nodes WHERE node_code = ?').get(node.node_code);
+        if (!exist) {
+          insertStmt.run(
+            node.node_code,
+            node.name,
+            node.building,
+            node.floor,
+            node.category,
+            node.description,
+            node.x_coord,
+            node.y_coord,
+            node.photo_url,
+            node.is_accessible ? 1 : 0,
+            node.is_published ? 1 : 0
+          );
+        }
+      }
+      console.log(`Seeded ${DEFAULT_BLUEPRINT_NODES.length} blueprint nodes.`);
+    }
+  } catch (err) {
+    console.error('Error during initNavDb:', err);
+  } finally {
+    db.close();
+  }
+}
+
+// -------------------------------------------------------------
+// CRUD and Query Functions
+// -------------------------------------------------------------
+
+export function getAllNavNodes(floorFilter = null) {
+  const db = getDb();
+  try {
+    let sql = 'SELECT * FROM navigation_nodes WHERE is_published = 1';
+    const params = [];
+    if (floorFilter) {
+      sql += ' AND floor = ?';
+      params.push(floorFilter);
+    }
+    sql += ' ORDER BY id ASC';
+    const rows = db.prepare(sql).all(...params);
+    return rows.map(r => ({
+      id: r.id,
+      node_code: r.node_code,
+      name: r.name,
+      building: r.building,
+      floor: r.floor,
+      category: r.category,
+      description: r.description,
+      x: r.x_coord,
+      y: r.y_coord,
+      photo: r.photo_url || '/static/images/placeholder_node.jpg',
+      isStaircase: r.category === 'Staircase' || (r.node_code && r.node_code.includes('STEPS')),
+      is_accessible: !!r.is_accessible,
+      is_published: !!r.is_published
+    }));
+  } finally {
+    db.close();
+  }
+}
+
+export function updateNavNode(id, data) {
+  const db = getDb();
+  try {
+    const fields = [];
+    const params = [];
+
+    if (data.name !== undefined) {
+      fields.push('name = ?');
+      params.push(data.name);
+    }
+    if (data.category !== undefined) {
+      fields.push('category = ?');
+      params.push(data.category);
+    }
+    if (data.building !== undefined) {
+      fields.push('building = ?');
+      params.push(data.building);
+    }
+    if (data.floor !== undefined) {
+      fields.push('floor = ?');
+      params.push(data.floor);
+    }
+    if (data.description !== undefined) {
+      fields.push('description = ?');
+      params.push(data.description);
+    }
+    if (data.x !== undefined || data.x_coord !== undefined) {
+      fields.push('x_coord = ?');
+      params.push(Number(data.x ?? data.x_coord));
+    }
+    if (data.y !== undefined || data.y_coord !== undefined) {
+      fields.push('y_coord = ?');
+      params.push(Number(data.y ?? data.y_coord));
+    }
+    if (data.photo !== undefined || data.photo_url !== undefined) {
+      fields.push('photo_url = ?');
+      params.push(data.photo ?? data.photo_url);
+    }
+    if (data.is_accessible !== undefined) {
+      fields.push('is_accessible = ?');
+      params.push(data.is_accessible ? 1 : 0);
+    }
+
+    if (fields.length === 0) return { success: false, message: 'No fields to update' };
+
+    fields.push("updated_at = datetime('now')");
+    params.push(Number(id));
+
+    const result = db.prepare(`UPDATE navigation_nodes SET ${fields.join(', ')} WHERE id = ?`).run(...params);
+    return { success: result.changes > 0 };
+  } finally {
+    db.close();
+  }
+}
+
+export function createNavNode(data) {
+  const db = getDb();
+  try {
+    const nodeCode = data.node_code || `NODE_${Date.now()}`;
+    const result = db.prepare(`
+      INSERT INTO navigation_nodes (
+        node_code, name, building, floor, category, description,
+        x_coord, y_coord, photo_url, is_panoramic, is_accessible,
+        is_sample_data, is_published, created_at, updated_at
+      ) VALUES (
+        ?, ?, ?, ?, ?, ?,
+        ?, ?, ?, 0, 1,
+        0, 1, datetime('now'), datetime('now')
+      )
+    `).run(
+      nodeCode,
+      data.name || 'New Campus Location',
+      data.building || 'Main Engineering Block',
+      data.floor || 'Ground Floor',
+      data.category || 'Classroom',
+      data.description || '',
+      Number(data.x || data.x_coord || 500),
+      Number(data.y || data.y_coord || 500),
+      data.photo || data.photo_url || '/static/images/placeholder_node.jpg'
+    );
+    return { success: true, id: result.lastInsertRowid };
+  } finally {
+    db.close();
+  }
+}
+
+export function deleteNavNode(id) {
+  const db = getDb();
+  try {
+    const result = db.prepare('DELETE FROM navigation_nodes WHERE id = ?').run(Number(id));
+    return { success: result.changes > 0 };
+  } finally {
+    db.close();
+  }
+}
+
+export function getCalibrationSettings() {
+  const db = getDb();
+  try {
+    const rows = db.prepare('SELECT key, value FROM navigation_calibration').all();
+    const settings = {
+      scale_meters_per_px: 0.25,
+      walking_speed_mps: 1.2,
+      staircase_climb_seconds: 25,
+      corridor_speed_boost: 1.0
+    };
+    for (const r of rows) {
+      settings[r.key] = isNaN(Number(r.value)) ? r.value : Number(r.value);
+    }
+    return settings;
+  } finally {
+    db.close();
+  }
+}
+
+export function saveCalibrationSettings(settings) {
+  const db = getDb();
+  try {
+    const updateStmt = db.prepare(`
+      INSERT INTO navigation_calibration (key, value, updated_at)
+      VALUES (?, ?, datetime('now'))
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')
+    `);
+    for (const [key, value] of Object.entries(settings)) {
+      updateStmt.run(key, String(value));
+    }
+    return { success: true };
+  } finally {
+    db.close();
+  }
+}
