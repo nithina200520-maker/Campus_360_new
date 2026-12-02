@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Compass, Box, UtensilsCrossed, Bell, User, LogOut, Shield, ChevronRight, ArrowLeft, LayoutDashboard, Briefcase, X, CheckCircle2, MapPin, Trash2, GraduationCap } from 'lucide-react';
 import { formatSystemDateTime, formatSystemTime } from '../utils/dateTime';
+import { parseNotificationPayload } from '../utils/notifications';
 
 const INITIAL_NOTIFICATIONS = [
   { id: 1, title: 'VTU Exam Schedule Announced', body: '5th & 7th semester theoretical examinations commence Dec 18.', time: '10m ago' },
@@ -142,7 +143,7 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
           setNotifications(data.notifications.map(n => ({
             id: n.id,
             title: n.title,
-            body: n.message || n.body,
+            body: parseNotificationPayload(n.message || n.body).bodyText,
             time: n.createdAt ? formatSystemTime(n.createdAt) : (n.time || 'Recently'),
             fullTime: n.createdAt ? formatSystemDateTime(n.createdAt) : (n.time || ''),
             isRead: n.isRead,
@@ -153,32 +154,40 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
       } catch {}
     };
     fetchLiveNotifications();
-    const interval = setInterval(fetchLiveNotifications, 8000);
-    return () => clearInterval(interval);
+    const interval = setInterval(fetchLiveNotifications, 6000);
+    window.addEventListener('campus360:notifications-updated', fetchLiveNotifications);
+    window.addEventListener('focus', fetchLiveNotifications);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('campus360:notifications-updated', fetchLiveNotifications);
+      window.removeEventListener('focus', fetchLiveNotifications);
+    };
   }, [currentUser]);
 
   const handleDeleteNotification = async (id) => {
     try {
-      await fetch('/api/exams/notifications/mark-read', {
+      await fetch('/api/notifications/mark-read', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id })
+        body: JSON.stringify({ id, userId: currentUser?.id })
       });
     } catch {}
     setNotifications((prev) => prev.filter((n) => n.id !== id));
     setUnreadCount((prev) => Math.max(0, prev - 1));
+    window.dispatchEvent(new Event('campus360:notifications-updated'));
   };
 
   const handleMarkAllRead = async () => {
     try {
-      await fetch('/api/exams/notifications/mark-read', {
+      await fetch('/api/notifications/mark-read', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: 'all' })
+        body: JSON.stringify({ id: 'all', userId: currentUser?.id })
       });
     } catch {}
     setUnreadCount(0);
     setNotifications((prev) => prev.map(n => ({ ...n, isRead: true })));
+    window.dispatchEvent(new Event('campus360:notifications-updated'));
   };
 
   const handleClearAll = () => {

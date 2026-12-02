@@ -1,4 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { formatSystemDateTime, formatSystemTime } from '../utils/dateTime';
+import {
+  NOTIFICATION_MODULES,
+  fetchModuleNotifications,
+  markNotificationsRead,
+} from '../utils/notifications';
+import NotificationsHubModal from './NotificationsHubModal';
 import { 
   Building2, 
   GraduationCap, 
@@ -87,67 +94,28 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
     };
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [selectedModule, setSelectedModule] = useState(null);
+  const [selectedModuleId, setSelectedModuleId] = useState(null);
+  const [selectedNotifIndex, setSelectedNotifIndex] = useState(0);
   const [announcements, setAnnouncements] = useState([]);
   const [unreadNotifs, setUnreadNotifs] = useState(3);
   const navRef = useRef(null);
 
-  const moduleNotifications = [
-    {
-      id: 'campus',
-      name: 'Campus Indoor Navigation',
-      icon: Compass,
-      unread: 2,
-      status: 'new',
-      latestTitle: 'Campus route refresh published',
-      latestMessage: 'New indoor navigation guidance for the admin block and library wing is live for all students.',
-      latestTime: '10 mins ago',
-      sender: 'Admin',
-      category: 'Campus Update',
-      isRead: false,
-    },
-    {
-      id: 'exam',
-      name: 'Exam System',
-      icon: Calendar,
-      unread: 0,
-      status: 'clear',
-      latestTitle: 'No new exam alerts',
-      latestMessage: 'Your exam schedule is current and there are no new timetable updates to review right now.',
-      latestTime: 'Today',
-      sender: 'System',
-      category: 'Exam Notice',
-      isRead: true,
-    },
-    {
-      id: 'lost-found',
-      name: 'Lost and Found',
-      icon: Box,
-      unread: 3,
-      status: 'new',
-      latestTitle: 'Recovered item match update',
-      latestMessage: 'A verified match for a reported smart watch has been added to your claims review queue.',
-      latestTime: '32 mins ago',
-      sender: 'Admin',
-      category: 'Recovery Update',
-      isRead: false,
-    },
-    {
-      id: 'canteen',
-      name: 'Smart Canteen',
-      icon: Utensils,
-      unread: 1,
-      status: 'new',
-      latestTitle: 'Meal pickup reminder',
-      latestMessage: 'Your lunch order is ready for pickup at the priority counter and has been queued for dispatch.',
-      latestTime: '2 hours ago',
-      sender: 'Admin',
-      category: 'Order Update',
-      isRead: false,
-    },
-  ];
+  const [moduleSummaries, setModuleSummaries] = useState({});
+  const [notifLoading, setNotifLoading] = useState(false);
 
-  const [notificationCards, setNotificationCards] = useState(moduleNotifications);
+  const fetchLiveNotifications = useCallback(async (showSpinner = false) => {
+    try {
+      if (showSpinner) setNotifLoading(true);
+      const data = await fetchModuleNotifications(currentUser);
+      if (data.success && data.moduleSummaries) {
+        setModuleSummaries(data.moduleSummaries);
+      }
+    } catch {
+      // Keep current state cleanly if offline
+    } finally {
+      if (showSpinner) setNotifLoading(false);
+    }
+  }, [currentUser]);
 
   useEffect(() => {
     const handleOutsideClick = (event) => {
@@ -161,37 +129,61 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
   }, []);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setNotificationCards((current) => {
-        const next = [...current];
-        const index = Math.floor(Math.random() * next.length);
-        const target = next[index];
-        const increment = Math.random() > 0.6 ? 1 : 0;
-        if (increment === 0) return current;
+    fetchLiveNotifications(true);
+    const interval = setInterval(() => fetchLiveNotifications(false), 6000);
+    const onNotifSync = () => fetchLiveNotifications(false);
+    window.addEventListener('campus360:notifications-updated', onNotifSync);
+    window.addEventListener('focus', onNotifSync);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('campus360:notifications-updated', onNotifSync);
+      window.removeEventListener('focus', onNotifSync);
+    };
+  }, [fetchLiveNotifications]);
 
-        next[index] = {
-          ...target,
-          unread: target.unread + 1,
-          status: 'new',
-          isRead: false,
-          latestTitle: `${target.name} update received`,
-          latestMessage: target.name === 'Campus Indoor Navigation'
-            ? 'A live campus update was published by the admin team and added to your alerts.'
-            : target.name === 'Exam System'
-              ? 'A new exam advisory has been published for your academic cohort.'
-              : target.name === 'Lost and Found'
-                ? 'A new report or claim update has arrived in your module queue.'
-                : 'A new canteen status update has been posted for your order tracking.',
-          latestTime: 'Just now',
-          sender: 'Admin',
-          category: target.name === 'Smart Canteen' ? 'Order Update' : 'System Update',
-        };
-        return next;
-      });
-    }, 18000);
+  useEffect(() => {
+    if (showNotifModal) {
+      fetchLiveNotifications(false);
+    }
+  }, [showNotifModal, fetchLiveNotifications]);
 
-    return () => clearInterval(interval);
-  }, []);
+  const notificationCards = useMemo(() => {
+    return NOTIFICATION_MODULES.map((meta) => {
+      const enabled = appSettings[meta.settingKey] !== false;
+      const summary = moduleSummaries[meta.id] || {};
+      const items = enabled && Array.isArray(summary.items) ? summary.items : [];
+      const latest = items[0] || null;
+      const unread = enabled ? (summary.unreadCount || 0) : 0;
+
+      return {
+        id: meta.id,
+        name: meta.name,
+        icon: meta.icon,
+        unread,
+        totalCount: items.length,
+        status: unread > 0 ? 'new' : 'clear',
+        latestTitle: latest ? latest.title : meta.emptyTitle,
+        latestMessage: latest ? latest.message : meta.emptyMessage,
+        latestTime: latest?.createdAt ? formatSystemDateTime(latest.createdAt) : (latest?.time || 'Up to date'),
+        latestShortTime: latest?.createdAt ? formatSystemTime(latest.createdAt) : (latest?.time || 'Up to date'),
+        sender: latest?.sender || 'System',
+        category: latest?.category || meta.defaultCategory,
+        isRead: unread === 0,
+        items,
+      };
+    });
+  }, [moduleSummaries, appSettings]);
+
+  const activeSelectedModule = useMemo(() => {
+    if (!selectedModuleId) return null;
+    const card = notificationCards.find((c) => c.id === selectedModuleId);
+    if (!card) return null;
+    return {
+      ...card,
+      containedMessage: card.latestMessage,
+      readStatus: card.unread === 0 ? 'Read' : 'Unread',
+    };
+  }, [selectedModuleId, notificationCards]);
 
   const totalUnreadNotifications = notificationCards.reduce((sum, item) => sum + item.unread, 0);
 
@@ -200,34 +192,68 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
   }, [totalUnreadNotifications]);
 
   const openModuleDetails = (card) => {
-    setSelectedModule({
-      ...card,
-      containedMessage: card.latestMessage,
-      readStatus: card.unread === 0 ? 'Read' : 'Unread',
+    setShowNotifModal(false);
+    setSelectedNotifIndex(0);
+    setSelectedModuleId(card.id);
+  };
+
+  const markSingleNotificationRead = async (cardId, notifId) => {
+    setModuleSummaries((prev) => {
+      const existing = prev[cardId];
+      if (!existing) return prev;
+      const updatedItems = (existing.items || []).map((it) => (
+        it.id === notifId ? { ...it, isRead: true } : it
+      ));
+      return {
+        ...prev,
+        [cardId]: {
+          ...existing,
+          items: updatedItems,
+          unreadCount: updatedItems.filter((it) => !it.isRead).length,
+        },
+      };
     });
+
+    try {
+      await markNotificationsRead({ id: notifId, userId: currentUser?.id });
+    } catch {}
   };
 
-  const markModuleRead = (cardId) => {
-    setNotificationCards((current) => current.map((card) => (
-      card.id === cardId
-        ? { ...card, unread: 0, status: 'clear', isRead: true }
-        : card
-    )));
-    setSelectedModule((current) => (
-      current && current.id === cardId
-        ? { ...current, unread: 0, status: 'clear', readStatus: 'Read' }
-        : current
-    ));
+  const markModuleRead = async (cardId) => {
+    setModuleSummaries((prev) => {
+      const existing = prev[cardId];
+      if (!existing) return prev;
+      return {
+        ...prev,
+        [cardId]: {
+          ...existing,
+          unreadCount: 0,
+          items: (existing.items || []).map((it) => ({ ...it, isRead: true })),
+        },
+      };
+    });
+
+    try {
+      await markNotificationsRead({ moduleKey: cardId, userId: currentUser?.id });
+    } catch {}
   };
 
-  const markAllModuleReads = () => {
-    setNotificationCards((current) => current.map((card) => ({
-      ...card,
-      unread: 0,
-      status: 'clear',
-      isRead: true,
-    })));
-    setSelectedModule((current) => current ? { ...current, unread: 0, status: 'clear', readStatus: 'Read' } : current);
+  const markAllModuleReads = async () => {
+    setModuleSummaries((prev) => {
+      const next = {};
+      for (const [k, v] of Object.entries(prev)) {
+        next[k] = {
+          ...v,
+          unreadCount: 0,
+          items: (v.items || []).map((it) => ({ ...it, isRead: true })),
+        };
+      }
+      return next;
+    });
+
+    try {
+      await markNotificationsRead({ id: 'all', userId: currentUser?.id });
+    } catch {}
   };
 
   const handleSidebarAction = (target) => {
@@ -310,14 +336,6 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
     { id: 2, title: "Navigation to CSE Lab - 1", detail: "Ground Floor route completed (120 m)", time: "2 hours ago", status: "Completed" },
     { id: 3, title: "Lost Item Claim Submitted", detail: "Noise ColorFit Smart Watch verification in progress", time: "Yesterday", status: "Pending" }
   ];
-
-  const notificationsList = [
-    { id: 1, title: "Canteen Token #CAN-4821 Ready", text: "Your lunch order is now being dispatched at Counter 1.", time: "10m ago" },
-    { id: 2, title: "Lab 1 Equipment Calibrated", text: "CSE Department GPU clusters are online for afternoon lab sessions.", time: "1h ago" },
-    { id: 3, title: "VTU Exam Seating Matrix", text: "Examination hall allocation has been synced to your profile.", time: "3h ago" }
-  ];
-
-  const ActiveNotificationIcon = selectedModule?.icon || Compass;
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
@@ -777,101 +795,27 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
         </div>
       </div>
 
-      {selectedModule && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-lg rounded-3xl border border-cyan-400/50 bg-[#09152b] p-6 text-left shadow-[0_0_40px_rgba(0,242,254,0.4)]">
-            <button
-              type="button"
-              onClick={() => setSelectedModule(null)}
-              className="absolute right-4 top-4 rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
-            >
-              <X className="h-5 w-5" />
-            </button>
-
-            <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-400 bg-cyan-500/20 text-cyan-300">
-                <ActiveNotificationIcon className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-300">Notification Details</div>
-                <h3 className="text-xl font-bold text-white">{selectedModule.name}</h3>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Title</div>
-                <div className="rounded-xl border border-cyan-500/20 bg-[#060e20] px-3 py-2 text-sm font-semibold text-cyan-300">
-                  {selectedModule.latestTitle}
-                </div>
-              </div>
-
-              <div>
-                <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Message</div>
-                <div className="rounded-xl border border-cyan-500/20 bg-[#060e20] px-3 py-3 text-sm leading-relaxed text-slate-200">
-                  {selectedModule.containedMessage || selectedModule.latestMessage}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 text-xs text-slate-300">
-                <div className="rounded-xl border border-cyan-500/20 bg-[#060e20] p-3">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Date &amp; Time</div>
-                  <div className="mt-1 font-medium text-white">{selectedModule.latestTime}</div>
-                </div>
-                <div className="rounded-xl border border-cyan-500/20 bg-[#060e20] p-3">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Sender</div>
-                  <div className="mt-1 font-medium text-white">{selectedModule.sender || 'Admin'}</div>
-                </div>
-                <div className="rounded-xl border border-cyan-500/20 bg-[#060e20] p-3">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Category</div>
-                  <div className="mt-1 font-medium text-white">{selectedModule.category || 'System Update'}</div>
-                </div>
-                <div className="rounded-xl border border-cyan-500/20 bg-[#060e20] p-3">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Status</div>
-                  <div className="mt-1 font-medium text-white">{selectedModule.readStatus || (selectedModule.unread > 0 ? 'Unread' : 'Read')}</div>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-5 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => markModuleRead(selectedModule.id)}
-                className="rounded-xl bg-cyan-500 px-4 py-2 text-xs font-bold text-black transition hover:bg-cyan-400"
-              >
-                Mark as Read
-              </button>
-              <button
-                type="button"
-                onClick={markAllModuleReads}
-                className="rounded-xl border border-cyan-400/40 bg-[#0d1e33] px-4 py-2 text-xs font-bold text-cyan-200 transition hover:bg-[#112844]"
-              >
-                Mark All as Read
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedModule(null);
-                  setShowNotifModal(true);
-                }}
-                className="rounded-xl border border-cyan-400/40 bg-[#0d1e33] px-4 py-2 text-xs font-bold text-cyan-200 transition hover:bg-[#112844]"
-              >
-                View All Notifications
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedModule(null);
-                  handleSidebarAction(selectedModule.id);
-                }}
-                className="rounded-xl border border-cyan-400/40 bg-[#0d1e33] px-4 py-2 text-xs font-bold text-cyan-200 transition hover:bg-[#112844]"
-              >
-                Open Related Module
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <NotificationsHubModal
+        showListModal={showNotifModal}
+        onCloseListModal={() => setShowNotifModal(false)}
+        notificationCards={notificationCards}
+        totalUnreadNotifications={totalUnreadNotifications}
+        notifLoading={notifLoading}
+        selectedModule={activeSelectedModule}
+        onSelectModule={openModuleDetails}
+        onCloseDetails={() => setSelectedModuleId(null)}
+        onViewAllNotifications={() => {
+          setSelectedModuleId(null);
+          setShowNotifModal(true);
+        }}
+        selectedNotifIndex={selectedNotifIndex}
+        onChangeNotifIndex={setSelectedNotifIndex}
+        onMarkSingleRead={markSingleNotificationRead}
+        onMarkModuleRead={markModuleRead}
+        onMarkAllRead={markAllModuleReads}
+        onOpenRelatedModule={(modId) => handleSidebarAction(modId)}
+        accentColor="cyan"
+      />
 
       {/* Modal: Student Profile Details */}
       {showProfileModal && (
@@ -964,110 +908,6 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
                 className="px-5 py-2 rounded-xl bg-cyan-500 text-black font-bold text-xs hover:bg-cyan-400"
               >
                 Understood
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal: Notifications Bar Overlay */}
-      {showNotifModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in"
-          onClick={() => setShowNotifModal(false)}
-        >
-          <div
-            className="relative w-full max-w-3xl p-5 sm:p-6 rounded-3xl bg-[#09152b] border border-cyan-400/50 shadow-[0_0_40px_rgba(0,242,254,0.4)] text-left max-h-[90vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-3 mb-4 pb-3 border-b border-cyan-500/20">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-cyan-300">
-                  <Bell className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-bold text-white">Notifications</h2>
-                  <p className="text-[11px] text-slate-400">Module alerts and live campus updates</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <div className="rounded-full border border-cyan-400/30 bg-cyan-950/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-cyan-300">
-                  {totalUnreadNotifications} unread
-                </div>
-                <button
-                  type="button"
-                  aria-label="Close notifications"
-                  onClick={() => setShowNotifModal(false)}
-                  className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-white/10"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {notificationCards.map((card) => {
-                const Icon = card.icon;
-                const isNew = card.status === 'new' && card.unread > 0;
-
-                return (
-                  <button
-                    key={card.id}
-                    type="button"
-                    onClick={() => {
-                      setShowNotifModal(false);
-                      openModuleDetails(card);
-                    }}
-                    className="group rounded-2xl border border-cyan-500/20 bg-[#060e20] p-4 text-left shadow-[0_0_15px_rgba(6,182,212,0.12)] transition-all hover:border-cyan-400 hover:shadow-[0_0_25px_rgba(0,242,254,0.3)] cursor-pointer"
-                  >
-                    <div className="mb-3 flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-950/60 text-cyan-300">
-                          <Icon className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">Module</div>
-                          <div className="text-sm font-bold text-white">{card.name}</div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`inline-flex h-2.5 w-2.5 rounded-full ${isNew ? 'bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.9)]' : 'bg-slate-600'}`}
-                        ></span>
-                        {card.unread > 0 && (
-                          <span className="rounded-full bg-cyan-500 px-1.5 py-0.5 text-[10px] font-bold text-black">
-                            {card.unread}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="mb-2 text-[11px] font-semibold text-cyan-300">{card.latestTitle}</div>
-                    <div className="line-clamp-2 text-[11px] leading-relaxed text-slate-300">{card.latestMessage}</div>
-
-                    <div className="mt-4 flex items-center justify-between text-[10px] text-slate-400">
-                      <span>{card.sender}</span>
-                      <span>{card.latestTime}</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="mt-5 pt-3 border-t border-cyan-500/20 flex justify-between items-center text-xs">
-              <button
-                type="button"
-                onClick={markAllModuleReads}
-                className="text-cyan-400 hover:underline font-semibold cursor-pointer"
-              >
-                Mark all as read
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowNotifModal(false)}
-                className="px-4 py-1.5 rounded-xl bg-cyan-500 text-black font-bold hover:bg-cyan-400 cursor-pointer"
-              >
-                Close
               </button>
             </div>
           </div>

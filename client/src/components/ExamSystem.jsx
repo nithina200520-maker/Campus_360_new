@@ -965,12 +965,17 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
   // Mark Notification Read
   const handleMarkNotifRead = async (id) => {
     try {
-      await fetch('/api/exams/notifications/mark-read', {
+      await fetch('/api/notifications/mark-read', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id })
+        body: JSON.stringify(
+          id === 'all'
+            ? { module: 'exam', userId: currentUser?.id }
+            : { id, userId: currentUser?.id }
+        )
       });
       fetchAdminAndNotifications();
+      window.dispatchEvent(new Event('campus360:notifications-updated'));
     } catch {}
   };
 

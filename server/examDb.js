@@ -801,6 +801,174 @@ export function removeExamAdmin(assignedById = 1) {
 // Notifications API for Navbar, Dashboards, and Exam Center
 // -------------------------------------------------------------
 
+export function resolveNotificationModuleKey(originatingModule, category) {
+  const mod = String(originatingModule || '').trim().toLowerCase();
+  const cat = String(category || '').trim().toLowerCase();
+  if (mod === 'exam' || cat === 'exam') return 'exam';
+  if (mod === 'lost_found' || mod === 'lost-found') return 'lost-found';
+  if (mod === 'canteen' || cat === 'canteen') return 'canteen';
+  if (mod === 'navigation' || mod === 'campus' || mod === 'campus_navigation' || cat === 'navigation' || cat === 'campus') return 'campus';
+  if (['found', 'match', 'claim', 'return', 'admin', 'lost_found'].includes(cat)) return 'lost-found';
+  return 'campus';
+}
+
+function defaultLinkForModule(moduleKey) {
+  if (moduleKey === 'exam') return '/exams';
+  if (moduleKey === 'lost-found') return '/lost-found';
+  if (moduleKey === 'canteen') return '/canteen';
+  return '/navigation';
+}
+
+function defaultSenderForModule(moduleKey) {
+  if (moduleKey === 'exam') return 'Exam Admin';
+  if (moduleKey === 'lost-found') return 'Lost & Found Desk';
+  if (moduleKey === 'canteen') return 'Smart Canteen';
+  return 'Campus Admin';
+}
+
+export function getAllUserNotifications({ userId = null, role = 'all', unreadOnly = false } = {}) {
+  const db = getDb();
+  try {
+    const cleanUserId = userId ? Number(userId) : null;
+    const isAdminRole = ['admin', 'main_admin'].includes(String(role || '').toLowerCase());
+    let sql = `
+      SELECT
+        n.id,
+        n.user_id,
+        n.title,
+        n.message,
+        n.category,
+        n.originating_module,
+        n.link_url,
+        n.is_read,
+        n.created_at,
+        u.full_name as sender_name
+      FROM notifications n
+      LEFT JOIN users u ON u.id = n.created_by_id
+      WHERE 1=1
+    `;
+    const params = [];
+
+    if (cleanUserId) {
+      sql += ' AND (n.user_id = ? OR n.user_id IS NULL)';
+      params.push(cleanUserId);
+    } else if (!isAdminRole) {
+      sql += " AND LOWER(COALESCE(n.category, '')) <> 'admin'";
+    }
+
+    sql += ' ORDER BY n.created_at DESC, n.id DESC LIMIT 250';
+    const rawRows = db.prepare(sql).all(...params);
+
+    const dedupMap = new Map();
+    for (const row of rawRows) {
+      const moduleKey = resolveNotificationModuleKey(row.originating_module, row.category);
+      const dedupKey = `${moduleKey}::${row.title || ''}::${row.message || ''}`;
+      if (!dedupMap.has(dedupKey)) {
+        const parsedDate = parseDbUtcTimestamp(row.created_at);
+        dedupMap.set(dedupKey, {
+          id: row.id,
+          userId: row.user_id,
+          title: row.title,
+          message: row.message,
+          body: row.message,
+          moduleKey,
+          category: row.category || moduleKey,
+          originatingModule: row.originating_module || null,
+          sender: row.sender_name || defaultSenderForModule(moduleKey),
+          linkUrl: row.link_url || defaultLinkForModule(moduleKey),
+          isRead: Boolean(row.is_read),
+          time: parsedDate ? parsedDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : 'Recently',
+          date: parsedDate ? parsedDate.toLocaleDateString('en-GB') : '',
+          createdAt: toUtcIso(row.created_at),
+          _sortMs: parsedDate ? parsedDate.getTime() : 0
+        });
+      } else {
+        // If user has duplicate copies of the exact same notification, treat as unread if any copy is unread
+        const existing = dedupMap.get(dedupKey);
+        if (!row.is_read && existing.isRead) {
+          existing.isRead = false;
+        }
+      }
+    }
+
+    const allItems = Array.from(dedupMap.values())
+      .sort((a, b) => (b._sortMs - a._sortMs) || (b.id - a.id))
+      .map(({ _sortMs, ...rest }) => rest);
+
+    const moduleKeys = ['campus', 'exam', 'lost-found', 'canteen'];
+    const moduleSummaries = {};
+    for (const key of moduleKeys) {
+      const items = allItems.filter((item) => item.moduleKey === key);
+      const unreadItems = items.filter((item) => !item.isRead);
+      const latest = items[0] || null;
+      moduleSummaries[key] = {
+        moduleKey: key,
+        unreadCount: unreadItems.length,
+        totalCount: items.length,
+        latestTitle: latest ? latest.title : null,
+        latestMessage: latest ? latest.message : null,
+        latestCreatedAt: latest ? latest.createdAt : null,
+        latestTime: latest ? latest.time : null,
+        latestDate: latest ? latest.date : null,
+        latestSender: latest ? latest.sender : null,
+        latestCategory: latest ? latest.category : null,
+        items: items.slice(0, 20)
+      };
+    }
+
+    const notifications = unreadOnly ? allItems.filter((item) => !item.isRead) : allItems;
+    const unreadCount = allItems.filter((item) => !item.isRead).length;
+
+    return {
+      notifications: notifications.slice(0, 60),
+      moduleSummaries,
+      unreadCount
+    };
+  } finally {
+    db.close();
+  }
+}
+
+export function markUserNotificationRead({ id = null, moduleKey = null, userId = null } = {}) {
+  const db = getDb();
+  try {
+    const cleanUserId = userId ? Number(userId) : null;
+    const userClause = cleanUserId ? ' AND (user_id = ? OR user_id IS NULL)' : '';
+    const userParams = cleanUserId ? [cleanUserId] : [];
+
+    if (id === 'all' || (!id && !moduleKey)) {
+      db.prepare(`UPDATE notifications SET is_read = 1 WHERE is_read = 0${userClause}`).run(...userParams);
+      return { success: true };
+    }
+
+    if (moduleKey) {
+      const rows = db.prepare(`SELECT id, originating_module, category FROM notifications WHERE is_read = 0${userClause}`).all(...userParams);
+      const matchingIds = rows
+        .filter((r) => resolveNotificationModuleKey(r.originating_module, r.category) === moduleKey)
+        .map((r) => r.id);
+      if (matchingIds.length > 0) {
+        const placeholders = matchingIds.map(() => '?').join(', ');
+        db.prepare(`UPDATE notifications SET is_read = 1 WHERE id IN (${placeholders})`).run(...matchingIds);
+      }
+      return { success: true, updatedCount: matchingIds.length };
+    }
+
+    const existing = db.prepare('SELECT id, title, message FROM notifications WHERE id = ?').get(Number(id));
+    if (existing) {
+      db.prepare(`UPDATE notifications SET is_read = 1 WHERE title = ? AND message = ?${userClause}`).run(
+        existing.title,
+        existing.message,
+        ...userParams
+      );
+    } else {
+      db.prepare(`UPDATE notifications SET is_read = 1 WHERE id = ?${userClause}`).run(Number(id), ...userParams);
+    }
+    return { success: true };
+  } finally {
+    db.close();
+  }
+}
+
 export function getExamNotifications({ userId = null, role = 'all', unreadOnly = false } = {}) {
   const db = getDb();
   try {

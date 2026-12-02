@@ -20,6 +20,8 @@ import {
   assignExamAdmin,
   removeExamAdmin,
   getExamNotifications,
+  getAllUserNotifications,
+  markUserNotificationRead,
   markExamNotificationRead,
   deleteExamNotification,
   deleteAllExamNotifications,
@@ -1253,16 +1255,35 @@ app.post('/api/exams/announcements', (req, res) => {
   }
 });
 
-// Global Notifications endpoint for Navbar bell & Dashboards
+// Global Notifications endpoint for Navbar bell & Dashboards (all campus modules)
 app.get('/api/notifications', (req, res) => {
   try {
-    const { userId, role } = req.query;
-    const examNotifs = getExamNotifications({ userId, role });
+    const { userId, role, unreadOnly } = req.query;
+    const allNotifs = getAllUserNotifications({
+      userId: userId ? Number(userId) : null,
+      role: role || 'all',
+      unreadOnly: unreadOnly === 'true'
+    });
     res.json({
       success: true,
-      notifications: examNotifs.notifications,
-      unreadCount: examNotifs.unreadCount
+      notifications: allNotifs.notifications,
+      moduleSummaries: allNotifs.moduleSummaries,
+      unreadCount: allNotifs.unreadCount
     });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/notifications/mark-read', (req, res) => {
+  try {
+    const { id, module, userId } = req.body || {};
+    const result = markUserNotificationRead({
+      id: id ?? null,
+      moduleKey: module || null,
+      userId: userId ? Number(userId) : null
+    });
+    res.json(result);
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

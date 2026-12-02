@@ -1,4 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { formatSystemDateTime } from '../utils/dateTime';
+import {
+  NOTIFICATION_MODULES,
+  fetchModuleNotifications,
+  markNotificationsRead,
+} from '../utils/notifications';
+import NotificationsHubModal from './NotificationsHubModal';
 import {
   Building2,
   Briefcase,
@@ -66,9 +73,27 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showNotifModal, setShowNotifModal] = useState(false);
   const [announcements, setAnnouncements] = useState([]);
+  const [moduleSummaries, setModuleSummaries] = useState({});
+  const [notifLoading, setNotifLoading] = useState(false);
+  const [selectedModuleId, setSelectedModuleId] = useState(null);
+  const [selectedNotifIndex, setSelectedNotifIndex] = useState(0);
 
   const hasModuleAdmin = Array.isArray(currentUser?.admin_modules) && currentUser.admin_modules.length > 0;
   const isExamAdmin = hasModuleAdmin && currentUser.admin_modules.some(m => (m.key === 'exam' || m.slug === 'exam' || m.module_slug === 'exam'));
+
+  const fetchLiveNotifications = useCallback(async (showSpinner = false) => {
+    try {
+      if (showSpinner) setNotifLoading(true);
+      const data = await fetchModuleNotifications(currentUser);
+      if (data.success && data.moduleSummaries) {
+        setModuleSummaries(data.moduleSummaries);
+      }
+    } catch {
+      // Ignore network hiccups cleanly
+    } finally {
+      if (showSpinner) setNotifLoading(false);
+    }
+  }, [currentUser]);
 
   useEffect(() => {
     fetch('/api/announcements')
@@ -78,6 +103,131 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
       })
       .catch(() => { });
   }, []);
+
+  useEffect(() => {
+    fetchLiveNotifications(true);
+    const interval = setInterval(() => fetchLiveNotifications(false), 6000);
+    const onSync = () => fetchLiveNotifications(false);
+    window.addEventListener('campus360:notifications-updated', onSync);
+    window.addEventListener('focus', onSync);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('campus360:notifications-updated', onSync);
+      window.removeEventListener('focus', onSync);
+    };
+  }, [fetchLiveNotifications]);
+
+  useEffect(() => {
+    if (showNotifModal) {
+      fetchLiveNotifications(false);
+    }
+  }, [showNotifModal, fetchLiveNotifications]);
+
+  const notificationCards = useMemo(() => {
+    return NOTIFICATION_MODULES.map((meta) => {
+      const summary = moduleSummaries[meta.id] || {};
+      const items = Array.isArray(summary.items) ? summary.items : [];
+      const latest = items[0] || null;
+      const unread = summary.unreadCount || 0;
+      return {
+        id: meta.id,
+        name: meta.name,
+        icon: meta.icon,
+        unread,
+        totalCount: items.length,
+        status: unread > 0 ? 'new' : 'clear',
+        latestTitle: latest ? latest.title : meta.emptyTitle,
+        latestMessage: latest ? latest.message : meta.emptyMessage,
+        latestTime: latest?.createdAt ? formatSystemDateTime(latest.createdAt) : (latest?.time || 'Up to date'),
+        sender: latest?.sender || 'System',
+        category: latest?.category || meta.defaultCategory,
+        isRead: unread === 0,
+        items,
+      };
+    });
+  }, [moduleSummaries]);
+
+  const activeSelectedModule = useMemo(() => {
+    if (!selectedModuleId) return null;
+    const card = notificationCards.find((c) => c.id === selectedModuleId);
+    if (!card) return null;
+    return {
+      ...card,
+      containedMessage: card.latestMessage,
+      readStatus: card.unread === 0 ? 'Read' : 'Unread',
+    };
+  }, [selectedModuleId, notificationCards]);
+
+  const totalUnreadNotifications = notificationCards.reduce((sum, item) => sum + item.unread, 0);
+
+  const openModuleDetails = (card) => {
+    setShowNotifModal(false);
+    setSelectedNotifIndex(0);
+    setSelectedModuleId(card.id);
+  };
+
+  const markSingleNotificationRead = async (cardId, notifId) => {
+    setModuleSummaries((prev) => {
+      const existing = prev[cardId];
+      if (!existing) return prev;
+      const updatedItems = (existing.items || []).map((it) => (
+        it.id === notifId ? { ...it, isRead: true } : it
+      ));
+      return {
+        ...prev,
+        [cardId]: {
+          ...existing,
+          items: updatedItems,
+          unreadCount: updatedItems.filter((it) => !it.isRead).length,
+        },
+      };
+    });
+    try {
+      await markNotificationsRead({ id: notifId, userId: currentUser?.id });
+    } catch { }
+  };
+
+  const markModuleRead = async (cardId) => {
+    setModuleSummaries((prev) => {
+      const existing = prev[cardId];
+      if (!existing) return prev;
+      return {
+        ...prev,
+        [cardId]: {
+          ...existing,
+          unreadCount: 0,
+          items: (existing.items || []).map((it) => ({ ...it, isRead: true })),
+        },
+      };
+    });
+    try {
+      await markNotificationsRead({ moduleKey: cardId, userId: currentUser?.id });
+    } catch { }
+  };
+
+  const markAllModuleReads = async () => {
+    setModuleSummaries((prev) => {
+      const next = {};
+      for (const [k, v] of Object.entries(prev)) {
+        next[k] = {
+          ...v,
+          unreadCount: 0,
+          items: (v.items || []).map((it) => ({ ...it, isRead: true })),
+        };
+      }
+      return next;
+    });
+    try {
+      await markNotificationsRead({ id: 'all', userId: currentUser?.id });
+    } catch { }
+  };
+
+  const handleOpenRelatedModule = (modId) => {
+    if (modId === 'campus') onNavigate('navigation');
+    else if (modId === 'exam') onNavigate('exams');
+    else if (modId === 'lost-found') onNavigate('lost-found');
+    else if (modId === 'canteen') onNavigate('canteen');
+  };
 
   const stats = [
     { label: "Assigned Labs", count: 2, icon: FlaskConical, color: "text-amber-400", border: "border-amber-500/40" },
@@ -90,12 +240,6 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
     { time: "09:30 AM - 10:30 AM", subject: "Compiler Design (CS501)", room: "Classroom 201 • Academic Block B" },
     { time: "11:00 AM - 01:00 PM", subject: "Operating Systems Lab (CS507)", room: "CSE Block • Lab 1 (Ground Floor)" },
     { time: "02:30 PM - 03:30 PM", subject: "Software Engineering & Architecture", room: "Seminar Hall A • Academic Block A" }
-  ];
-
-  const facultyNotifications = [
-    { id: 1, title: "Lab 1 Reservation Confirmed", text: "High-performance nodes prepped for 5th Sem practicals.", time: "15m ago" },
-    { id: 2, title: "Faculty Priority Dining Pass Ready", text: "Executive lounge high-tea order code: CAN-9134.", time: "45m ago" },
-    { id: 3, title: "Departmental Meeting at 4 PM", text: "HOD Chamber meeting regarding VTU accreditation documentation.", time: "2h ago" }
   ];
 
   return (
@@ -141,8 +285,8 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
               <button
                 onClick={() => setActiveSidebar('overview')}
                 className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${activeSidebar === 'overview'
-                    ? 'bg-gradient-to-r from-amber-500/30 to-orange-600/25 border border-amber-400 text-white shadow-[0_0_15px_rgba(245,158,11,0.3)]'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5'
+                  ? 'bg-gradient-to-r from-amber-500/30 to-orange-600/25 border border-amber-400 text-white shadow-[0_0_15px_rgba(245,158,11,0.3)]'
+                  : 'text-slate-300 hover:text-white hover:bg-white/5'
                   }`}
               >
                 <LayoutDashboard className="w-4 h-4 text-amber-400" />
@@ -224,7 +368,9 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
                   <Bell className="w-4 h-4 text-amber-400" />
                   <span>Notifications</span>
                 </div>
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500 text-black font-bold">3</span>
+                {totalUnreadNotifications > 0 && (
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500 text-black font-bold">{totalUnreadNotifications}</span>
+                )}
               </button>
 
               <div className="pt-3 mt-3 border-t border-amber-500/20">
@@ -517,47 +663,27 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
         </div>
       )}
 
-      {/* Modal: Notifications */}
-      {showNotifModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-md p-6 rounded-3xl bg-[#09152b] border border-amber-400/50 shadow-[0_0_40px_rgba(245,158,11,0.4)] text-left">
-            <button
-              onClick={() => setShowNotifModal(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400 flex items-center justify-center text-amber-300">
-                <Bell className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-white">Faculty Notifications</h3>
-                <p className="text-[11px] text-slate-400">Department &amp; Campus Dispatch</p>
-              </div>
-            </div>
-            <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
-              {facultyNotifications.map(n => (
-                <div key={n.id} className="p-3 rounded-xl bg-[#060e20] border border-amber-500/20 text-xs">
-                  <div className="font-bold text-amber-300 flex justify-between">
-                    <span>{n.title}</span>
-                    <span className="text-[9px] text-slate-500">{n.time}</span>
-                  </div>
-                  <div className="text-slate-300 text-[11px] mt-1">{n.text}</div>
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 text-center">
-              <button
-                onClick={() => setShowNotifModal(false)}
-                className="px-5 py-2 rounded-xl bg-amber-500 text-black font-bold text-xs"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <NotificationsHubModal
+        showListModal={showNotifModal}
+        onCloseListModal={() => setShowNotifModal(false)}
+        notificationCards={notificationCards}
+        totalUnreadNotifications={totalUnreadNotifications}
+        notifLoading={notifLoading}
+        selectedModule={activeSelectedModule}
+        onSelectModule={openModuleDetails}
+        onCloseDetails={() => setSelectedModuleId(null)}
+        onViewAllNotifications={() => {
+          setSelectedModuleId(null);
+          setShowNotifModal(true);
+        }}
+        selectedNotifIndex={selectedNotifIndex}
+        onChangeNotifIndex={setSelectedNotifIndex}
+        onMarkSingleRead={markSingleNotificationRead}
+        onMarkModuleRead={markModuleRead}
+        onMarkAllRead={markAllModuleReads}
+        onOpenRelatedModule={handleOpenRelatedModule}
+        accentColor="amber"
+      />
 
     </div>
   );
