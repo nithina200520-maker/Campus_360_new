@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatSystemDateTime } from '../utils/dateTime';
 
 export default function MainAdminHandoff() {
   const [password, setPassword] = useState('');
@@ -28,7 +29,7 @@ export default function MainAdminHandoff() {
         throw new Error(data.message || `Could not create transfer code (${response.status}).`);
       }
       setCode(data.code);
-      setExpiresAt(new Date(data.expires_at).toLocaleString());
+      setExpiresAt(formatSystemDateTime(data.expires_at));
       setPassword('');
       setMessage('Share this code only with the intended new Main Admin. It can be claimed once.');
     } catch (error) {

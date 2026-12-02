@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Activity, Bell, CheckCircle2, Plus, Search, ShieldCheck, Users } from 'lucide-react';
+import { formatSystemDateTime } from '../utils/dateTime';
 
 async function adminApi(path, options = {}) {
   const token = localStorage.getItem('campus360_token');
@@ -501,7 +502,7 @@ export default function AdminManagement() {
               {activity.map((entry) => (
                 <article key={entry.id} className="rounded-lg border border-cyan-400/10 bg-[#060e20] p-3 text-[11px]">
                   <div className="font-bold text-white">{entry.action || entry.event_type} <span className="font-normal text-cyan-200">• {entry.module || entry.module_slug || 'System'}</span></div>
-                  <div className="mt-1 text-slate-400">{entry.actor_name || entry.user_name || entry.actor || 'System'} · {entry.created_at || entry.timestamp}</div>
+                  <div className="mt-1 text-slate-400">{entry.actor_name || entry.user_name || entry.actor || 'System'} · {formatSystemDateTime(entry.created_at || entry.timestamp)}</div>
                   {entry.details && <div className="mt-1 text-slate-500">{typeof entry.details === 'string' ? entry.details : JSON.stringify(entry.details)}</div>}
                 </article>
               ))}
@@ -545,7 +546,7 @@ export default function AdminManagement() {
                 <article key={notice.id} className="rounded-lg border border-cyan-400/10 bg-[#060e20] p-3 text-[11px]">
                   <div className="font-bold text-white">{notice.title}</div>
                   <div className="mt-1 text-slate-400">
-                    {notice.module_name || notice.originating_module || notice.module || 'Campus'} · {notice.created_by_name || notice.creator || 'System'} · {notice.created_at}
+                    {notice.module_name || notice.originating_module || notice.module || 'Campus'} · {notice.created_by_name || notice.creator || 'System'} · {formatSystemDateTime(notice.created_at)}
                     {notice.read_status && ` · ${notice.read_status}`}
                   </div>
                   <p className="mt-1 text-slate-300">{notice.description || notice.message || notice.body}</p>

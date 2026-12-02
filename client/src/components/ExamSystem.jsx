@@ -34,9 +34,11 @@ import {
   Eye,
   UserCheck,
   Layers,
+  LayoutGrid,
   FileCheck,
   HelpCircle
 } from 'lucide-react';
+import { formatSystemDate, formatSystemDateTime, formatSystemTime } from '../utils/dateTime';
 
 const SEMESTERS = ['1st Semester', '2nd Semester', '3rd Semester', '4th Semester', '5th Semester', '6th Semester', '7th Semester', '8th Semester'];
 const DEPARTMENTS = [
@@ -51,6 +53,347 @@ const DEPARTMENTS = [
 const FLOORS = ['Ground Floor', 'First Floor', 'Second Floor', 'Third Floor'];
 const SESSIONS = ['Morning', 'Afternoon', 'Evening'];
 const EXAM_TYPES = ['Semester End Exam (SEE)', 'Internal Assessment (IA)', 'Practical / Laboratory Exam'];
+
+const BRANCH_SHORT_MAP = {
+  'Computer Science & Engineering': 'CS',
+  'Electronics & Communication Engineering': 'EC',
+  'Electrical & Electronics Engineering': 'EE',
+  'Civil Engineering': 'CV',
+  'Mechanical Engineering': 'ME',
+  'Artificial Intelligence & Data Science': 'AD',
+  'Information Science & Engineering': 'IS',
+};
+
+function parseUsnBounds(startUsn, endUsn, fallbackCount = 32) {
+  const cleanStart = (startUsn || '').trim().toUpperCase();
+  const cleanEnd = (endUsn || '').trim().toUpperCase();
+  const m1 = cleanStart.match(/^(.*?)(\d+)$/);
+  const m2 = cleanEnd.match(/^(.*?)(\d+)$/);
+
+  if (m1 && m2 && m1[1] === m2[1]) {
+    const prefix = m1[1];
+    const width = Math.max(m1[2].length, m2[2].length);
+    const startNum = parseInt(m1[2], 10);
+    const endNum = parseInt(m2[2], 10);
+    if (!Number.isNaN(startNum) && !Number.isNaN(endNum) && endNum >= startNum) {
+      const count = Math.min(120, endNum - startNum + 1);
+      return {
+        count,
+        usns: Array.from({ length: count }, (_, idx) => `${prefix}${String(startNum + idx).padStart(width, '0')}`)
+      };
+    }
+  }
+
+  const count = Math.max(2, Math.min(120, Number(fallbackCount) || 32));
+  return {
+    count,
+    usns: Array.from({ length: count }, (_, idx) => cleanStart ? `${cleanStart} #${idx + 1}` : `Student ${idx + 1}`)
+  };
+}
+
+function buildRoomBenchLayout(room, schedule, studentUsn = '', benchOverride = null) {
+  const depts = String(schedule?.department || '')
+    .split(',')
+    .map((d) => d.trim())
+    .filter(Boolean);
+  const shortCodes = depts.map((d) => BRANCH_SHORT_MAP[d] || d.slice(0, 2).toUpperCase());
+  const leftLabel = shortCodes[0] || 'CS';
+  const rightLabel = shortCodes[1] || (shortCodes[0] ? shortCodes[0] : 'EC');
+
+  const parsed = parseUsnBounds(room?.startUsn, room?.endUsn, room?.capacity || 32);
+  const studentCount = parsed.count;
+  const minBenchesForStudents = Math.max(16, Math.ceil(studentCount / 2) % 2 === 0 ? Math.ceil(studentCount / 2) : Math.ceil(studentCount / 2) + 1);
+  const totalBenches = benchOverride && benchOverride >= 4
+    ? (benchOverride % 2 === 0 ? benchOverride : benchOverride + 1)
+    : minBenchesForStudents;
+  const rowsPerCol = Math.ceil(totalBenches / 2);
+
+  // Number benches bottom-to-top exactly like the room sketch:
+  // Right column (near door): Bench 1 (bottom) -> rowsPerCol (top)
+  // Left column: Bench (rowsPerCol + 1) (bottom) -> totalBenches (top)
+  const cleanTargetUsn = (studentUsn || '').trim().toUpperCase();
+  const isDualBranch = shortCodes.length >= 2;
+
+  const makeBench = (benchNo) => {
+    let leftStudentNo = null;
+    let rightStudentNo = null;
+    let leftUsn = null;
+    let rightUsn = null;
+
+    if (isDualBranch) {
+      if (benchNo <= studentCount) {
+        leftStudentNo = benchNo;
+        leftUsn = parsed.usns[benchNo - 1] || `${leftLabel}${String(benchNo).padStart(3, '0')}`;
+      }
+      if (benchNo <= studentCount) {
+        rightStudentNo = benchNo;
+        rightUsn = `${rightLabel}${String(benchNo).padStart(3, '0')}`;
+      }
+    } else {
+      // Single-branch allocation: fill left dots 1..totalBenches first, then right dots (totalBenches+1)..studentCount
+      if (benchNo <= studentCount) {
+        leftStudentNo = benchNo;
+        leftUsn = parsed.usns[benchNo - 1];
+      }
+      const rightIdx = totalBenches + benchNo;
+      if (rightIdx <= studentCount) {
+        rightStudentNo = rightIdx;
+        rightUsn = parsed.usns[rightIdx - 1];
+      }
+    }
+
+    const leftMatch = Boolean(cleanTargetUsn && leftUsn && leftUsn.toUpperCase() === cleanTargetUsn);
+    const rightMatch = Boolean(cleanTargetUsn && rightUsn && rightUsn.toUpperCase() === cleanTargetUsn);
+
+    return {
+      benchNo,
+      leftSeat: {
+        occupied: Boolean(leftStudentNo),
+        displayNo: leftStudentNo ? benchNo : benchNo,
+        studentNo: leftStudentNo,
+        branch: leftLabel,
+        usn: leftUsn,
+        isCurrentUser: leftMatch
+      },
+      rightSeat: {
+        occupied: Boolean(rightStudentNo),
+        displayNo: benchNo,
+        studentNo: rightStudentNo,
+        branch: rightLabel,
+        usn: rightUsn,
+        isCurrentUser: rightMatch
+      }
+    };
+  };
+
+  // Build bottom-to-top arrays, then reverse for top-to-bottom flex rendering
+  const rightColumn = Array.from({ length: rowsPerCol }, (_, i) => makeBench(i + 1)).reverse();
+  const leftColumn = Array.from({ length: rowsPerCol }, (_, i) => makeBench(rowsPerCol + i + 1)).reverse();
+
+  let matchedSeat = null;
+  for (const b of [...rightColumn, ...leftColumn]) {
+    if (b.leftSeat.isCurrentUser) {
+      matchedSeat = { benchNo: b.benchNo, side: 'Left Seat', seat: b.leftSeat };
+      break;
+    }
+    if (b.rightSeat.isCurrentUser) {
+      matchedSeat = { benchNo: b.benchNo, side: 'Right Seat', seat: b.rightSeat };
+      break;
+    }
+  }
+
+  return {
+    totalBenches,
+    rowsPerCol,
+    studentCount,
+    leftLabel,
+    rightLabel,
+    leftColumn,
+    rightColumn,
+    matchedSeat
+  };
+}
+
+function ExamRoomBenchDiagram({ room, schedule, studentUsn = '', compact = false }) {
+  const [selectedSeat, setSelectedSeat] = useState(null);
+  const [customBenches, setCustomBenches] = useState(null);
+  const layout = useMemo(
+    () => buildRoomBenchLayout(room, schedule, studentUsn, customBenches),
+    [room, schedule, studentUsn, customBenches]
+  );
+
+  const renderBenchBox = (bench) => {
+    const hasStudentMatch = bench.leftSeat.isCurrentUser || bench.rightSeat.isCurrentUser;
+    return (
+      <div
+        key={bench.benchNo}
+        className={`relative flex items-center justify-between rounded-lg border px-2.5 sm:px-3 transition-all ${
+          compact ? 'py-1.5' : 'py-2.5'
+        } ${
+          hasStudentMatch
+            ? 'bg-emerald-950/80 border-emerald-400 shadow-[0_0_16px_rgba(16,185,129,0.45)]'
+            : 'bg-[#071631] border-cyan-400/50 hover:border-cyan-300'
+        }`}
+      >
+        {/* Left student seat dot */}
+        <button
+          type="button"
+          onClick={() => setSelectedSeat({ benchNo: bench.benchNo, side: 'Left Seat', ...bench.leftSeat })}
+          title={bench.leftSeat.occupied ? `Bench ${bench.benchNo} • Left (${bench.leftSeat.branch}): ${bench.leftSeat.usn}` : `Bench ${bench.benchNo} • Left Seat (Vacant)`}
+          className="flex items-center gap-1.5 group cursor-pointer"
+        >
+          <span
+            className={`inline-block rounded-full transition-transform group-hover:scale-125 ${
+              compact ? 'w-2 h-2' : 'w-2.5 h-2.5'
+            } ${
+              bench.leftSeat.isCurrentUser
+                ? 'bg-emerald-400 ring-4 ring-emerald-400/40 animate-pulse'
+                : bench.leftSeat.occupied
+                  ? 'bg-cyan-300 shadow-[0_0_8px_rgba(34,211,238,0.8)]'
+                  : 'border border-slate-500 bg-transparent'
+            }`}
+          />
+          <span className={`font-mono font-bold ${compact ? 'text-[10px]' : 'text-xs'} ${
+            bench.leftSeat.isCurrentUser ? 'text-emerald-300' : bench.leftSeat.occupied ? 'text-white' : 'text-slate-500'
+          }`}>
+            {bench.benchNo}
+          </span>
+        </button>
+
+        {/* Center bench divider / badge */}
+        <span className="text-[9px] font-mono text-slate-500 select-none">
+          {bench.leftSeat.isCurrentUser || bench.rightSeat.isCurrentUser ? 'YOU' : '—'}
+        </span>
+
+        {/* Right student seat dot */}
+        <button
+          type="button"
+          onClick={() => setSelectedSeat({ benchNo: bench.benchNo, side: 'Right Seat', ...bench.rightSeat })}
+          title={bench.rightSeat.occupied ? `Bench ${bench.benchNo} • Right (${bench.rightSeat.branch}): ${bench.rightSeat.usn}` : `Bench ${bench.benchNo} • Right Seat (Vacant)`}
+          className="flex items-center gap-1.5 group cursor-pointer"
+        >
+          <span className={`font-mono font-bold ${compact ? 'text-[10px]' : 'text-xs'} ${
+            bench.rightSeat.isCurrentUser ? 'text-emerald-300' : bench.rightSeat.occupied ? 'text-white' : 'text-slate-500'
+          }`}>
+            {bench.benchNo}
+          </span>
+          <span
+            className={`inline-block rounded-full transition-transform group-hover:scale-125 ${
+              compact ? 'w-2 h-2' : 'w-2.5 h-2.5'
+            } ${
+              bench.rightSeat.isCurrentUser
+                ? 'bg-emerald-400 ring-4 ring-emerald-400/40 animate-pulse'
+                : bench.rightSeat.occupied
+                  ? 'bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.8)]'
+                  : 'border border-slate-500 bg-transparent'
+            }`}
+          />
+        </button>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-3 text-left">
+      {/* Top Room Header matching "ROOM 101" */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-cyan-500/20">
+        <div>
+          <div className="text-[10px] font-bold uppercase tracking-wider text-cyan-400">
+            Examination Hall Bench Layout
+          </div>
+          <h3 className="text-lg sm:text-xl font-black text-white tracking-wide uppercase">
+            {room?.roomNumber || 'ROOM 101'}
+            {room?.floor ? <span className="text-xs font-semibold text-slate-300 ml-2 normal-case">({room.floor})</span> : null}
+          </h3>
+          {room?.buildingName && (
+            <div className="text-[11px] text-slate-400">{room.buildingName} • USN Range: <span className="font-mono text-cyan-300">{room.usnRange || `${room.startUsn || 'Start'} – ${room.endUsn || 'End'}`}</span></div>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <span className="px-2.5 py-1 rounded-lg bg-[#040b19] border border-cyan-500/30 text-cyan-300 font-bold">
+            {layout.totalBenches} Benches
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-[#040b19] border border-amber-500/30 text-amber-300 font-bold">
+            {layout.studentCount} Students
+          </span>
+          {!compact && (
+            <div className="flex items-center gap-1 bg-[#040b19] border border-cyan-500/30 rounded-lg px-2 py-0.5">
+              <span className="text-[10px] text-slate-400">Benches:</span>
+              <button
+                type="button"
+                onClick={() => setCustomBenches(Math.max(4, layout.totalBenches - 2))}
+                className="px-1.5 text-cyan-300 font-bold hover:text-white cursor-pointer"
+              >-</button>
+              <span className="font-mono text-white font-bold">{layout.totalBenches}</span>
+              <button
+                type="button"
+                onClick={() => setCustomBenches(Math.min(40, layout.totalBenches + 2))}
+                className="px-1.5 text-cyan-300 font-bold hover:text-white cursor-pointer"
+              >+</button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Highlighted Student Seat Banner */}
+      {layout.matchedSeat && (
+        <div className="p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-400/50 text-xs text-emerald-200 flex items-center justify-between gap-2">
+          <span>
+            <strong className="text-emerald-300">Your Allocated Seat:</strong> Bench <strong>#{layout.matchedSeat.benchNo}</strong> • <strong>{layout.matchedSeat.side}</strong> ({layout.matchedSeat.seat.branch})
+          </span>
+          <span className="font-mono font-bold text-white">{layout.matchedSeat.seat.usn}</span>
+        </div>
+      )}
+
+      {/* Room Outer Walls + 2 Bench Columns + Bottom-Right Door */}
+      <div className="relative rounded-2xl border-2 border-cyan-400/70 bg-[#040d1f] p-3 sm:p-5 pb-8 shadow-[inset_0_0_30px_rgba(6,182,212,0.1)]">
+        <div className="grid grid-cols-2 gap-4 sm:gap-10">
+          {/* Left Column (Benches 9..16 from bottom to top) */}
+          <div className="space-y-2">
+            <div className="space-y-2">
+              {layout.leftColumn.map(renderBenchBox)}
+            </div>
+            <div className="flex items-center justify-between px-3 pt-1 text-[11px] font-black tracking-wider text-cyan-300">
+              <span>{layout.leftLabel}</span>
+              <span className="text-amber-300">{layout.rightLabel}</span>
+            </div>
+          </div>
+
+          {/* Right Column (Benches 1..8 from bottom to top, near Door) */}
+          <div className="space-y-2">
+            <div className="space-y-2">
+              {layout.rightColumn.map(renderBenchBox)}
+            </div>
+            <div className="flex items-center justify-between px-3 pt-1 text-[11px] font-black tracking-wider text-cyan-300">
+              <span>{layout.leftLabel}</span>
+              <span className="text-amber-300">{layout.rightLabel}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Door Marker at Bottom-Right (matches sketch "door") */}
+        <div className="absolute -bottom-3 right-6 flex items-center gap-1.5 bg-[#07132a] border-2 border-emerald-400 px-3 py-0.5 rounded-lg shadow-lg">
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="text-[10px] font-black uppercase tracking-widest text-emerald-300">Door</span>
+        </div>
+      </div>
+
+      {/* Legend & Clicked Seat Inspector */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 pt-1">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-cyan-300 inline-block" />
+            <span>{layout.leftLabel} Student Seat</span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-300 inline-block" />
+            <span>{layout.rightLabel} Student Seat</span>
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full border border-slate-500 inline-block" />
+            <span>Empty Seat</span>
+          </span>
+        </div>
+        <span className="text-[10px] text-slate-400">Click any dot (•) on a bench to check student USN</span>
+      </div>
+
+      {selectedSeat && (
+        <div className="p-2.5 rounded-xl bg-[#061229] border border-cyan-400/40 text-xs flex items-center justify-between gap-2">
+          <div>
+            <span className="font-bold text-cyan-300">Bench #{selectedSeat.benchNo} ({selectedSeat.side}):</span>{' '}
+            <span className="text-white font-mono">
+              {selectedSeat.occupied ? `${selectedSeat.usn} (${selectedSeat.branch})` : 'Vacant Seat'}
+            </span>
+          </div>
+          <button type="button" onClick={() => setSelectedSeat(null)} className="text-slate-400 hover:text-white">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function ExamSystem({ currentUser, onNavigate, onBack }) {
   // Navigation & Role State
@@ -83,6 +426,8 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [previewDoc, setPreviewDoc] = useState(null);
+  const [diagramModalData, setDiagramModalData] = useState(null);
+  const [previewRoomIdx, setPreviewRoomIdx] = useState(null);
   const [editingSchedule, setEditingSchedule] = useState(null);
 
   // Form State for Create / Edit Schedule (Supports up to 3 Subject Codes, Multi-Semester & Multi-Branch Checkboxes)
@@ -145,6 +490,28 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
   const [announceError, setAnnounceError] = useState('');
   const [announceSuccess, setAnnounceSuccess] = useState('');
 
+  // Class Timetable PDF State (Branch + Current Semester Upload & Download)
+  const [classTimetables, setClassTimetables] = useState([]);
+  const [ctLoading, setCtLoading] = useState(false);
+  const [ctBranchFilter, setCtBranchFilter] = useState('All');
+  const [ctSemFilter, setCtSemFilter] = useState('All');
+  const [ctSearch, setCtSearch] = useState('');
+  const [showClassTimetableModal, setShowClassTimetableModal] = useState(false);
+  const [ctTitle, setCtTitle] = useState('');
+  const [ctDepartment, setCtDepartment] = useState(DEPARTMENTS[0]);
+  const [ctSemester, setCtSemester] = useState(SEMESTERS[4] || '5th Semester');
+  const [ctSection, setCtSection] = useState('');
+  const [ctAcademicYear, setCtAcademicYear] = useState('2026-2027');
+  const [ctClassRoom, setCtClassRoom] = useState('');
+  const [ctEffectiveFrom, setCtEffectiveFrom] = useState('');
+  const [ctNotes, setCtNotes] = useState('');
+  const [ctAttachmentUrl, setCtAttachmentUrl] = useState('');
+  const [ctAttachmentName, setCtAttachmentName] = useState('');
+  const [ctUploadingFile, setCtUploadingFile] = useState(false);
+  const [ctSubmitting, setCtSubmitting] = useState(false);
+  const [ctError, setCtError] = useState('');
+  const [ctSuccess, setCtSuccess] = useState('');
+
   // Check if current user is the assigned Exam Admin or Main Admin
   const isAssignedExamAdmin = useMemo(() => {
     if (isMainAdmin) return true;
@@ -206,9 +573,25 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
     }
   };
 
+  const fetchClassTimetables = async () => {
+    try {
+      setCtLoading(true);
+      const res = await fetch('/api/exams/class-timetables');
+      const data = await res.json();
+      if (data.success && Array.isArray(data.timetables)) {
+        setClassTimetables(data.timetables);
+      }
+    } catch (err) {
+      console.error('Error fetching class timetables:', err);
+    } finally {
+      setCtLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchSchedules();
     fetchAdminAndNotifications();
+    fetchClassTimetables();
   }, [studentUsn]);
 
   // Auto-calculate day of week and duration when date/time changes
@@ -316,27 +699,9 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
     const combinedSemester = formSemesters.join(', ');
     const combinedDepartment = formDepartments.join(', ');
 
-    // Client-side validations
-    if (!combinedSubjectCode || !formSubjectName || !formExamDate) {
-      setFormError('Please enter at least one Subject Code, Subject Name, and Exam Date.');
-      return;
-    }
-    if (formSemesters.length === 0) {
-      setFormError('Please select at least one Semester using the check mark boxes.');
-      return;
-    }
-    if (formDepartments.length === 0) {
-      setFormError('Please select at least one Department / Branch using the check mark boxes.');
-      return;
-    }
-
-    // Validate USN ranges format
+    // Validate USN ranges format only if both bounds are entered
     for (let i = 0; i < formRooms.length; i++) {
       const r = formRooms[i];
-      if (!r.roomNumber) {
-        setFormError(`Please enter a Room Number for Allocation #${i + 1}`);
-        return;
-      }
       if (r.startUsn && r.endUsn && r.startUsn > r.endUsn) {
         setFormError(`Allocation #${i + 1}: Starting USN (${r.startUsn}) cannot be greater than Ending USN (${r.endUsn}).`);
         return;
@@ -401,19 +766,6 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
     const combinedSubjectCode = formSubjectCodes.map(c => c.trim()).filter(Boolean).join(', ');
     const combinedSemester = formSemesters.join(', ');
     const combinedDepartment = formDepartments.join(', ');
-
-    if (!combinedSubjectCode || !formSubjectName || !formExamDate) {
-      setFormError('Please enter at least one Subject Code, Subject Name, and Exam Date.');
-      return;
-    }
-    if (formSemesters.length === 0) {
-      setFormError('Please select at least one Semester using the check mark boxes.');
-      return;
-    }
-    if (formDepartments.length === 0) {
-      setFormError('Please select at least one Department / Branch using the check mark boxes.');
-      return;
-    }
 
     try {
       const token = localStorage.getItem('campus360_token');
@@ -620,6 +972,72 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
       });
       fetchAdminAndNotifications();
     } catch {}
+  };
+
+  // Permanently Delete One or All Exam Bulletins Everywhere (Admin / Allotted Exam Admin)
+  const handleDeleteNotification = async (id, label = 'this exam announcement') => {
+    const confirmMsg = id === 'all'
+      ? 'Are you sure you want to PERMANENTLY DELETE ALL exam announcements and bulletins for EVERY student, faculty, and admin?'
+      : `Are you sure you want to PERMANENTLY DELETE ${label} for EVERY user in the system?`;
+    if (!window.confirm(confirmMsg)) return;
+
+    try {
+      const token = localStorage.getItem('campus360_token');
+      const res = await fetch(`/api/exams/notifications/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          creatorEmail: currentUser?.email || 'vinay2026@gmail.com',
+          creatorId: currentUser?.id
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchAdminAndNotifications();
+      } else {
+        alert(data.message || 'Failed to delete notification.');
+      }
+    } catch (err) {
+      alert('Failed to delete notification: ' + err.message);
+    }
+  };
+
+  // Permanently Delete ALL Exam Schedules, Room Allocations & Bulletins Everywhere
+  const handleDeleteAllExamData = async () => {
+    if (!window.confirm('WARNING: This will PERMANENTLY DELETE all exam schedules, room allocations, and exam announcements/bulletins everywhere for ALL students, faculty, and admins. Continue?')) {
+      return;
+    }
+    try {
+      const token = localStorage.getItem('campus360_token');
+      const res = await fetch('/api/exams/data/all', {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          creatorEmail: currentUser?.email || 'vinay2026@gmail.com',
+          creatorId: currentUser?.id
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSchedules([]);
+        setClassTimetables([]);
+        setNotifications([]);
+        setUnreadCount(0);
+        fetchSchedules();
+        fetchClassTimetables();
+        fetchAdminAndNotifications();
+      } else {
+        alert(data.message || 'Failed to delete exam data.');
+      }
+    } catch (err) {
+      alert('Failed to delete exam data: ' + err.message);
+    }
   };
 
   // Handle Announcement Attachment Upload (Photo, PDF)
@@ -848,6 +1266,163 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
     return schedules.find(s => s.isNextDay && s.status !== 'cancelled') || null;
   }, [schedules]);
 
+  const getExamFileUrls = (attachmentUrl, attachmentName) => {
+    if (!attachmentUrl) return { viewUrl: '', downloadUrl: '' };
+    if (attachmentUrl.startsWith('/static/uploads/exams/')) {
+      const storedName = attachmentUrl.split('/').pop();
+      const base = `/api/exams/files/${encodeURIComponent(storedName)}`;
+      return {
+        viewUrl: base,
+        downloadUrl: `${base}?download=1&name=${encodeURIComponent(attachmentName || storedName)}`
+      };
+    }
+    return { viewUrl: attachmentUrl, downloadUrl: attachmentUrl };
+  };
+
+  const handleClassTimetableFileUpload = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      setCtError('Timetable file size must be less than 15 MB.');
+      return;
+    }
+    setCtUploadingFile(true);
+    setCtError('');
+    try {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const res = await fetch('/api/exams/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            filename: file.name,
+            fileData: reader.result,
+            documentType: 'Class Timetable PDF'
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          setCtAttachmentUrl(data.url);
+          setCtAttachmentName(data.originalName || data.filename);
+        } else {
+          setCtError(data.message || 'File upload failed.');
+        }
+        setCtUploadingFile(false);
+      };
+      reader.readAsDataURL(file);
+    } catch (err) {
+      setCtError('Failed to read file: ' + err.message);
+      setCtUploadingFile(false);
+    }
+  };
+
+  const handleCreateClassTimetable = async (e) => {
+    e.preventDefault();
+    setCtError('');
+    setCtSuccess('');
+    if (!ctAttachmentUrl) {
+      setCtError('Please upload a Class Timetable PDF (or image) first.');
+      return;
+    }
+    setCtSubmitting(true);
+    try {
+      const token = localStorage.getItem('campus360_token');
+      const res = await fetch('/api/exams/class-timetables', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          title: ctTitle.trim(),
+          department: ctDepartment,
+          semester: ctSemester,
+          section: ctSection.trim(),
+          academicYear: ctAcademicYear.trim(),
+          classRoom: ctClassRoom.trim(),
+          effectiveFrom: ctEffectiveFrom,
+          notes: ctNotes.trim(),
+          attachmentUrl: ctAttachmentUrl,
+          attachmentName: ctAttachmentName,
+          creatorEmail: currentUser?.email || 'vinay2026@gmail.com',
+          creatorName: currentUser?.name || 'Vinay (Allotted Exam Admin)'
+        })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setCtError(data.message || 'Failed to publish Class Timetable PDF.');
+        return;
+      }
+      setCtSuccess('Class Timetable PDF uploaded & published for students!');
+      fetchClassTimetables();
+      fetchAdminAndNotifications();
+      setTimeout(() => {
+        setShowClassTimetableModal(false);
+        setCtTitle('');
+        setCtSection('');
+        setCtClassRoom('');
+        setCtEffectiveFrom('');
+        setCtNotes('');
+        setCtAttachmentUrl('');
+        setCtAttachmentName('');
+        setCtSuccess('');
+        setActiveTab('class-timetables');
+      }, 900);
+    } catch (err) {
+      setCtError('Network error: ' + err.message);
+    } finally {
+      setCtSubmitting(false);
+    }
+  };
+
+  const handleDeleteClassTimetable = async (ct) => {
+    if (!window.confirm(`Delete Class Timetable "${ct.title}" (${ct.department} • ${ct.semester})?`)) {
+      return;
+    }
+    try {
+      const token = localStorage.getItem('campus360_token');
+      const res = await fetch(`/api/exams/class-timetables/${ct.id}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          creatorEmail: currentUser?.email || 'vinay2026@gmail.com',
+          creatorId: currentUser?.id
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchClassTimetables();
+        fetchAdminAndNotifications();
+      } else {
+        alert(data.message || 'Failed to delete class timetable.');
+      }
+    } catch (err) {
+      alert('Failed to delete class timetable: ' + err.message);
+    }
+  };
+
+  // Filtered Class Timetable PDFs (by Branch Name + Current Semester + Search)
+  const filteredClassTimetables = useMemo(() => {
+    return classTimetables.filter((ct) => {
+      const matchesBranch = ctBranchFilter === 'All' || (ct.department || '').toLowerCase().includes(ctBranchFilter.toLowerCase());
+      const matchesSem = ctSemFilter === 'All' || (ct.semester || '').toLowerCase().includes(ctSemFilter.toLowerCase());
+      const q = ctSearch.trim().toLowerCase();
+      const matchesSearch = !q || (
+        (ct.title || '').toLowerCase().includes(q) ||
+        (ct.department || '').toLowerCase().includes(q) ||
+        (ct.semester || '').toLowerCase().includes(q) ||
+        (ct.section || '').toLowerCase().includes(q) ||
+        (ct.classRoom || '').toLowerCase().includes(q) ||
+        (ct.academicYear || '').toLowerCase().includes(q) ||
+        (ct.attachmentName || '').toLowerCase().includes(q)
+      );
+      return matchesBranch && matchesSem && matchesSearch;
+    });
+  }, [classTimetables, ctBranchFilter, ctSemFilter, ctSearch]);
+
   // Student's personalized examinations list
   const studentAllocatedExams = useMemo(() => {
     if (!studentUsn) return [];
@@ -913,23 +1488,36 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
               )}
             </button>
 
-            {/* Exam Admin: Publish Schedule Button */}
+            {/* Exam Admin: Publish Schedule & Upload Class Timetable Buttons */}
             {effectiveIsAdmin && (
-              <button
-                onClick={() => {
-                  setFormSubjectCodes(['', '', '']);
-                  setFormSubjectName('');
-                  setFormSemesters([]);
-                  setFormDepartments([]);
-                  setFormError('');
-                  setFormSuccess('');
-                  setShowCreateModal(true);
-                }}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-xs shadow-[0_0_20px_rgba(0,242,254,0.4)] transition-all cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Publish Exam Schedule</span>
-              </button>
+              <>
+                <button
+                  onClick={() => {
+                    setCtError('');
+                    setCtSuccess('');
+                    setShowClassTimetableModal(true);
+                  }}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 font-bold text-xs transition-all cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload Class Timetable PDF</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setFormSubjectCodes(['', '', '']);
+                    setFormSubjectName('');
+                    setFormSemesters([]);
+                    setFormDepartments([]);
+                    setFormError('');
+                    setFormSuccess('');
+                    setShowCreateModal(true);
+                  }}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-xs shadow-[0_0_20px_rgba(0,242,254,0.4)] transition-all cursor-pointer"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Publish Exam Schedule</span>
+                </button>
+              </>
             )}
 
             {/* Main Admin: Assign Exam Admin Button */}
@@ -1183,6 +1771,25 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
               <span>Complete Timetable</span>
             </button>
 
+            <button
+              onClick={() => setActiveTab('class-timetables')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'class-timetables'
+                  ? 'bg-emerald-500 text-black shadow-[0_0_15px_rgba(16,185,129,0.4)]'
+                  : 'bg-[#08152e] text-slate-300 hover:text-white border border-cyan-500/20'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Class Timetable PDFs</span>
+              {classTimetables.length > 0 && (
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                  activeTab === 'class-timetables' ? 'bg-black/20 text-black' : 'bg-emerald-500/20 text-emerald-300'
+                }`}>
+                  {classTimetables.length}
+                </span>
+              )}
+            </button>
+
             {studentUsn && (
               <button
                 onClick={() => setActiveTab('my-room')}
@@ -1311,20 +1918,42 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                       : "The Allotted Exam Administrator has not published any examination schedules yet. When official schedules are entered and uploaded, they will appear here automatically."}
                   </p>
                 </div>
-                {isAssignedExamAdmin && (
-                  <div>
-                    <button
-                      onClick={() => {
-                        resetForm();
-                        setShowCreateModal(true);
-                      }}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black text-xs shadow-[0_0_20px_rgba(0,242,254,0.3)] transition-all cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>+ Publish First Examination Schedule</span>
-                    </button>
-                  </div>
-                )}
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  {effectiveIsAdmin && (
+                    <>
+                      <button
+                        onClick={() => {
+                          resetForm();
+                          setShowCreateModal(true);
+                        }}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black text-xs shadow-[0_0_20px_rgba(0,242,254,0.3)] transition-all cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Publish First Examination Schedule</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCtError('');
+                          setCtSuccess('');
+                          setShowClassTimetableModal(true);
+                        }}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-black font-black text-xs shadow-lg transition-all cursor-pointer"
+                      >
+                        <Upload className="w-4 h-4" />
+                        <span>Upload Class Timetable PDF</span>
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('class-timetables')}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-bold text-xs transition-all cursor-pointer"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>Browse Class Timetable PDFs ({classTimetables.length})</span>
+                  </button>
+                </div>
               </div>
             ) : filteredSchedules.length === 0 ? (
               <div className="p-8 rounded-2xl bg-[#08152e] border border-cyan-500/20 text-center text-slate-400 text-xs space-y-2">
@@ -1438,20 +2067,34 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                       </div>
 
                       {/* Attached Document Download / Preview */}
-                      {schedule.attachmentUrl && (
-                        <div className="flex items-center gap-2">
-                          <a
-                            href={schedule.attachmentUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            download
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 font-bold text-xs transition-all cursor-pointer"
-                          >
-                            <Download className="w-3.5 h-3.5" />
-                            <span>Download {schedule.documentType || 'Timetable'}</span>
-                          </a>
-                        </div>
-                      )}
+                      {schedule.attachmentUrl && (() => {
+                        const urls = getExamFileUrls(schedule.attachmentUrl, schedule.attachmentName);
+                        return (
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setPreviewDoc({
+                                title: `${schedule.subjectCode} • ${schedule.documentType || 'Timetable Document'}`,
+                                url: urls.viewUrl,
+                                downloadUrl: urls.downloadUrl,
+                                name: schedule.attachmentName || 'Timetable.pdf'
+                              })}
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-cyan-500/20 text-slate-200 font-bold text-xs transition-all cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5 text-cyan-400" />
+                              <span>Preview</span>
+                            </button>
+                            <a
+                              href={urls.downloadUrl}
+                              download={schedule.attachmentName || 'Timetable.pdf'}
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 font-bold text-xs transition-all cursor-pointer"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>Download {schedule.documentType || 'Timetable'}</span>
+                            </a>
+                          </div>
+                        );
+                      })()}
                     </div>
 
                     {/* Room & Laboratory Allocation Matrix (Requirement 3 & 6) */}
@@ -1495,18 +2138,29 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                                 </div>
                               </div>
 
-                              <button
-                                onClick={() => handleFindExamRoom(room, schedule)}
-                                className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${
-                                  isAllocatedToUser
-                                    ? 'bg-emerald-500 hover:bg-emerald-400 text-black shadow-md'
-                                    : 'bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-400/30'
-                                }`}
-                                title="Open Campus Indoor Navigation"
-                              >
-                                <Compass className="w-3.5 h-3.5" />
-                                <span>Find</span>
-                              </button>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => setDiagramModalData({ room, schedule })}
+                                  className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/30 text-xs font-bold flex items-center gap-1 transition-all cursor-pointer"
+                                  title="View Room Bench & Student Seating Diagram"
+                                >
+                                  <Layers className="w-3.5 h-3.5" />
+                                  <span>Diagram</span>
+                                </button>
+                                <button
+                                  onClick={() => handleFindExamRoom(room, schedule)}
+                                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-all cursor-pointer ${
+                                    isAllocatedToUser
+                                      ? 'bg-emerald-500 hover:bg-emerald-400 text-black shadow-md'
+                                      : 'bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-400/30'
+                                  }`}
+                                  title="Open Campus Indoor Navigation"
+                                >
+                                  <Compass className="w-3.5 h-3.5" />
+                                  <span>Find</span>
+                                </button>
+                              </div>
                             </div>
                           );
                         })}
@@ -1521,6 +2175,214 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                     </div>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* -------------------------------------------------------------
+            TAB 1B: CLASS TIMETABLE PDFs (Branch + Current Semester)
+        ------------------------------------------------------------- */}
+        {activeTab === 'class-timetables' && (
+          <div className="space-y-4 text-left">
+            {/* Header & Admin Upload Callout */}
+            <div className="p-4 sm:p-5 rounded-2xl bg-[#08152e] border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-black text-white flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-emerald-400" />
+                  <span>Class Timetable PDFs (Branch &amp; Semester Wise)</span>
+                </h2>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Students can select their <strong>Branch Name</strong> and <strong>Current Semester</strong> below to view and download their official class timetable PDF.
+                </p>
+              </div>
+              {effectiveIsAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCtError('');
+                    setCtSuccess('');
+                    setShowClassTimetableModal(true);
+                  }}
+                  className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-black font-black text-xs shadow-md transition-all cursor-pointer"
+                >
+                  <Upload className="w-4 h-4" />
+                  <span>+ Upload Class Timetable PDF</span>
+                </button>
+              )}
+            </div>
+
+            {/* Filter Bar: Branch Name + Current Semester + Quick Search */}
+            <div className="p-4 rounded-2xl bg-[#08152e] border border-cyan-500/20 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Branch Name</label>
+                <select
+                  value={ctBranchFilter}
+                  onChange={(e) => setCtBranchFilter(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#040b19] border border-cyan-500/30 text-slate-200 text-xs outline-none focus:border-emerald-400"
+                >
+                  <option value="All">All Branches</option>
+                  {DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Current Semester</label>
+                <select
+                  value={ctSemFilter}
+                  onChange={(e) => setCtSemFilter(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#040b19] border border-cyan-500/30 text-slate-200 text-xs outline-none focus:border-emerald-400"
+                >
+                  <option value="All">All Semesters</option>
+                  {SEMESTERS.map(s => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+
+              <div className="lg:col-span-2">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Search Section / Room / Title</label>
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                    <input
+                      type="text"
+                      value={ctSearch}
+                      onChange={(e) => setCtSearch(e.target.value)}
+                      placeholder="e.g. Section A, Room 204, filename..."
+                      className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#040b19] border border-cyan-500/30 text-white placeholder-slate-500 text-xs outline-none focus:border-emerald-400"
+                    />
+                  </div>
+                  {(ctBranchFilter !== 'All' || ctSemFilter !== 'All' || ctSearch) && (
+                    <button
+                      type="button"
+                      onClick={() => { setCtBranchFilter('All'); setCtSemFilter('All'); setCtSearch(''); }}
+                      className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Results List */}
+            {ctLoading ? (
+              <div className="py-12 text-center text-xs text-slate-400">Loading uploaded class timetable PDFs...</div>
+            ) : filteredClassTimetables.length === 0 ? (
+              <div className="p-12 rounded-3xl bg-[#08152e]/90 border border-cyan-500/20 text-center space-y-4">
+                <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-400/30 flex items-center justify-center mx-auto text-emerald-400">
+                  <FileText className="w-8 h-8" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-white">
+                    {classTimetables.length === 0
+                      ? 'No Class Timetable PDFs Uploaded Yet'
+                      : 'No Class Timetable Matches This Branch & Semester'}
+                  </h3>
+                  <p className="text-xs text-slate-400 max-w-md mx-auto mt-1 leading-relaxed">
+                    {classTimetables.length === 0
+                      ? (effectiveIsAdmin
+                        ? 'Click "+ Upload Class Timetable PDF" above to select Branch Name, Current Semester, Section/Room details, and upload the official timetable PDF.'
+                        : 'Once the Allotted Admin uploads your branch and semester class timetable PDF, you can filter and download it right here.')
+                      : 'Try selecting a different Branch Name or Semester above, or reset filters to view all uploaded class timetables.'}
+                  </p>
+                </div>
+                {effectiveIsAdmin && classTimetables.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCtError('');
+                      setCtSuccess('');
+                      setShowClassTimetableModal(true);
+                    }}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-black font-black text-xs shadow-lg cursor-pointer"
+                  >
+                    <Upload className="w-4 h-4" />
+                    <span>Upload First Class Timetable PDF</span>
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredClassTimetables.map((ct) => {
+                  const urls = getExamFileUrls(ct.attachmentUrl, ct.attachmentName);
+                  return (
+                    <div
+                      key={ct.id}
+                      className="p-5 rounded-2xl bg-[#08152e] border border-emerald-500/25 hover:border-emerald-400/50 transition-all flex flex-col justify-between gap-4 shadow-lg"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-black">
+                              {ct.semester}
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/30 text-[10px] font-bold">
+                              {ct.department}
+                            </span>
+                            {ct.section && (
+                              <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 text-[10px] font-bold">
+                                Sec: {ct.section}
+                              </span>
+                            )}
+                          </div>
+                          {effectiveIsAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteClassTimetable(ct)}
+                              className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition-colors cursor-pointer"
+                              title="Delete Class Timetable PDF"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+
+                        <div>
+                          <h3 className="text-base font-black text-white">{ct.title}</h3>
+                          <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-300 mt-1">
+                            {ct.academicYear && <span>Academic Year: <strong className="text-white">{ct.academicYear}</strong></span>}
+                            {ct.classRoom && <span>Room: <strong className="text-cyan-300">{ct.classRoom}</strong></span>}
+                            {ct.effectiveFrom && <span>Effective: <strong className="text-amber-300">{ct.effectiveFrom}</strong></span>}
+                          </div>
+                          {ct.notes && (
+                            <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">{ct.notes}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="pt-3 border-t border-cyan-500/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                        <div className="text-[10px] text-slate-400 min-w-0">
+                          <div className="truncate font-mono text-slate-300">{ct.attachmentName}</div>
+                          <div>Uploaded by <strong className="text-white">{ct.uploadedByName}</strong> • {formatSystemDateTime(ct.createdAt)}</div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewDoc({
+                              title: `${ct.title} (${ct.semester})`,
+                              url: urls.viewUrl,
+                              downloadUrl: urls.downloadUrl,
+                              name: ct.attachmentName || 'Class_Timetable.pdf'
+                            })}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-cyan-500/20 text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-cyan-400" />
+                            <span>View PDF</span>
+                          </button>
+                          <a
+                            href={urls.downloadUrl}
+                            download={ct.attachmentName || 'Class_Timetable.pdf'}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black shadow-md transition-colors cursor-pointer"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Download PDF</span>
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1585,20 +2447,33 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                         </div>
                       </div>
 
-                      <div className="p-3.5 rounded-xl bg-[#030d1c] border border-emerald-500/30 flex items-center justify-between gap-3">
-                        <div>
-                          <div className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Your Hall:</div>
-                          <div className="text-sm font-black text-white">{room.roomNumber} ({room.floor})</div>
-                          <div className="text-xs text-slate-400">{room.buildingName}</div>
-                          <div className="text-[11px] font-mono text-cyan-300 mt-1">Allocation Range: {room.usnRange}</div>
+                      <div className="p-3.5 rounded-xl bg-[#030d1c] border border-emerald-500/30 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <div className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Your Hall:</div>
+                            <div className="text-sm font-black text-white">{room.roomNumber} ({room.floor})</div>
+                            <div className="text-xs text-slate-400">{room.buildingName}</div>
+                            <div className="text-[11px] font-mono text-cyan-300 mt-1">Allocation Range: {room.usnRange}</div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setDiagramModalData({ room, schedule: s })}
+                              className="px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 font-black text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                            >
+                              <Layers className="w-4 h-4" />
+                              Bench Diagram
+                            </button>
+                            <button
+                              onClick={() => handleFindExamRoom(room, s)}
+                              className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs flex items-center gap-1.5 shadow-lg transition-all cursor-pointer"
+                            >
+                              <Compass className="w-4 h-4" />
+                              Find Room
+                            </button>
+                          </div>
                         </div>
-                        <button
-                          onClick={() => handleFindExamRoom(room, s)}
-                          className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs flex items-center gap-1.5 shadow-lg transition-all cursor-pointer"
-                        >
-                          <Compass className="w-4 h-4" />
-                          Find Room
-                        </button>
+                        <ExamRoomBenchDiagram room={room} schedule={s} studentUsn={studentUsn} compact />
                       </div>
                     </div>
                   );
@@ -1629,8 +2504,8 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 self-stretch sm:self-auto">
-                {isAssignedExamAdmin && (
+              <div className="flex flex-wrap items-center gap-2 self-stretch sm:self-auto">
+                {effectiveIsAdmin && (
                   <button
                     onClick={() => {
                       setAnnounceError('');
@@ -1641,6 +2516,16 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                   >
                     <Plus className="w-4 h-4" />
                     <span>Post Exam Notice</span>
+                  </button>
+                )}
+
+                {effectiveIsAdmin && notifications.length > 0 && (
+                  <button
+                    onClick={() => handleDeleteNotification('all')}
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/35 border border-red-500/40 text-red-300 text-xs font-bold transition-all cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete All Notices</span>
                   </button>
                 )}
 
@@ -1714,13 +2599,27 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                         )}
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="text-[11px] text-slate-400">{notif.date} • {notif.time}</span>
+                        <span className="text-[11px] text-slate-400">
+                          {notif.createdAt
+                            ? `${formatSystemDate(notif.createdAt)} • ${formatSystemTime(notif.createdAt)}`
+                            : `${notif.date} • ${notif.time}`}
+                        </span>
                         {!notif.isRead && (
                           <button
                             onClick={() => handleMarkNotifRead(notif.id)}
                             className="text-[10px] font-bold text-cyan-400 hover:underline cursor-pointer"
                           >
                             Mark Read
+                          </button>
+                        )}
+                        {effectiveIsAdmin && (
+                          <button
+                            onClick={() => handleDeleteNotification(notif.id, `"${notif.title}"`)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/30 border border-red-500/30 text-red-300 text-[10px] font-bold transition-all cursor-pointer"
+                            title="Delete permanently for all users"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Delete</span>
                           </button>
                         )}
                       </div>
@@ -1761,7 +2660,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                     </h3>
                     <p className="text-xs text-slate-300">
                       {adminInfo.currentAdmin ? (
-                        <>Email: <strong className="text-cyan-300">{adminInfo.currentAdmin.email}</strong> • Dept: {adminInfo.currentAdmin.department} • Assigned: {adminInfo.currentAdmin.assignedAt}</>
+                        <>Email: <strong className="text-cyan-300">{adminInfo.currentAdmin.email}</strong> • Dept: {adminInfo.currentAdmin.department} • Assigned: {formatSystemDateTime(adminInfo.currentAdmin.assignedAt)}</>
                       ) : (
                         'Main Admin currently maintains direct authority over the Exam Management System.'
                       )}
@@ -1804,6 +2703,28 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
               )}
             </div>
 
+            {/* Danger Zone: Permanently Delete Entire Exam Data Everywhere */}
+            {effectiveIsAdmin && (
+              <div className="p-5 rounded-2xl bg-[#160b14] border border-red-500/35 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-sm font-black text-red-300 flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-red-400" />
+                    <span>Clear Entire Exam Management Data (Everywhere)</span>
+                  </h3>
+                  <p className="text-xs text-slate-300 mt-1">
+                    Permanently deletes all published exam schedules, room allocations, and exam bulletin notifications across all Student, Faculty, and Admin views.
+                  </p>
+                </div>
+                <button
+                  onClick={handleDeleteAllExamData}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-black text-xs shadow-lg transition-all cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>Delete Entire Exam Data</span>
+                </button>
+              </div>
+            )}
+
             {/* Audit & Activity Logs (Requirement 2 & 9) */}
             <div className="p-5 rounded-2xl bg-[#08152e] border border-cyan-500/20">
               <h3 className="text-sm font-black text-white mb-1">Exam Administration Activity Trail</h3>
@@ -1819,7 +2740,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                         <span className="font-mono font-bold text-cyan-300 mr-2">{log.action}:</span>
                         <span className="text-slate-200">{log.details}</span>
                       </div>
-                      <span className="text-[10px] text-slate-400 shrink-0 ml-3">{log.createdAt}</span>
+                      <span className="text-[10px] text-slate-400 shrink-0 ml-3">{formatSystemDateTime(log.createdAt)}</span>
                     </div>
                   ))}
                 </div>
@@ -1877,17 +2798,16 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                   {/* Subject Code Slots (Up to 3 Subject Codes) */}
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                      Subject Code(s) * <span className="text-[10px] text-cyan-400 font-normal">(Enter primary subject code, plus options for 2nd or 3rd subject codes if combined session)</span>
+                      Subject Code(s) <span className="text-[10px] text-cyan-400 font-normal">(Optional — enter up to 3 subject codes if applicable)</span>
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <div>
                         <div className="text-[10px] text-slate-400 mb-1 flex items-center justify-between">
-                          <span>Subject Code 1 (Primary) *</span>
-                          <span className="text-cyan-400 font-mono text-[9px]">Required</span>
+                          <span>Subject Code 1</span>
+                          <span className="text-slate-500 font-mono text-[9px]">Slot 1</span>
                         </div>
                         <input
                           type="text"
-                          required
                           placeholder="e.g. BCS501"
                           value={formSubjectCodes[0]}
                           onChange={(e) => handleSubjectCodeChange(0, e.target.value)}
@@ -1938,10 +2858,9 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                   {/* Subject Name & Examination Type */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Subject Name(s) *</label>
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Subject Name(s)</label>
                       <input
                         type="text"
-                        required
                         placeholder="e.g. Computer Networks / Database Management"
                         value={formSubjectName}
                         onChange={(e) => setFormSubjectName(e.target.value)}
@@ -1949,7 +2868,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Examination Type *</label>
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Examination Type</label>
                       <select
                         value={formExamType}
                         onChange={(e) => setFormExamType(e.target.value)}
@@ -1964,7 +2883,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <label className="block text-[11px] font-semibold text-slate-300">
-                        Semester * <span className="text-[10px] text-cyan-400 font-normal">(Click check mark boxes to select or deselect)</span>
+                        Semester <span className="text-[10px] text-cyan-400 font-normal">(Click check mark boxes to select or deselect)</span>
                       </label>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border transition-colors ${
                         formSemesters.length > 0
@@ -2004,7 +2923,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <label className="block text-[11px] font-semibold text-slate-300">
-                        Department / Branch * <span className="text-[10px] text-cyan-400 font-normal">(Click check mark boxes to select or deselect branches)</span>
+                        Department / Branch <span className="text-[10px] text-cyan-400 font-normal">(Click check mark boxes to select or deselect branches)</span>
                       </label>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border transition-colors ${
                         formDepartments.length > 0
@@ -2046,17 +2965,16 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                   <div className="text-[11px] font-black uppercase tracking-wider text-cyan-300">2. Date, Timings & Duration</div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Exam Date *</label>
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Exam Date</label>
                       <input
                         type="date"
-                        required
                         value={formExamDate}
                         onChange={(e) => setFormExamDate(e.target.value)}
                         className="w-full px-3 py-2 rounded-xl bg-[#08152e] border border-cyan-500/30 text-white text-xs outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Session *</label>
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Session</label>
                       <select
                         value={formSession}
                         onChange={(e) => setFormSession(e.target.value)}
@@ -2066,10 +2984,9 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Start Time (AM/PM) *</label>
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Start Time (AM/PM)</label>
                       <input
                         type="text"
-                        required
                         placeholder="09:30 AM"
                         value={formStartTime}
                         onChange={(e) => setFormStartTime(e.target.value)}
@@ -2077,10 +2994,9 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">End Time (AM/PM) *</label>
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">End Time (AM/PM)</label>
                       <input
                         type="text"
-                        required
                         placeholder="12:00 PM"
                         value={formEndTime}
                         onChange={(e) => setFormEndTime(e.target.value)}
@@ -2133,23 +3049,36 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                       <div key={idx} className="p-3.5 rounded-xl bg-[#08152e] border border-cyan-500/20 space-y-2.5">
                         <div className="flex items-center justify-between text-xs font-bold text-cyan-300">
                           <span>Room Allocation #{idx + 1}</span>
-                          {formRooms.length > 1 && (
+                          <div className="flex items-center gap-2">
                             <button
                               type="button"
-                              onClick={() => handleRemoveRoom(idx)}
-                              className="text-red-400 hover:text-red-300 p-1 cursor-pointer"
+                              onClick={() => setPreviewRoomIdx(previewRoomIdx === idx ? null : idx)}
+                              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-bold transition-colors cursor-pointer ${
+                                previewRoomIdx === idx
+                                  ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-200'
+                                  : 'bg-[#040b19] border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10'
+                              }`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <LayoutGrid className="w-3 h-3" />
+                              {previewRoomIdx === idx ? 'Hide Diagram' : 'Diagram Preview'}
                             </button>
-                          )}
+                            {formRooms.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveRoom(idx)}
+                                className="text-red-400 hover:text-red-300 p-1 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                           <div>
-                            <label className="block text-[10px] text-slate-400 mb-0.5">Building Name *</label>
+                            <label className="block text-[10px] text-slate-400 mb-0.5">Building Name</label>
                             <input
                               type="text"
-                              required
                               placeholder="e.g. CSE Block"
                               value={room.buildingName}
                               onChange={(e) => handleRoomChange(idx, 'buildingName', e.target.value)}
@@ -2157,10 +3086,9 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] text-slate-400 mb-0.5">Room Number *</label>
+                            <label className="block text-[10px] text-slate-400 mb-0.5">Room Number</label>
                             <input
                               type="text"
-                              required
                               placeholder="e.g. Room 101"
                               value={room.roomNumber}
                               onChange={(e) => handleRoomChange(idx, 'roomNumber', e.target.value)}
@@ -2168,7 +3096,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] text-slate-400 mb-0.5">Floor *</label>
+                            <label className="block text-[10px] text-slate-400 mb-0.5">Floor</label>
                             <select
                               value={room.floor}
                               onChange={(e) => handleRoomChange(idx, 'floor', e.target.value)}
@@ -2188,7 +3116,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] text-slate-400 mb-0.5">Starting USN *</label>
+                            <label className="block text-[10px] text-slate-400 mb-0.5">Starting USN</label>
                             <input
                               type="text"
                               placeholder="e.g. 4HG24CS001"
@@ -2198,7 +3126,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] text-slate-400 mb-0.5">Ending USN *</label>
+                            <label className="block text-[10px] text-slate-400 mb-0.5">Ending USN</label>
                             <input
                               type="text"
                               placeholder="e.g. 4HG24CS037"
@@ -2208,6 +3136,16 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                             />
                           </div>
                         </div>
+
+                        {previewRoomIdx === idx && (
+                          <div className="pt-2">
+                            <ExamRoomBenchDiagram
+                              room={room}
+                              schedule={{ department: formDepartments.join(', ') }}
+                              compact
+                            />
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -2316,17 +3254,16 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                   {/* Subject Code Slots (Up to 3 Subject Codes) */}
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                      Subject Code(s) * <span className="text-[10px] text-cyan-400 font-normal">(Enter primary subject code, plus options for 2nd or 3rd subject codes if combined session)</span>
+                      Subject Code(s) <span className="text-[10px] text-cyan-400 font-normal">(Optional — enter up to 3 subject codes if applicable)</span>
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <div>
                         <div className="text-[10px] text-slate-400 mb-1 flex items-center justify-between">
-                          <span>Subject Code 1 (Primary) *</span>
-                          <span className="text-cyan-400 font-mono text-[9px]">Required</span>
+                          <span>Subject Code 1</span>
+                          <span className="text-slate-500 font-mono text-[9px]">Slot 1</span>
                         </div>
                         <input
                           type="text"
-                          required
                           placeholder="e.g. BCS501"
                           value={formSubjectCodes[0]}
                           onChange={(e) => handleSubjectCodeChange(0, e.target.value)}
@@ -2377,10 +3314,9 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                   {/* Subject Name & Examination Type */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Subject Name(s) *</label>
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Subject Name(s)</label>
                       <input
                         type="text"
-                        required
                         placeholder="e.g. Computer Networks / Database Management"
                         value={formSubjectName}
                         onChange={(e) => setFormSubjectName(e.target.value)}
@@ -2388,7 +3324,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Examination Type *</label>
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Examination Type</label>
                       <select
                         value={formExamType}
                         onChange={(e) => setFormExamType(e.target.value)}
@@ -2403,7 +3339,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <label className="block text-[11px] font-semibold text-slate-300">
-                        Semester * <span className="text-[10px] text-cyan-400 font-normal">(Click check mark boxes to select or deselect)</span>
+                        Semester <span className="text-[10px] text-cyan-400 font-normal">(Click check mark boxes to select or deselect)</span>
                       </label>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border transition-colors ${
                         formSemesters.length > 0
@@ -2443,7 +3379,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <label className="block text-[11px] font-semibold text-slate-300">
-                        Department / Branch * <span className="text-[10px] text-cyan-400 font-normal">(Click check mark boxes to select or deselect branches)</span>
+                        Department / Branch <span className="text-[10px] text-cyan-400 font-normal">(Click check mark boxes to select or deselect branches)</span>
                       </label>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border transition-colors ${
                         formDepartments.length > 0
@@ -2485,17 +3421,16 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                   <div className="text-[11px] font-black uppercase tracking-wider text-cyan-300">2. Date, Timings & Duration</div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Exam Date *</label>
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Exam Date</label>
                       <input
                         type="date"
-                        required
                         value={formExamDate}
                         onChange={(e) => setFormExamDate(e.target.value)}
                         className="w-full px-3 py-2 rounded-xl bg-[#08152e] border border-cyan-500/30 text-white text-xs outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Session *</label>
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Session</label>
                       <select
                         value={formSession}
                         onChange={(e) => setFormSession(e.target.value)}
@@ -2505,20 +3440,18 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Start Time *</label>
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Start Time</label>
                       <input
                         type="text"
-                        required
                         value={formStartTime}
                         onChange={(e) => setFormStartTime(e.target.value)}
                         className="w-full px-3 py-2 rounded-xl bg-[#08152e] border border-cyan-500/30 text-white text-xs outline-none"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">End Time *</label>
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">End Time</label>
                       <input
                         type="text"
-                        required
                         value={formEndTime}
                         onChange={(e) => setFormEndTime(e.target.value)}
                         className="w-full px-3 py-2 rounded-xl bg-[#08152e] border border-cyan-500/30 text-white text-xs outline-none"
@@ -2572,21 +3505,35 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                             <Building2 className="w-3.5 h-3.5" />
                             Room Allocation #{idx + 1}
                           </span>
-                          {formRooms.length > 1 && (
+                          <div className="flex items-center gap-2">
                             <button
                               type="button"
-                              onClick={() => handleRemoveRoom(idx)}
-                              className="text-red-400 hover:text-red-300 p-1 cursor-pointer"
-                              title="Remove this room"
+                              onClick={() => setPreviewRoomIdx(previewRoomIdx === `edit-${idx}` ? null : `edit-${idx}`)}
+                              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-bold transition-colors cursor-pointer ${
+                                previewRoomIdx === `edit-${idx}`
+                                  ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-200'
+                                  : 'bg-[#040b19] border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10'
+                              }`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <LayoutGrid className="w-3 h-3" />
+                              {previewRoomIdx === `edit-${idx}` ? 'Hide Diagram' : 'Diagram Preview'}
                             </button>
-                          )}
+                            {formRooms.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveRoom(idx)}
+                                className="text-red-400 hover:text-red-300 p-1 cursor-pointer"
+                                title="Remove this room"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </div>
 
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
                           <div>
-                            <label className="block text-[10px] text-slate-400 mb-0.5">Building Block *</label>
+                            <label className="block text-[10px] text-slate-400 mb-0.5">Building Block</label>
                             <input
                               type="text"
                               value={room.buildingName}
@@ -2595,7 +3542,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] text-slate-400 mb-0.5">Room / Hall *</label>
+                            <label className="block text-[10px] text-slate-400 mb-0.5">Room / Hall</label>
                             <input
                               type="text"
                               value={room.roomNumber}
@@ -2604,7 +3551,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] text-slate-400 mb-0.5">Floor *</label>
+                            <label className="block text-[10px] text-slate-400 mb-0.5">Floor</label>
                             <select
                               value={room.floor}
                               onChange={(e) => handleRoomChange(idx, 'floor', e.target.value)}
@@ -2614,7 +3561,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                             </select>
                           </div>
                           <div>
-                            <label className="block text-[10px] text-slate-400 mb-0.5">Starting USN *</label>
+                            <label className="block text-[10px] text-slate-400 mb-0.5">Starting USN</label>
                             <input
                               type="text"
                               value={room.startUsn}
@@ -2623,7 +3570,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] text-slate-400 mb-0.5">Ending USN *</label>
+                            <label className="block text-[10px] text-slate-400 mb-0.5">Ending USN</label>
                             <input
                               type="text"
                               value={room.endUsn}
@@ -2632,6 +3579,16 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                             />
                           </div>
                         </div>
+
+                        {previewRoomIdx === `edit-${idx}` && (
+                          <div className="pt-2">
+                            <ExamRoomBenchDiagram
+                              room={room}
+                              schedule={{ department: formDepartments.join(', ') }}
+                              compact
+                            />
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -2892,6 +3849,296 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL: EXAM ROOM BENCH & SEATING DIAGRAM */}
+        {diagramModalData && (
+          <div
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+            onClick={() => setDiagramModalData(null)}
+          >
+            <div
+              className="w-full max-w-2xl bg-[#0b1936] border border-cyan-400/40 rounded-2xl shadow-2xl overflow-hidden my-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-5 py-3.5 bg-[#061024] border-b border-cyan-500/20 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <LayoutGrid className="w-4 h-4 text-cyan-400 shrink-0" />
+                    <h3 className="text-sm font-black text-white truncate">
+                      {diagramModalData.room?.roomNumber || 'Exam Hall'} Seating & Bench Layout
+                    </h3>
+                  </div>
+                  <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                    {diagramModalData.schedule?.subjectCode ? `${diagramModalData.schedule.subjectCode} • ` : ''}
+                    {diagramModalData.schedule?.subjectName || 'Examination Seating Plan'}
+                    {diagramModalData.room?.buildingName ? ` • ${diagramModalData.room.buildingName}` : ''}
+                    {diagramModalData.room?.floor ? ` (${diagramModalData.room.floor})` : ''}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDiagramModalData(null)}
+                  className="p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors cursor-pointer shrink-0"
+                  title="Close Diagram"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-4 sm:p-5 max-h-[78vh] overflow-y-auto">
+                <ExamRoomBenchDiagram
+                  room={diagramModalData.room}
+                  schedule={diagramModalData.schedule}
+                  studentUsn={studentUsn}
+                />
+              </div>
+
+              <div className="px-5 py-3 bg-[#061024] border-t border-cyan-500/20 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const { room, schedule } = diagramModalData;
+                    setDiagramModalData(null);
+                    handleFindExamRoom(room, schedule);
+                  }}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-300 text-xs font-bold transition-colors cursor-pointer"
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>Find Room on Campus Map</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDiagramModalData(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL: UPLOAD CLASS TIMETABLE PDF (ALLOTTED ADMIN / MAIN ADMIN) */}
+        {showClassTimetableModal && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in overflow-y-auto"
+            onClick={() => setShowClassTimetableModal(false)}
+          >
+            <form
+              onSubmit={handleCreateClassTimetable}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-2xl rounded-3xl bg-[#07132a] border border-emerald-400/50 shadow-[0_0_50px_rgba(16,185,129,0.25)] p-6 space-y-4 text-left my-auto"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-cyan-500/20">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-300">
+                    <Upload className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-black text-white">Upload Class Timetable PDF</h2>
+                    <p className="text-[11px] text-slate-400">
+                      Students filter by <strong>Branch Name</strong> and <strong>Current Semester</strong> to view and download this PDF.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowClassTimetableModal(false)}
+                  className="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {ctError && (
+                <div className="p-3 rounded-xl bg-red-950/60 border border-red-500/40 text-red-200 text-xs">{ctError}</div>
+              )}
+              {ctSuccess && (
+                <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-xs">{ctSuccess}</div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 mb-1">Branch Name</label>
+                  <select
+                    value={ctDepartment}
+                    onChange={(e) => setCtDepartment(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-[#040b19] border border-cyan-500/30 text-white text-xs outline-none focus:border-emerald-400"
+                  >
+                    {DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 mb-1">Current Semester</label>
+                  <select
+                    value={ctSemester}
+                    onChange={(e) => setCtSemester(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-[#040b19] border border-cyan-500/30 text-white text-xs outline-none focus:border-emerald-400"
+                  >
+                    {SEMESTERS.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 mb-1">Timetable Title (Optional)</label>
+                  <input
+                    type="text"
+                    value={ctTitle}
+                    onChange={(e) => setCtTitle(e.target.value)}
+                    placeholder={`e.g. ${ctSemester} ${ctDepartment.split('&')[0].trim()} Timetable`}
+                    className="w-full px-3 py-2 rounded-xl bg-[#040b19] border border-cyan-500/30 text-white text-xs outline-none focus:border-emerald-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 mb-1">Section / Batch (Optional)</label>
+                  <input
+                    type="text"
+                    value={ctSection}
+                    onChange={(e) => setCtSection(e.target.value)}
+                    placeholder="e.g. Section A, All Sections"
+                    className="w-full px-3 py-2 rounded-xl bg-[#040b19] border border-cyan-500/30 text-white text-xs outline-none focus:border-emerald-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 mb-1">Academic Year (Optional)</label>
+                  <input
+                    type="text"
+                    value={ctAcademicYear}
+                    onChange={(e) => setCtAcademicYear(e.target.value)}
+                    placeholder="e.g. 2026-2027"
+                    className="w-full px-3 py-2 rounded-xl bg-[#040b19] border border-cyan-500/30 text-white text-xs outline-none focus:border-emerald-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 mb-1">Classroom / Hall (Optional)</label>
+                  <input
+                    type="text"
+                    value={ctClassRoom}
+                    onChange={(e) => setCtClassRoom(e.target.value)}
+                    placeholder="e.g. CSE Block Room 204"
+                    className="w-full px-3 py-2 rounded-xl bg-[#040b19] border border-cyan-500/30 text-white text-xs outline-none focus:border-emerald-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 mb-1">Effective From Date (Optional)</label>
+                  <input
+                    type="date"
+                    value={ctEffectiveFrom}
+                    onChange={(e) => setCtEffectiveFrom(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-[#040b19] border border-cyan-500/30 text-white text-xs outline-none focus:border-emerald-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-300 mb-1">Additional Notes / Credentials (Optional)</label>
+                  <input
+                    type="text"
+                    value={ctNotes}
+                    onChange={(e) => setCtNotes(e.target.value)}
+                    placeholder="e.g. Class Advisor / HOD Approved"
+                    className="w-full px-3 py-2 rounded-xl bg-[#040b19] border border-cyan-500/30 text-white text-xs outline-none focus:border-emerald-400"
+                  />
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-2xl bg-[#040b19] border border-emerald-500/30 space-y-2">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                  Select Class Timetable PDF File (Max 15 MB)
+                </label>
+                <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#08152e] border border-dashed border-emerald-400/50 hover:bg-emerald-500/10 text-emerald-200 text-xs font-bold cursor-pointer transition-all">
+                  <Upload className="w-4 h-4 text-emerald-400" />
+                  <span>
+                    {ctUploadingFile
+                      ? 'Uploading file...'
+                      : ctAttachmentName
+                        ? `Uploaded: ${ctAttachmentName}`
+                        : 'Click to Upload Timetable PDF (PDF, PNG, JPG)'}
+                  </span>
+                  <input
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg,.webp"
+                    onChange={handleClassTimetableFileUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowClassTimetableModal(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={ctSubmitting || ctUploadingFile || !ctAttachmentUrl}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 text-black font-black text-xs shadow-lg disabled:opacity-50 cursor-pointer"
+                >
+                  {ctSubmitting ? 'Publishing...' : 'Publish Class Timetable PDF'}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* MODAL: PDF & DOCUMENT PREVIEW / DOWNLOAD */}
+        {previewDoc && (
+          <div
+            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setPreviewDoc(null)}
+          >
+            <div
+              className="w-full max-w-4xl h-[86vh] bg-[#0b1936] border border-cyan-400/40 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-5 py-3.5 bg-[#061024] border-b border-cyan-500/20 flex items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <FileText className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <h3 className="text-sm font-black text-white truncate">{previewDoc.title}</h3>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <a
+                    href={previewDoc.downloadUrl || previewDoc.url}
+                    download={previewDoc.name || 'Timetable.pdf'}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black transition-colors cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download PDF</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewDoc(null)}
+                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <div className="flex-1 bg-[#040b19] p-2 overflow-hidden flex items-center justify-center">
+                {/\.(png|jpg|jpeg|webp)$/i.test(previewDoc.name || previewDoc.url || '') ? (
+                  <img
+                    src={previewDoc.url}
+                    alt={previewDoc.title}
+                    className="max-w-full max-h-full object-contain rounded-xl"
+                  />
+                ) : (
+                  <iframe
+                    src={previewDoc.url}
+                    title={previewDoc.title}
+                    className="w-full h-full rounded-xl border border-cyan-500/20 bg-white"
+                  />
+                )}
+              </div>
             </div>
           </div>
         )}

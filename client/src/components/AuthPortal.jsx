@@ -286,19 +286,43 @@ export default function AuthPortal({
     setLoading(true);
 
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          role: selectedRole,
-          identifier: identifier.trim(),
-          password
-        })
-      });
+      const loginPayload = {
+        role: selectedRole,
+        identifier: identifier.trim(),
+        password
+      };
 
-      const data = await parseJsonResponse(res);
+      let res = null;
+      let data = {};
+      try {
+        res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(loginPayload)
+        });
+        data = await parseJsonResponse(res);
+      } catch {
+        res = null;
+      }
 
-      if (!res.ok || !data.success) {
+      // If Express (5001) was unavailable/restarting, fall back directly to Flask auth endpoint (5000)
+      const needsDirectAuthFallback = (selectedRole === 'student' || selectedRole === 'faculty')
+        && (!res || res.status >= 502 || (res.status === 500 && !data?.message));
+
+      if (needsDirectAuthFallback) {
+        const directEndpoint = selectedRole === 'student' ? '/api/students/login' : '/api/faculty/login';
+        res = await fetch(directEndpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            identifier: identifier.trim(),
+            password
+          })
+        });
+        data = await parseJsonResponse(res);
+      }
+
+      if (!res || !res.ok || !data.success) {
         setErrorMessage(data.message || 'Invalid credentials. Access denied.');
         return;
       }
@@ -308,7 +332,7 @@ export default function AuthPortal({
       }
       onAuthSuccess(data.user);
     } catch {
-      setErrorMessage('Could not reach the sign-in service. Please try again.');
+      setErrorMessage('Could not reach the sign-in service. Make sure "python run.py" is running in your terminal and refresh the page.');
     } finally {
       setLoading(false);
     }

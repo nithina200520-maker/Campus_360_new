@@ -23,13 +23,16 @@ import {
   X,
   Phone,
   Shield,
-  Activity
+  Activity,
+  Settings,
+  Info
 } from 'lucide-react';
 
-function Tilt3DCard({ children, className = '', onClick }) {
+function Tilt3DCard({ children, className = '', onClick, reducedMotion = false }) {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
 
   const handleMouseMove = (e) => {
+    if (reducedMotion) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
@@ -49,7 +52,7 @@ function Tilt3DCard({ children, className = '', onClick }) {
       onClick={onClick}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      style={{
+      style={reducedMotion ? undefined : {
         transform: `perspective(1000px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg) translateZ(0px)`,
         transition: 'transform 0.15s ease-out, box-shadow 0.2s ease',
         transformStyle: 'preserve-3d'
@@ -66,6 +69,23 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showNotifModal, setShowNotifModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showAboutModal, setShowAboutModal] = useState(false);
+  const [settingsSavedMsg, setSettingsSavedMsg] = useState('');
+  const [appSettings, setAppSettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem('campus360_student_settings');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return {
+      campusAlerts: true,
+      examAlerts: true,
+      lostFoundAlerts: true,
+      canteenAlerts: true,
+      reducedMotion: false,
+      showQuickBadges: true,
+    };
+  });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [selectedModule, setSelectedModule] = useState(null);
   const [announcements, setAnnouncements] = useState([]);
@@ -243,13 +263,24 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
       return;
     }
 
-    if (target === 'settings') {
+    if (target === 'profile') {
       setShowProfileModal(true);
       return;
     }
 
-    if (target === 'about') {
+    if (target === 'settings') {
+      setSettingsSavedMsg('');
+      setShowSettingsModal(true);
+      return;
+    }
+
+    if (target === 'help') {
       setShowHelpModal(true);
+      return;
+    }
+
+    if (target === 'about') {
+      setShowAboutModal(true);
       return;
     }
 
@@ -310,7 +341,7 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
             </button>
 
             {sidebarOpen && (
-              <div className="absolute left-0 top-12 z-50 w-72 sm:w-80 rounded-3xl border border-cyan-400/40 bg-[#09152b]/95 p-4 shadow-[0_0_35px_rgba(0,242,254,0.28)] backdrop-blur-xl">
+              <div className="absolute left-0 top-12 z-50 w-72 sm:w-80 max-h-[82vh] overflow-y-auto rounded-3xl border border-cyan-400/40 bg-[#09152b]/95 p-4 shadow-[0_0_35px_rgba(0,242,254,0.28)] backdrop-blur-xl">
                 <div className="flex items-center justify-between gap-3 pb-3.5 mb-3 border-b border-cyan-500/20">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-cyan-600 to-blue-700 border border-cyan-400 flex items-center justify-center text-white font-extrabold shadow-[0_0_15px_rgba(0,242,254,0.5)]">
@@ -366,7 +397,7 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
                       <Box className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
                       <span>Lost &amp; Found</span>
                     </div>
-                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/30 text-cyan-300">AI</span>
+                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/30 text-cyan-300">Hub</span>
                   </button>
 
                   <button
@@ -395,7 +426,7 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
 
                   <button
                     type="button"
-                    onClick={() => handleSidebarAction('settings')}
+                    onClick={() => handleSidebarAction('profile')}
                     className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
                   >
                     <User className="w-4 h-4 text-cyan-400" />
@@ -420,11 +451,29 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
 
                   <button
                     type="button"
-                    onClick={() => handleSidebarAction('about')}
+                    onClick={() => handleSidebarAction('settings')}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
+                  >
+                    <Settings className="w-4 h-4 text-cyan-400" />
+                    <span>Settings</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSidebarAction('help')}
                     className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
                   >
                     <HelpCircle className="w-4 h-4 text-cyan-400" />
                     <span>Help &amp; Support</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSidebarAction('about')}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
+                  >
+                    <Info className="w-4 h-4 text-cyan-400" />
+                    <span>About App</span>
                   </button>
 
                   <div className="pt-2 mt-2 border-t border-cyan-500/20">
@@ -491,7 +540,7 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
                   Welcome, {currentUser?.name || "Nithin A"} 👋
                 </h1>
                 <p className="text-slate-300 text-sm sm:text-base leading-relaxed mb-4">
-                  Explore your campus with Campus 360 — 3D spatial turn-by-turn navigation, AI image-matched lost property recovery, and zero-wait priority canteen pre-booking.
+                  Explore your campus with Campus 360 — 3D spatial turn-by-turn navigation, direct lost &amp; found item recovery alerts, and zero-wait priority canteen pre-booking.
                 </p>
                 <div className="flex flex-wrap items-center gap-3 text-xs text-cyan-300 font-medium">
                   <span className="flex items-center gap-1.5 bg-[#060e20] px-3 py-1.5 rounded-lg border border-cyan-500/20">
@@ -527,6 +576,7 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
               return (
                 <Tilt3DCard 
                   key={idx}
+                  reducedMotion={appSettings.reducedMotion}
                   className={`p-4 rounded-2xl bg-[#09152b]/80 backdrop-blur-md border ${s.border} shadow-[0_0_15px_rgba(6,182,212,0.15)] flex items-center justify-between text-left`}
                 >
                   <div>
@@ -559,6 +609,7 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
               
               {/* Card 1: Campus Navigation */}
               <Tilt3DCard
+                reducedMotion={appSettings.reducedMotion}
                 onClick={() => onNavigate('navigation')}
                 className="group cursor-pointer p-5 rounded-3xl bg-[#09162e]/85 backdrop-blur-md border border-cyan-500/30 hover:border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_35px_rgba(0,242,254,0.45)] transition-all flex flex-col justify-between text-left"
               >
@@ -586,6 +637,7 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
 
               {/* Card 2: Lost & Found */}
               <Tilt3DCard
+                reducedMotion={appSettings.reducedMotion}
                 onClick={() => onNavigate('lost-found')}
                 className="group cursor-pointer p-5 rounded-3xl bg-[#09162e]/85 backdrop-blur-md border border-cyan-500/30 hover:border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_35px_rgba(0,242,254,0.45)] transition-all flex flex-col justify-between text-left"
               >
@@ -595,7 +647,7 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
                       <Box className="w-6 h-6 text-cyan-300" />
                     </div>
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-950/80 border border-cyan-400/30 text-cyan-300">
-                      AI Registry
+                      Community Hub
                     </span>
                   </div>
                   <h3 className="text-base font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">
@@ -613,6 +665,7 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
 
               {/* Card 3: Smart Canteen */}
               <Tilt3DCard
+                reducedMotion={appSettings.reducedMotion}
                 onClick={() => onNavigate('canteen')}
                 className="group cursor-pointer p-5 rounded-3xl bg-[#09162e]/85 backdrop-blur-md border border-cyan-500/30 hover:border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_35px_rgba(0,242,254,0.45)] transition-all flex flex-col justify-between text-left"
               >
@@ -640,6 +693,7 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
 
               {/* Card 4: Exam System & Seating */}
               <Tilt3DCard
+                reducedMotion={appSettings.reducedMotion}
                 onClick={() => onNavigate('exams')}
                 className="group cursor-pointer p-5 rounded-3xl bg-[#09162e]/85 backdrop-blur-md border border-cyan-500/30 hover:border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_35px_rgba(0,242,254,0.45)] transition-all flex flex-col justify-between text-left"
               >
@@ -1012,6 +1066,191 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
                 type="button"
                 onClick={() => setShowNotifModal(false)}
                 className="px-4 py-1.5 rounded-xl bg-cyan-500 text-black font-bold hover:bg-cyan-400 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Settings */}
+      {showSettingsModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in"
+          onClick={() => setShowSettingsModal(false)}
+        >
+          <div
+            className="relative w-full max-w-md p-6 rounded-3xl bg-[#09152b] border border-cyan-400/50 shadow-[0_0_40px_rgba(0,242,254,0.4)] text-left max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              aria-label="Close settings"
+              onClick={() => setShowSettingsModal(false)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-xl bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-cyan-300">
+                <Settings className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-white">App Settings</h3>
+                <p className="text-[11px] text-slate-400">Customize notifications and display preferences</p>
+              </div>
+            </div>
+
+            {settingsSavedMsg && (
+              <div className="mb-3 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{settingsSavedMsg}</span>
+              </div>
+            )}
+
+            <div className="space-y-3 text-xs">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Notification Modules</div>
+              {[
+                { key: 'campusAlerts', label: 'Campus Navigation Updates', desc: 'Blueprint route and facility alerts' },
+                { key: 'examAlerts', label: 'Exam System Notices', desc: 'VTU / IA schedule and hall allocation' },
+                { key: 'lostFoundAlerts', label: 'Lost & Found Matches', desc: 'Item recovery and claim status updates' },
+                { key: 'canteenAlerts', label: 'Smart Canteen Orders', desc: 'Token dispatch and pickup reminders' },
+              ].map((pref) => (
+                <label
+                  key={pref.key}
+                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#060e20] border border-cyan-500/20 cursor-pointer hover:border-cyan-400/40"
+                >
+                  <div>
+                    <div className="font-bold text-white">{pref.label}</div>
+                    <div className="text-[10px] text-slate-400">{pref.desc}</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={!!appSettings[pref.key]}
+                    onChange={(e) => setAppSettings((prev) => ({ ...prev, [pref.key]: e.target.checked }))}
+                    className="h-4 w-4 accent-cyan-400 rounded cursor-pointer"
+                  />
+                </label>
+              ))}
+
+              <div className="pt-2 text-[10px] font-bold uppercase tracking-wider text-cyan-300">Interface Preferences</div>
+              <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#060e20] border border-cyan-500/20 cursor-pointer hover:border-cyan-400/40">
+                <div>
+                  <div className="font-bold text-white">Reduced Card Motion</div>
+                  <div className="text-[10px] text-slate-400">Minimize 3D tilt animations on cards</div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={!!appSettings.reducedMotion}
+                  onChange={(e) => setAppSettings((prev) => ({ ...prev, reducedMotion: e.target.checked }))}
+                  className="h-4 w-4 accent-cyan-400 rounded cursor-pointer"
+                />
+              </label>
+            </div>
+
+            <div className="mt-5 pt-3 border-t border-cyan-500/20 flex items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  const defaults = {
+                    campusAlerts: true,
+                    examAlerts: true,
+                    lostFoundAlerts: true,
+                    canteenAlerts: true,
+                    reducedMotion: false,
+                    showQuickBadges: true,
+                  };
+                  setAppSettings(defaults);
+                  localStorage.setItem('campus360_student_settings', JSON.stringify(defaults));
+                  setSettingsSavedMsg('Settings restored to defaults.');
+                }}
+                className="text-slate-400 hover:text-white font-semibold cursor-pointer"
+              >
+                Reset Defaults
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSettingsModal(false)}
+                  className="px-3.5 py-1.5 rounded-xl border border-cyan-500/30 text-slate-300 hover:text-white font-bold cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    localStorage.setItem('campus360_student_settings', JSON.stringify(appSettings));
+                    setSettingsSavedMsg('Preferences saved successfully.');
+                  }}
+                  className="px-4 py-1.5 rounded-xl bg-cyan-500 text-black font-bold hover:bg-cyan-400 cursor-pointer"
+                >
+                  Save Settings
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: About App */}
+      {showAboutModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in"
+          onClick={() => setShowAboutModal(false)}
+        >
+          <div
+            className="relative w-full max-w-md p-6 rounded-3xl bg-[#09152b] border border-cyan-400/50 shadow-[0_0_40px_rgba(0,242,254,0.4)] text-left max-h-[90vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              aria-label="Close about app"
+              onClick={() => setShowAboutModal(false)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-blue-700 border border-cyan-400 flex items-center justify-center text-white font-extrabold shadow-[0_0_15px_rgba(0,242,254,0.5)]">
+                360°
+              </div>
+              <div>
+                <h3 className="text-lg font-extrabold text-white">Campus 360°</h3>
+                <p className="text-[11px] text-cyan-300 font-semibold">Smart Campus Management System • v2.6</p>
+              </div>
+            </div>
+
+            <div className="space-y-3 text-xs text-slate-300">
+              <div className="p-3 rounded-xl bg-[#060e20] border border-cyan-500/20">
+                <div className="font-bold text-cyan-300 mb-1">Institution</div>
+                <div className="text-white font-semibold">Government Engineering College, Mosalehosahalli</div>
+                <div className="text-[11px] text-slate-400 mt-0.5">Hassan District - 573212, Karnataka, India</div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#060e20] border border-cyan-500/20">
+                <div className="font-bold text-cyan-300 mb-1.5">Integrated Campus Modules</div>
+                <ul className="space-y-1 text-[11px] text-slate-300 list-disc pl-4">
+                  <li>Blueprint-Based Indoor Corridor Navigation &amp; Photo Guide</li>
+                  <li>Community-Verified Lost &amp; Found Recovery Registry</li>
+                  <li>Smart Canteen Pre-Booking &amp; Priority Pickup Queue</li>
+                  <li>VTU / IA Exam Timetable &amp; Room Seating Locator</li>
+                </ul>
+              </div>
+
+              <div className="flex items-center justify-between p-3 rounded-xl bg-[#060e20] border border-cyan-500/20 text-[11px]">
+                <span className="text-slate-400">Logged-in Account Role</span>
+                <span className="font-bold text-cyan-300 uppercase">{currentUser?.role || 'Student'}</span>
+              </div>
+            </div>
+
+            <div className="mt-5 text-center">
+              <button
+                type="button"
+                onClick={() => setShowAboutModal(false)}
+                className="px-5 py-2 rounded-xl bg-cyan-500 text-black font-bold text-xs hover:bg-cyan-400 cursor-pointer"
               >
                 Close
               </button>

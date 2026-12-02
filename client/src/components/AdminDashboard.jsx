@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getLocalDateKey } from '../utils/dateTime';
 import { 
   Building2, 
   ShieldCheck, 
@@ -152,9 +153,9 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout, onBa
         }
         const counts = data.counts || data;
         const recentModules = data.recent_activity?.by_module || [];
-        const today = new Date().toISOString().slice(0, 10);
+        const today = getLocalDateKey(new Date());
         const activityToday = (data.activity || []).filter((entry) => (
-          (entry.created_at || '').slice(0, 10) === today
+          getLocalDateKey(entry.created_at) === today
         )).length;
         return {
           student_count: counts.students ?? counts.student_count,

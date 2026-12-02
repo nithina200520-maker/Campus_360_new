@@ -117,6 +117,7 @@ def main():
     frontend_port = os.getenv("VITE_PORT", "5173")
     local_ip = get_local_ip()
     loopback_flask_url = f"http://127.0.0.1:{flask_port}"
+    loopback_backend_url = f"http://127.0.0.1:{module_api_port}"
     flask_url = f"http://{local_ip}:{flask_port}"
     backend_url = f"http://localhost:{module_api_port}"
     frontend_url = f"http://localhost:{frontend_port}"
@@ -161,13 +162,14 @@ def main():
     )
     processes.append(flask_proc)
 
-    # Start module API: Node.js Express server
+    # Start module API: Node.js Express server (with --watch so server edits auto-reload)
     print(f"  [*] Starting Module API Service (Express on port {module_api_port})...")
     backend_env = os.environ.copy()
     backend_env["SERVER_PORT"] = module_api_port
     backend_env["SHARED_AUTH_API_URL"] = loopback_flask_url
+    backend_cmd = [node_cmd, "--watch", os.path.join(SERVER_DIR, "index.js")]
     backend_proc = subprocess.Popen(
-        [node_cmd, os.path.join(SERVER_DIR, "index.js")],
+        backend_cmd,
         cwd=PROJECT_ROOT,
         env=backend_env,
         stdout=subprocess.PIPE,
@@ -180,7 +182,7 @@ def main():
     # Start Frontend: Vite dev server with host 0.0.0.0
     print(f"  [*] Starting Frontend Application (React + Vite on port {frontend_port})...")
     frontend_env = os.environ.copy()
-    frontend_env["VITE_API_TARGET"] = backend_url
+    frontend_env["VITE_API_TARGET"] = loopback_backend_url
     frontend_env["VITE_FLASK_API_TARGET"] = loopback_flask_url
     frontend_env["VITE_PORT"] = frontend_port
     frontend_proc = subprocess.Popen(
@@ -229,7 +231,7 @@ def main():
                 threading.Thread(target=stream_output, args=(flask_proc, "[AUTH]", "33"), daemon=True).start()
             if backend_proc.poll() is not None:
                 print("  [!] Module API service stopped, auto-restarting...")
-                backend_proc = subprocess.Popen([node_cmd, os.path.join(SERVER_DIR, "index.js")], cwd=PROJECT_ROOT, env=backend_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+                backend_proc = subprocess.Popen(backend_cmd, cwd=PROJECT_ROOT, env=backend_env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
                 processes.append(backend_proc)
                 threading.Thread(target=stream_output, args=(backend_proc, "[API]", "32"), daemon=True).start()
             if frontend_proc.poll() is not None:

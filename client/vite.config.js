@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-const apiTarget = process.env.VITE_API_TARGET || 'http://localhost:5001'
+const apiTarget = process.env.VITE_API_TARGET || 'http://127.0.0.1:5001'
 const flaskApiTarget = process.env.VITE_FLASK_API_TARGET || 'http://127.0.0.1:5000'
 const vitePort = Number(process.env.VITE_PORT || 5173)
 

@@ -207,23 +207,25 @@ def check_and_notify_matches(new_item, reporter):
                 )
             else:
                 # User reported found item; cand is the open lost item
-                # Notify the student who lost the item
+                # Notify ONLY the matching loser directly with finder contact & item details
+                finder_contact = getattr(new_item, 'contact_phone', '') or getattr(reporter, 'phone', '') or getattr(reporter, 'email', '') or 'Check portal details'
                 _notify_registered_user(
                     cand.user_id,
-                    title=f"Good news! Matching found item: '{new_item.title}'",
-                    message=(f"Someone reported finding '{new_item.title}' ({new_item.category}, "
-                             f"Branch: {new_item.department or 'General'}, Colour: {new_item.color or 'Not specified'}) "
-                             f"near {new_item.location_reported}, matching your lost report '{cand.title}'! Click to view details."),
-                    category='match',
+                    title=f"Good news! '{new_item.title}' found matching your lost report",
+                    message=(f"{reporter.full_name} reported finding '{new_item.title}' ({new_item.category}, "
+                             f"Dept: {new_item.department or 'General'}, Colour: {new_item.color or 'Not specified'}) "
+                             f"near {new_item.location_reported}, matching your lost report '{cand.title}'. "
+                             f"Contact finder: {finder_contact}."),
+                    category='found',
                     link_url=url_for('lost_found.item_detail', item_id=new_item.id),
                     dedup_key=f"lf-match-found:{new_item.id}:cand:{cand.id}:u{cand.user_id}"
                 )
-                # Notify the finder
+                # Confirm to the finder that the owner was notified
                 _notify_registered_user(
                     reporter.id,
-                    title=f"Potential owner match for '{new_item.title}'",
-                    message=(f"Your found report matches a previously reported lost item '{cand.title}' "
-                             f"({cand.category}). Click to view details."),
+                    title=f"Matched lost report for '{new_item.title}'",
+                    message=(f"Your found item matches a lost report '{cand.title}' ({cand.category}). "
+                             f"We have notified that student directly."),
                     category='match',
                     link_url=url_for('lost_found.item_detail', item_id=cand.id),
                     dedup_key=f"lf-match-found:{new_item.id}:cand:{cand.id}:u{reporter.id}"
@@ -281,10 +283,10 @@ def index():
 
 def broadcast_new_report_notification(new_item, reporter):
     """
-    Broadcast a new Lost or Found item notification to ALL registered persons,
-    department admins, and main administrators with complete item & reporter details.
+    Broadcast a Lost or unmatched Found item notification to ALL registered campus members
+    (students, faculty, and admins — excluding visitors and the reporter).
     """
-    all_users = User.query.filter(User.is_active.is_(True)).all()
+    all_users = User.query.filter(User.is_active.is_(True), User.role != 'visitor').all()
 
     role_label = getattr(reporter, 'role', 'Student').title()
     usn_or_id = getattr(reporter, 'usn_or_emp_id', '') or ''
@@ -426,13 +428,28 @@ def report_item():
         db.session.add(new_item)
         db.session.flush() # obtain new_item.id
 
-        # Broadcast notification with complete reporter and item details to all registered members and admins
-        broadcast_new_report_notification(new_item, user)
-
-        # Check and notify potential matches
-        matches = check_and_notify_matches(new_item, user)
-
-        flash(f"Report submitted! Broadcast notification sent to all registered campus members and administrators.", "success")
+        if report_type == 'lost':
+            # Lost item report: send notification to all registered campus members
+            # and also pair if any matching found item was already logged earlier.
+            broadcast_new_report_notification(new_item, user)
+            matches = check_and_notify_matches(new_item, user)
+            flash("Lost item report submitted! Notification sent to all registered campus members.", "success")
+        else:
+            # Found item report: match against open lost-item entries first (no AI image matching).
+            # If matched -> notify only that matching person directly (no campus-wide broadcast).
+            # If no match -> broadcast the found item to all registered campus members.
+            matches = check_and_notify_matches(new_item, user)
+            if matches:
+                flash(
+                    f"Matching lost report found! Notification sent directly to the matching owner ({len(matches)} match) only.",
+                    "success",
+                )
+            else:
+                broadcast_new_report_notification(new_item, user)
+                flash(
+                    "Found item report submitted! No matching lost report was found yet, so notification was sent to all registered campus members.",
+                    "success",
+                )
 
         AuditLog.log(action='LF_REPORT_SUBMITTED', module='LOST_FOUND', user_id=user.id,
                      details=f"{report_type.upper()} report '{title}' in department {department} at {location_reported}.",

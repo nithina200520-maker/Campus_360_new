@@ -65,7 +65,7 @@
             {% for log in logs %}
             <tr>
               <td class="ps-4 text-nowrap text-muted small font-monospace">
-                {{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                {{ log.created_at | ist('%Y-%m-%d %I:%M:%S %p') }}
               </td>
               <td>
                 <span class="badge {% if log.module == 'AUTH' %}bg-primary{% elif log.module == 'ADMIN' %}bg-danger{% elif log.module == 'CANTEEN' %}bg-warning text-dark{% elif log.module == 'EXAM' %}bg-info text-dark{% else %}bg-secondary{% endif %}">

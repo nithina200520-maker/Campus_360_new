@@ -8,6 +8,24 @@ export function getDb() {
   return new DatabaseSync(DB_PATH);
 }
 
+// SQLite datetime('now') and SQLAlchemy datetime.utcnow store naive UTC timestamps.
+// Normalize them as UTC so formatting and ISO serialization match the user's system time.
+function parseDbUtcTimestamp(value) {
+  if (!value) return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  const raw = String(value).trim();
+  if (!raw) return null;
+  const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw);
+  const normalized = hasTz ? raw : `${raw.replace(' ', 'T')}Z`;
+  const parsed = new Date(normalized);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function toUtcIso(value) {
+  const d = parseDbUtcTimestamp(value);
+  return d ? d.toISOString() : (value || null);
+}
+
 // Ensure tables and columns exist and seed initial data if empty
 export function initExamDb() {
   const db = getDb();
@@ -24,6 +42,27 @@ export function initExamDb() {
     if (!fs.existsSync(uploadsDir)) {
       fs.mkdirSync(uploadsDir, { recursive: true });
     }
+
+    // Ensure class_timetables table exists for branch/semester PDF timetables
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS class_timetables (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        department TEXT NOT NULL,
+        semester TEXT NOT NULL,
+        section TEXT DEFAULT '',
+        academic_year TEXT DEFAULT '',
+        class_room TEXT DEFAULT '',
+        effective_from TEXT DEFAULT '',
+        notes TEXT DEFAULT '',
+        attachment_url TEXT NOT NULL,
+        attachment_name TEXT NOT NULL,
+        uploaded_by_id INTEGER,
+        uploaded_by_name TEXT DEFAULT '',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
 
     // Ensure default Exam Admin is designated if none is active
     const activeAdmin = db.prepare("SELECT id FROM admin_assignments WHERE module_id = 4 AND status = 'active'").get();
@@ -182,8 +221,8 @@ export function getExamSchedules({ usn = '', role = '', department = '', semeste
         } : null,
         isNextDay,
         isToday,
-        createdAt: s.created_at,
-        updatedAt: s.updated_at
+        createdAt: toUtcIso(s.created_at),
+        updatedAt: toUtcIso(s.updated_at)
       };
     });
 
@@ -244,15 +283,22 @@ export function createExamSchedule({
 }) {
   const db = getDb();
   try {
-    // Validate required fields
-    if (!subjectCode || !subjectName || !examDate || !startTime || !endTime) {
-      throw new Error('Subject code, subject name, exam date, start time, and end time are required.');
-    }
+    // All schedule fields are optional; supply clean defaults for SQLite NOT NULL columns
+    const safeSubjectCode = (subjectCode || '').trim().toUpperCase() || 'EXAM-NOTICE';
+    const safeSubjectName = (subjectName || '').trim() || (attachmentName ? `Timetable (${attachmentName})` : 'Official Examination Schedule');
+    const safeExamDate = (examDate || '').trim() || new Date().toISOString().split('T')[0];
+    const safeStartTime = (startTime || '').trim() || '09:30 AM';
+    const safeEndTime = (endTime || '').trim() || '12:00 PM';
+    const safeDepartment = (department || '').trim() || 'All Departments';
+    const safeSemester = (semester || '').trim() || 'All Semesters';
+    const nonEmptyRooms = Array.isArray(rooms)
+      ? rooms.filter((r) => (r && (r.roomNumber || r.buildingName || r.startUsn || r.endUsn || r.labNumber)))
+      : [];
 
-    // Validate room conflict: prevent overlapping room allocations for the same exam date & session/time
-    if (Array.isArray(rooms) && rooms.length > 0) {
-      for (const room of rooms) {
-        if (!room.roomNumber) continue;
+    // Validate room conflict: prevent overlapping room allocations when a specific room & date/session are given
+    if (nonEmptyRooms.length > 0 && examDate && subjectCode) {
+      for (const room of nonEmptyRooms) {
+        if (!room.roomNumber || !room.buildingName) continue;
         const conflict = db.prepare(`
           SELECT s.subject_code, s.subject_name, r.room_number, r.building_name 
           FROM exam_room_allocations r
@@ -263,10 +309,10 @@ export function createExamSchedule({
             AND LOWER(r.building_name) = LOWER(?)
             AND s.status != 'cancelled'
           LIMIT 1
-        `).get(examDate, session, room.roomNumber.trim(), (room.buildingName || '').trim());
+        `).get(safeExamDate, session, room.roomNumber.trim(), room.buildingName.trim());
 
         if (conflict) {
-          throw new Error(`Room conflict: "${conflict.room_number}" in "${conflict.building_name}" is already allocated to "${conflict.subject_code} - ${conflict.subject_name}" for ${examDate} (${session} session).`);
+          throw new Error(`Room conflict: "${conflict.room_number}" in "${conflict.building_name}" is already allocated to "${conflict.subject_code} - ${conflict.subject_name}" for ${safeExamDate} (${session} session).`);
         }
       }
     }
@@ -284,8 +330,8 @@ export function createExamSchedule({
       return t.length === 5 ? `${t}:00` : t;
     };
 
-    const startTimeDb = to24(startTime);
-    const endTimeDb = to24(endTime);
+    const startTimeDb = to24(safeStartTime);
+    const endTimeDb = to24(safeEndTime);
 
     // Calculate duration string if not supplied
     let durationStr = duration;
@@ -310,14 +356,14 @@ export function createExamSchedule({
     `);
 
     const result = insertSchedule.run(
-      subjectCode.trim().toUpperCase(),
-      subjectName.trim(),
-      examDate,
+      safeSubjectCode,
+      safeSubjectName,
+      safeExamDate,
       startTimeDb,
       endTimeDb,
       session,
-      department,
-      semester,
+      safeDepartment,
+      safeSemester,
       examType,
       durationStr || '2 Hours 30 Minutes',
       documentType,
@@ -329,8 +375,8 @@ export function createExamSchedule({
 
     const scheduleId = result.lastInsertRowid;
 
-    // Insert room allocations
-    if (Array.isArray(rooms) && rooms.length > 0) {
+    // Insert room allocations (only if at least one room field was provided)
+    if (nonEmptyRooms.length > 0) {
       const insertRoom = db.prepare(`
         INSERT INTO exam_room_allocations (
           schedule_id, building_name, room_number, lab_number, floor,
@@ -338,11 +384,11 @@ export function createExamSchedule({
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
       `);
 
-      for (const r of rooms) {
+      for (const r of nonEmptyRooms) {
         insertRoom.run(
           scheduleId,
-          r.buildingName || 'Main Academic Block',
-          r.roomNumber || 'Room 101',
+          (r.buildingName || '').trim() || 'Main Academic Block',
+          (r.roomNumber || '').trim() || 'TBA',
           r.labNumber || null,
           r.floor || 'Ground Floor',
           (r.startUsn || '').trim().toUpperCase() || null,
@@ -356,13 +402,13 @@ export function createExamSchedule({
     // DISPATCH AUTOMATIC NOTIFICATIONS TO ALL REGISTERED USERS
     dispatchExamNotification(db, {
       type: 'NEW_EXAM_PUBLISHED',
-      subjectCode: subjectCode.trim().toUpperCase(),
-      subjectName: subjectName.trim(),
-      examDate,
+      subjectCode: safeSubjectCode,
+      subjectName: safeSubjectName,
+      examDate: safeExamDate,
       session,
-      startTime,
-      endTime,
-      rooms,
+      startTime: safeStartTime,
+      endTime: safeEndTime,
+      rooms: nonEmptyRooms,
       createdById
     });
 
@@ -372,7 +418,7 @@ export function createExamSchedule({
       VALUES (?, 'EXAM_SCHEDULE_CREATED', 'EXAM', ?, 'WEB_PORTAL', datetime('now'))
     `).run(
       createdById,
-      `Published exam schedule for ${subjectCode} (${subjectName}) on ${examDate} with ${rooms.length} room allocations.`
+      `Published exam schedule for ${safeSubjectCode} (${safeSubjectName}) on ${safeExamDate} with ${nonEmptyRooms.length} room allocations.`
     );
 
     return { success: true, scheduleId };
@@ -509,6 +555,15 @@ export function deleteExamSchedule(id, actorId = 1) {
     db.prepare('DELETE FROM exam_room_allocations WHERE schedule_id = ?').run(id);
     db.prepare('DELETE FROM exam_schedules WHERE id = ?').run(id);
 
+    // Also delete broadcast notifications linked to this subject code across all users
+    if (existing.subject_code) {
+      db.prepare(`
+        DELETE FROM notifications
+        WHERE (category = 'exam' OR originating_module = 'exam')
+          AND message LIKE ?
+      `).run(`%${existing.subject_code}%`);
+    }
+
     db.prepare(`
       INSERT INTO audit_logs (user_id, action, module, details, ip_address, created_at)
       VALUES (?, 'EXAM_SCHEDULE_DELETED', 'EXAM', ?, 'WEB_PORTAL', datetime('now'))
@@ -636,7 +691,7 @@ export function getExamAdminInfo() {
         employeeId: assignment.usn_or_emp_id || '',
         phone: assignment.phone || '',
         permissions: assignment.permissions_json ? JSON.parse(assignment.permissions_json) : [],
-        assignedAt: assignment.created_at
+        assignedAt: toUtcIso(assignment.created_at)
       } : null,
       eligibleUsers: eligibleUsers.map(u => ({
         id: u.id,
@@ -652,7 +707,7 @@ export function getExamAdminInfo() {
         details: l.details,
         actorName: l.actor_name || 'System Admin',
         actorEmail: l.actor_email || '',
-        createdAt: l.created_at
+        createdAt: toUtcIso(l.created_at)
       }))
     };
   } finally {
@@ -793,18 +848,21 @@ export function getExamNotifications({ userId = null, role = 'all', unreadOnly =
     }
 
     return {
-      notifications: list.map(n => ({
-        id: n.id,
-        title: n.title,
-        message: n.message,
-        body: n.message,
-        time: n.created_at ? new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recently',
-        date: n.created_at ? new Date(n.created_at).toLocaleDateString('en-GB') : '',
-        isRead: Boolean(n.is_read),
-        category: n.category || 'exam',
-        linkUrl: n.link_url || '/exams',
-        createdAt: n.created_at
-      })),
+      notifications: list.map(n => {
+        const parsedDate = parseDbUtcTimestamp(n.created_at);
+        return {
+          id: n.id,
+          title: n.title,
+          message: n.message,
+          body: n.message,
+          time: parsedDate ? parsedDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }) : 'Recently',
+          date: parsedDate ? parsedDate.toLocaleDateString('en-GB') : '',
+          isRead: Boolean(n.is_read),
+          category: n.category || 'exam',
+          linkUrl: n.link_url || '/exams',
+          createdAt: toUtcIso(n.created_at)
+        };
+      }),
       unreadCount
     };
   } finally {
@@ -858,6 +916,261 @@ export function markExamNotificationRead(id) {
         db.prepare('UPDATE notifications SET is_read = 1 WHERE id = ?').run(id);
       }
     }
+    return { success: true };
+  } finally {
+    db.close();
+  }
+}
+
+export function deleteExamNotification(id, actorId = 1) {
+  const db = getDb();
+  try {
+    const existing = db.prepare('SELECT id, title, message FROM notifications WHERE id = ?').get(id);
+    if (!existing) {
+      return { success: false, message: 'Announcement or notification not found.' };
+    }
+
+    // Delete every matching broadcast copy across all users so it disappears everywhere
+    const result = db.prepare(`
+      DELETE FROM notifications
+      WHERE (category = 'exam' OR originating_module = 'exam')
+        AND title = ?
+        AND message = ?
+    `).run(existing.title, existing.message);
+
+    db.prepare(`
+      INSERT INTO audit_logs (user_id, action, module, details, ip_address, created_at)
+      VALUES (?, 'EXAM_NOTIFICATION_DELETED', 'EXAM', ?, 'WEB_PORTAL', datetime('now'))
+    `).run(
+      actorId,
+      `Permanently deleted exam bulletin "${existing.title}" across all accounts (${result.changes} rows removed).`
+    );
+
+    return { success: true, deletedCount: result.changes };
+  } finally {
+    db.close();
+  }
+}
+
+export function deleteAllExamNotifications(actorId = 1) {
+  const db = getDb();
+  try {
+    const result = db.prepare(`
+      DELETE FROM notifications
+      WHERE category = 'exam' OR originating_module = 'exam'
+    `).run();
+
+    db.prepare(`
+      INSERT INTO audit_logs (user_id, action, module, details, ip_address, created_at)
+      VALUES (?, 'ALL_EXAM_NOTIFICATIONS_DELETED', 'EXAM', ?, 'WEB_PORTAL', datetime('now'))
+    `).run(
+      actorId,
+      `Permanently deleted all exam announcements and notifications everywhere (${result.changes} rows removed).`
+    );
+
+    return { success: true, deletedCount: result.changes };
+  } finally {
+    db.close();
+  }
+}
+
+export function deleteAllExamData(actorId = 1) {
+  const db = getDb();
+  try {
+    const roomsDeleted = db.prepare('DELETE FROM exam_room_allocations').run().changes;
+    const schedulesDeleted = db.prepare('DELETE FROM exam_schedules').run().changes;
+    const classTimetablesDeleted = db.prepare('DELETE FROM class_timetables').run().changes;
+    const notificationsDeleted = db.prepare(`
+      DELETE FROM notifications
+      WHERE category = 'exam' OR originating_module = 'exam'
+    `).run().changes;
+    db.prepare("DELETE FROM audit_logs WHERE module = 'EXAM'").run();
+
+    db.prepare(`
+      INSERT INTO audit_logs (user_id, action, module, details, ip_address, created_at)
+      VALUES (?, 'ALL_EXAM_DATA_CLEARED', 'EXAM', ?, 'WEB_PORTAL', datetime('now'))
+    `).run(
+      actorId,
+      `Admin cleared entire Exam Management dataset everywhere (${schedulesDeleted} schedules, ${roomsDeleted} room allocations, ${classTimetablesDeleted} class timetables, ${notificationsDeleted} notifications).`
+    );
+
+    return {
+      success: true,
+      deleted: {
+        schedules: schedulesDeleted,
+        rooms: roomsDeleted,
+        classTimetables: classTimetablesDeleted,
+        notifications: notificationsDeleted
+      }
+    };
+  } finally {
+    db.close();
+  }
+}
+
+// -------------------------------------------------------------
+// Class Timetable PDFs (Branch + Current Semester Upload & Download)
+// -------------------------------------------------------------
+
+export function getClassTimetables({ department = '', semester = '', search = '' } = {}) {
+  const db = getDb();
+  try {
+    let sql = 'SELECT * FROM class_timetables WHERE 1=1';
+    const params = [];
+
+    if (department && department !== 'All') {
+      sql += ' AND LOWER(department) LIKE LOWER(?)';
+      params.push(`%${department.trim()}%`);
+    }
+    if (semester && semester !== 'All') {
+      sql += ' AND LOWER(semester) LIKE LOWER(?)';
+      params.push(`%${semester.trim()}%`);
+    }
+
+    sql += ' ORDER BY created_at DESC, id DESC';
+    let rows = db.prepare(sql).all(...params);
+
+    if (search && search.trim()) {
+      const q = search.trim().toLowerCase();
+      rows = rows.filter((r) =>
+        (r.title || '').toLowerCase().includes(q) ||
+        (r.department || '').toLowerCase().includes(q) ||
+        (r.semester || '').toLowerCase().includes(q) ||
+        (r.section || '').toLowerCase().includes(q) ||
+        (r.class_room || '').toLowerCase().includes(q) ||
+        (r.academic_year || '').toLowerCase().includes(q) ||
+        (r.attachment_name || '').toLowerCase().includes(q)
+      );
+    }
+
+    return rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      department: r.department,
+      semester: r.semester,
+      section: r.section || '',
+      academicYear: r.academic_year || '',
+      classRoom: r.class_room || '',
+      effectiveFrom: r.effective_from || '',
+      notes: r.notes || '',
+      attachmentUrl: r.attachment_url,
+      attachmentName: r.attachment_name,
+      uploadedById: r.uploaded_by_id,
+      uploadedByName: r.uploaded_by_name || 'Allotted Exam Admin',
+      createdAt: toUtcIso(r.created_at),
+      updatedAt: toUtcIso(r.updated_at)
+    }));
+  } finally {
+    db.close();
+  }
+}
+
+export function createClassTimetable(data, uploadedById = 1) {
+  const db = getDb();
+  try {
+    const {
+      title,
+      department,
+      semester,
+      section = '',
+      academicYear = '',
+      classRoom = '',
+      effectiveFrom = '',
+      notes = '',
+      attachmentUrl,
+      attachmentName
+    } = data;
+
+    const cleanDept = (department || '').trim() || 'Computer Science & Engineering';
+    const cleanSem = (semester || '').trim() || '1st Semester';
+    const cleanSection = (section || '').trim();
+    const cleanTitle = (title || '').trim() || `${cleanSem} — ${cleanDept}${cleanSection ? ` (${cleanSection})` : ''} Class Timetable`;
+
+    if (!attachmentUrl) {
+      throw new Error('Please upload a Class Timetable PDF or document before publishing.');
+    }
+
+    const uploader = db.prepare('SELECT full_name FROM users WHERE id = ?').get(uploadedById);
+    const uploaderName = uploader ? uploader.full_name : 'Allotted Exam Admin';
+
+    const result = db.prepare(`
+      INSERT INTO class_timetables (
+        title, department, semester, section, academic_year, class_room,
+        effective_from, notes, attachment_url, attachment_name,
+        uploaded_by_id, uploaded_by_name, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'), datetime('now'))
+    `).run(
+      cleanTitle,
+      cleanDept,
+      cleanSem,
+      cleanSection,
+      (academicYear || '').trim(),
+      (classRoom || '').trim(),
+      (effectiveFrom || '').trim(),
+      (notes || '').trim(),
+      attachmentUrl,
+      attachmentName || 'Class_Timetable.pdf',
+      uploadedById,
+      uploaderName
+    );
+
+    const timetableId = result.lastInsertRowid;
+
+    db.prepare(`
+      INSERT INTO audit_logs (user_id, action, module, details, ip_address, created_at)
+      VALUES (?, 'CLASS_TIMETABLE_UPLOADED', 'EXAM', ?, 'WEB_PORTAL', datetime('now'))
+    `).run(
+      uploadedById,
+      `Uploaded Class Timetable PDF "${cleanTitle}" (${cleanDept} • ${cleanSem}) by ${uploaderName}.`
+    );
+
+    const users = db.prepare('SELECT id, role FROM users WHERE is_active = 1').all();
+    const insertNotif = db.prepare(`
+      INSERT INTO notifications (
+        user_id, title, message, category, link_url, is_read, originating_module, audience, created_by_id, created_at
+      ) VALUES (?, ?, ?, 'exam', '/exams', 0, 'exam', ?, ?, datetime('now'))
+    `);
+    const notifMsg =
+      `Timetable: ${cleanTitle}\n` +
+      `Branch: ${cleanDept}\n` +
+      `Semester: ${cleanSem}\n` +
+      (cleanSection ? `Section: ${cleanSection}\n` : '') +
+      (classRoom ? `Lecture Hall: ${classRoom}\n` : '') +
+      `Attachment: ${attachmentName || 'Class Timetable PDF'}\n` +
+      `FileUrl: ${attachmentUrl}`;
+
+    for (const u of users) {
+      insertNotif.run(u.id, 'CLASS TIMETABLE PDF PUBLISHED', notifMsg, u.role, uploadedById || 1);
+    }
+
+    return {
+      success: true,
+      id: timetableId,
+      message: 'Class Timetable PDF uploaded and published for students.'
+    };
+  } finally {
+    db.close();
+  }
+}
+
+export function deleteClassTimetable(id, actorId = 1) {
+  const db = getDb();
+  try {
+    const existing = db.prepare('SELECT * FROM class_timetables WHERE id = ?').get(id);
+    if (!existing) {
+      throw new Error('Class timetable not found.');
+    }
+
+    db.prepare('DELETE FROM class_timetables WHERE id = ?').run(id);
+
+    db.prepare(`
+      INSERT INTO audit_logs (user_id, action, module, details, ip_address, created_at)
+      VALUES (?, 'CLASS_TIMETABLE_DELETED', 'EXAM', ?, 'WEB_PORTAL', datetime('now'))
+    `).run(
+      actorId,
+      `Deleted Class Timetable PDF "${existing.title}" (${existing.department} • ${existing.semester}).`
+    );
+
     return { success: true };
   } finally {
     db.close();

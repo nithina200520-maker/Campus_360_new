@@ -146,7 +146,7 @@ export default function LostFound({ currentUser, onBack }) {
               Report Lost Item
             </h3>
             <p className="text-xs text-slate-300 leading-relaxed mb-6">
-              Upload photos and distinctive details. Our automated deep-learning visual matcher scans the registry for potential matches.
+              Report lost or found items with clear details. Lost items notify all registered members; found items alert the matching owner directly or all members if unmatched.
             </p>
 
             <div className="p-3.5 rounded-2xl bg-[#060e20] border border-cyan-500/20 text-[11px] text-cyan-300/90 text-left space-y-1.5 mb-6">
@@ -253,7 +253,7 @@ export default function LostFound({ currentUser, onBack }) {
           {/* Footer note */}
           <div className="pt-4 mt-6 border-t border-cyan-500/15 text-[11px] text-slate-400 flex justify-between items-center">
             <span>Lost belongings are deposited at Central Security Office (Ground Floor).</span>
-            <span className="text-cyan-400 font-semibold">Active AI Similarity Cosine Ranker</span>
+            <span className="text-cyan-400 font-semibold">Direct Owner &amp; Campus Alert System</span>
           </div>
 
         </div>

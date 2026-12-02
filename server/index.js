@@ -5,6 +5,8 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import path from 'node:path';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
 import { getDbConnection, mockData } from './db.js';
 import {
   initExamDb,
@@ -19,8 +21,14 @@ import {
   removeExamAdmin,
   getExamNotifications,
   markExamNotificationRead,
+  deleteExamNotification,
+  deleteAllExamNotifications,
+  deleteAllExamData,
   createExamAnnouncement,
-  isUserAuthorizedForExamManagement
+  isUserAuthorizedForExamManagement,
+  getClassTimetables,
+  createClassTimetable,
+  deleteClassTimetable
 } from './examDb.js';
 import {
   initNavDb,
@@ -221,6 +229,150 @@ app.post('/api/campus-admin/handoff/claim', (req, res) => (
   forwardCampusAdminApi(req, res, '/api/campus-admin/handoff/claim')
 ));
 
+function loadActiveAdminModulesFromSqlite(db, user) {
+  if (!user || !user.is_active) return [];
+  if (user.role === 'main_admin') {
+    const mods = db.prepare('SELECT id, key, name, description FROM admin_modules WHERE is_active = 1 ORDER BY id').all();
+    return mods.map((m) => ({
+      id: m.id,
+      key: m.key,
+      name: m.name,
+      description: m.description,
+      status: 'active',
+      permissions: ['*'],
+    }));
+  }
+  const rows = db.prepare(`
+    SELECT a.id AS assignment_id, a.status, a.permissions_json, m.id, m.key, m.name, m.description
+    FROM admin_assignments a
+    JOIN admin_modules m ON m.id = a.module_id
+    WHERE a.user_id = ? AND a.status = 'active' AND m.is_active = 1
+    ORDER BY m.id
+  `).all(user.id);
+  return rows.map((r) => {
+    let permissions = [];
+    try { permissions = JSON.parse(r.permissions_json || '[]'); } catch {}
+    return {
+      id: r.id,
+      key: r.key,
+      name: r.name,
+      description: r.description,
+      status: r.status,
+      permissions,
+      assignment_id: r.assignment_id,
+    };
+  });
+}
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+async function authenticateStudentOrFacultyLocally(role, cleanIdentifier, password) {
+  const accountRole = role === 'student' ? 'student' : 'teacher';
+  const candidateDbPaths = [
+    path.resolve(__dirname, '..', 'instance', 'smart_campus_360.db'),
+    path.resolve(process.cwd(), 'instance', 'smart_campus_360.db'),
+  ];
+  const dbPath = candidateDbPaths.find((p) => fs.existsSync(p));
+  let matchedUser = null;
+  let adminModules = [];
+
+  if (dbPath) {
+    const db = new DatabaseSync(dbPath);
+    try {
+      const sql = role === 'student'
+        ? `SELECT * FROM users
+           WHERE (role = ? OR role = 'main_admin')
+             AND (LOWER(email) = LOWER(?) OR LOWER(usn_or_emp_id) = LOWER(?) OR LOWER(full_name) = LOWER(?))
+           LIMIT 1`
+        : `SELECT * FROM users
+           WHERE (role = ? OR role = 'main_admin')
+             AND (LOWER(email) = LOWER(?) OR LOWER(usn_or_emp_id) = LOWER(?))
+           LIMIT 1`;
+      matchedUser = role === 'student'
+        ? db.prepare(sql).get(accountRole, cleanIdentifier, cleanIdentifier, cleanIdentifier)
+        : db.prepare(sql).get(accountRole, cleanIdentifier, cleanIdentifier);
+
+      if (matchedUser) {
+        try {
+          adminModules = loadActiveAdminModulesFromSqlite(db, matchedUser);
+        } catch (modErr) {
+          console.warn('Admin module lookup warning during login:', modErr.message);
+          adminModules = [];
+        }
+      }
+    } catch (dbErr) {
+      console.warn('SQLite local auth query error:', dbErr.message);
+    } finally {
+      db.close();
+    }
+  }
+
+  if (!matchedUser) {
+    matchedUser = mockData.users.find((u) => (
+      (u.full_name.toLowerCase() === cleanIdentifier.toLowerCase()
+        || u.usn_or_id.toLowerCase() === cleanIdentifier.toLowerCase()
+        || u.email.toLowerCase() === cleanIdentifier.toLowerCase())
+      && (u.role === role || u.role === accountRole)
+    ));
+  }
+
+  if (!matchedUser) {
+    return { status: 401, body: { success: false, message: 'Invalid credentials for the selected account type.' } };
+  }
+
+  const passwordHash = matchedUser.password_hash || '';
+  const passwordMatch = passwordHash.startsWith('$2')
+    ? await bcrypt.compare(password, passwordHash)
+    : false;
+  if (!passwordMatch) {
+    return { status: 401, body: { success: false, message: 'Invalid credentials for the selected account type.' } };
+  }
+
+  if (matchedUser.is_active === 0 || matchedUser.is_active === false) {
+    return { status: 403, body: { success: false, message: 'This account has been deactivated. Please contact the Main Admin.' } };
+  }
+
+  const usnOrEmpId = matchedUser.usn_or_emp_id ?? matchedUser.usn_or_id ?? null;
+  const token = jwt.sign(
+    {
+      id: matchedUser.id,
+      sub: String(matchedUser.id),
+      name: matchedUser.full_name,
+      email: matchedUser.email,
+      usnOrId: usnOrEmpId,
+      role,
+      department: matchedUser.department,
+    },
+    JWT_SECRET,
+    { expiresIn: '24h' },
+  );
+
+  return {
+    status: 200,
+    body: {
+      success: true,
+      message: `${role.charAt(0).toUpperCase() + role.slice(1)} login successful.`,
+      token,
+      user: {
+        id: matchedUser.id,
+        name: matchedUser.full_name,
+        fullName: matchedUser.full_name,
+        email: matchedUser.email,
+        phone: matchedUser.phone,
+        role,
+        department: matchedUser.department,
+        semester: matchedUser.semester,
+        usn: role === 'student' ? usnOrEmpId : null,
+        employeeId: role === 'faculty' ? usnOrEmpId : null,
+        usnOrId: usnOrEmpId,
+        designation: matchedUser.designation || null,
+        admin_modules: adminModules,
+      },
+    },
+  };
+}
+
 /**
  * STEP 3: Role-Specific User Login
  * Authenticates Student, Faculty, or Admin against database records.
@@ -228,26 +380,42 @@ app.post('/api/campus-admin/handoff/claim', (req, res) => (
  */
 app.post('/api/auth/login', async (req, res) => {
   try {
-    const { role, identifier, usnOrId, password } = req.body;
-    const loginIdentifier = identifier || usnOrId;
+    const { role, identifier, usnOrId, password } = req.body || {};
+    const loginIdentifier = typeof (identifier ?? usnOrId) === 'string' ? (identifier ?? usnOrId).trim() : '';
 
-    if (!role || !loginIdentifier || !password) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Please provide role, identifier, and password.' 
+    if (!role || !loginIdentifier || typeof password !== 'string' || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide role, identifier, and password.',
       });
     }
 
     if (role === 'student' || role === 'faculty') {
       const endpoint = role === 'student' ? '/api/students/login' : '/api/faculty/login';
-      const response = await fetch(`${SHARED_AUTH_API_URL}${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: loginIdentifier, password }),
-      });
-      forwardSetCookie(response, res);
-      const data = await response.json();
-      return res.status(response.status).json(data);
+      try {
+        const response = await fetch(`${SHARED_AUTH_API_URL}${endpoint}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: loginIdentifier, password }),
+        });
+        forwardSetCookie(response, res);
+        const responseText = await response.text();
+        let data = null;
+        try {
+          data = responseText ? JSON.parse(responseText) : null;
+        } catch {
+          data = null;
+        }
+        if (data && response.status < 500) {
+          return res.status(response.status).json(data);
+        }
+        console.warn(`Shared auth service returned ${response.status} for ${endpoint}; falling back to local SQLite auth.`);
+      } catch (err) {
+        console.warn(`Shared auth service unavailable (${err.message}); falling back to local SQLite auth.`);
+      }
+
+      const fallback = await authenticateStudentOrFacultyLocally(role, loginIdentifier, password);
+      return res.status(fallback.status).json(fallback.body);
     }
 
     if (role === 'admin') {
@@ -279,107 +447,7 @@ app.post('/api/auth/login', async (req, res) => {
       }
     }
 
-    if (role !== 'admin') {
-      return res.status(400).json({ success: false, message: 'Unsupported account type.' });
-    }
-
-    const cleanIdentifier = loginIdentifier.trim();
-
-    // Validation for Student role: Check USN format if identifier looks like a USN
-    if (role === 'student') {
-      const isUsnCandidate = /^[0-9]/.test(cleanIdentifier) || cleanIdentifier.toUpperCase().startsWith('4');
-      if (isUsnCandidate) {
-        if (!cleanIdentifier.toUpperCase().startsWith('4HG')) {
-          return res.status(400).json({
-            success: false,
-            message: 'Student USN must start with authorized college code 4HG (e.g. 4HG22CS010).'
-          });
-        }
-        const vtuRegex = /^4HG\d{2}[A-Za-z]{2}\d{3}$/i;
-        if (!vtuRegex.test(cleanIdentifier)) {
-          return res.status(400).json({
-            success: false,
-            message: 'Invalid Student USN format. Must follow standard VTU pattern (e.g. 4HG22CS010).'
-          });
-        }
-      }
-    }
-
-    let matchedUser = null;
-
-    // Check MySQL database first (supports Student Name, USN/ID, or institutional email)
-    const pool = await getDbConnection();
-    if (pool) {
-      try {
-        const [rows] = await pool.query(
-          'SELECT * FROM users WHERE (LOWER(full_name) = LOWER(?) OR LOWER(usn_or_id) = LOWER(?) OR LOWER(email) = LOWER(?)) AND role = ? LIMIT 1',
-          [cleanIdentifier, cleanIdentifier, cleanIdentifier, role]
-        );
-        if (rows.length > 0) {
-          matchedUser = rows[0];
-        }
-      } catch (err) {
-        console.error('MySQL login query error:', err.message);
-      }
-    }
-
-    // Fallback to in-memory dataset
-    if (!matchedUser) {
-      matchedUser = mockData.users.find(u => 
-        (u.full_name.toLowerCase() === cleanIdentifier.toLowerCase() ||
-         u.usn_or_id.toLowerCase() === cleanIdentifier.toLowerCase() ||
-         u.email.toLowerCase() === cleanIdentifier.toLowerCase()) &&
-        u.role === role
-      );
-    }
-
-    // If no user found for this role
-    if (!matchedUser) {
-      return res.status(401).json({
-        success: false,
-        message: `Authentication Failed: No registered ${role} account found matching identifier "${cleanIdentifier}". Please check your credentials or register first.`
-      });
-    }
-
-    // Verify hashed password with bcrypt
-    const passwordMatch = await bcrypt.compare(password, matchedUser.password_hash);
-    if (!passwordMatch) {
-      return res.status(401).json({
-        success: false,
-        message: 'Authentication Failed: Invalid password. Please check your credentials.'
-      });
-    }
-
-    // Sign JWT token
-    const token = jwt.sign(
-      {
-        id: matchedUser.id,
-        name: matchedUser.full_name,
-        usnOrId: matchedUser.usn_or_id,
-        role: matchedUser.role,
-        department: matchedUser.department
-      },
-      JWT_SECRET,
-      { expiresIn: '24h' }
-    );
-
-    return res.json({
-      success: true,
-      message: `${matchedUser.role.toUpperCase()} Login Successful!`,
-      token,
-      user: {
-        id: matchedUser.id,
-        name: matchedUser.full_name,
-        usn: matchedUser.usn_or_id,
-        usnOrId: matchedUser.usn_or_id,
-        email: matchedUser.email,
-        phone: matchedUser.phone,
-        role: matchedUser.role,
-        department: matchedUser.department,
-        semester: matchedUser.semester
-      }
-    });
-
+    return res.status(400).json({ success: false, message: 'Unsupported account type.' });
   } catch (err) {
     console.error('Login handler error:', err);
     return res.status(500).json({ success: false, message: 'Server error during login authentication.' });
@@ -964,6 +1032,70 @@ app.post('/api/exams/upload', (req, res) => {
   }
 });
 
+// 7b. Serve or force-download uploaded Exam / Class Timetable PDFs & images cleanly via /api
+app.get('/api/exams/files/:filename', (req, res) => {
+  try {
+    const safeName = path.basename(req.params.filename || '');
+    const uploadsDir = path.resolve(process.cwd(), 'app', 'static', 'uploads', 'exams');
+    const filePath = path.join(uploadsDir, safeName);
+    if (!safeName || !fs.existsSync(filePath)) {
+      return res.status(404).json({ success: false, message: 'Uploaded timetable file not found.' });
+    }
+    if (req.query.download === '1') {
+      const downloadName = path.basename(String(req.query.name || safeName));
+      return res.download(filePath, downloadName);
+    }
+    return res.sendFile(filePath);
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// 7c. Class Timetable PDFs (Branch + Current Semester filtering & Admin upload)
+app.get('/api/exams/class-timetables', (req, res) => {
+  try {
+    const { department, semester, search } = req.query;
+    const timetables = getClassTimetables({ department, semester, search });
+    res.json({ success: true, timetables });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+app.post('/api/exams/class-timetables', (req, res) => {
+  try {
+    const actor = getExamActor(req);
+    if (!actor || !isUserAuthorizedForExamManagement(actor)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access Denied: Only the Allotted Exam Administrator or Main Admin can upload Class Timetable PDFs.'
+      });
+    }
+
+    const result = createClassTimetable(req.body, actor.id || 1);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+app.delete('/api/exams/class-timetables/:id', (req, res) => {
+  try {
+    const actor = getExamActor(req);
+    if (!actor || !isUserAuthorizedForExamManagement(actor)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access Denied: Only the Allotted Exam Administrator or Main Admin can delete Class Timetable PDFs.'
+      });
+    }
+
+    const result = deleteClassTimetable(Number(req.params.id), actor.id || 1);
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
 // 8. Get Exam Management Admin Info & Activity Logs (Main Admin)
 app.get('/api/exams/admin-info', (req, res) => {
   try {
@@ -1049,6 +1181,44 @@ app.post('/api/exams/notifications/mark-read', (req, res) => {
   try {
     const { id } = req.body;
     const result = markExamNotificationRead(id || 'all');
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// 12b. Permanently Delete Exam Notification / Bulletin Everywhere (Admin / Exam Admin only)
+app.delete('/api/exams/notifications/:id', (req, res) => {
+  try {
+    const actor = getExamActor(req);
+    if (!actor || !isUserAuthorizedForExamManagement(actor)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access Denied: Only the Main Admin or Allotted Exam Admin can permanently delete exam bulletins everywhere.'
+      });
+    }
+
+    const result = req.params.id === 'all'
+      ? deleteAllExamNotifications(actor.id || 1)
+      : deleteExamNotification(Number(req.params.id), actor.id || 1);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// 12c. Permanently Delete Entire Exam Data Everywhere (Schedules, Rooms, Bulletins)
+app.delete('/api/exams/data/all', (req, res) => {
+  try {
+    const actor = getExamActor(req);
+    if (!actor || !isUserAuthorizedForExamManagement(actor)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access Denied: Only the Main Admin or Allotted Exam Admin can delete all exam data.'
+      });
+    }
+
+    const result = deleteAllExamData(actor.id || 1);
     res.json(result);
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

@@ -199,7 +199,7 @@
               <tbody>
                 {% for audit in recent_audits %}
                 <tr>
-                  <td class="text-nowrap text-muted">{{ audit.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                  <td class="text-nowrap text-muted">{{ audit.created_at | ist('%d %b %Y, %I:%M %p') }}</td>
                   <td><span class="badge bg-secondary">{{ audit.module }}</span></td>
                   <td class="fw-bold text-primary">{{ audit.action }}</td>
                   <td>{{ audit.details or '-' }}</td>

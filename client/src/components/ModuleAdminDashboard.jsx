@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Activity, Bell, ExternalLink, ShieldCheck, ArrowLeft } from 'lucide-react';
+import { formatSystemDateTime } from '../utils/dateTime';
 
 const workspaceByModule = {
   navigation: { label: 'Campus Navigation', page: 'navigation', href: '/navigation/' },
@@ -264,7 +265,7 @@ export default function ModuleAdminDashboard({ currentUser, onLogout, onBack, on
             {activity.map((entry) => (
               <article key={entry.id} className="rounded-lg bg-[#060e20] p-3 text-[11px]">
                 <div className="font-bold text-white">{entry.action || entry.event_type} <span className="font-normal text-cyan-200">· {entry.module || entry.module_slug}</span></div>
-                <div className="mt-1 text-slate-500">{entry.created_at || entry.timestamp}</div>
+                <div className="mt-1 text-slate-500">{formatSystemDateTime(entry.created_at || entry.timestamp)}</div>
               </article>
             ))}
             {!activity.length && <p className="text-xs text-slate-500">No module activities recorded.</p>}
@@ -276,7 +277,7 @@ export default function ModuleAdminDashboard({ currentUser, onLogout, onBack, on
             {notifications.map((notice) => (
               <article key={notice.id} className="rounded-lg bg-[#060e20] p-3 text-[11px]">
                 <div className="font-bold text-white">{notice.title}</div>
-                <div className="mt-1 text-slate-400">{notice.module_name || notice.module} · {notice.created_by_name || notice.creator} · {notice.created_at}</div>
+                <div className="mt-1 text-slate-400">{notice.module_name || notice.module} · {notice.created_by_name || notice.creator} · {formatSystemDateTime(notice.created_at)}</div>
                 <p className="mt-1 text-slate-300">{notice.description || notice.body}</p>
               </article>
             ))}

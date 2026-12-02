@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Compass, Box, UtensilsCrossed, Bell, User, LogOut, Shield, ChevronRight, ArrowLeft, LayoutDashboard, Briefcase, X, CheckCircle2, MapPin, Trash2, GraduationCap } from 'lucide-react';
+import { formatSystemDateTime, formatSystemTime } from '../utils/dateTime';
 
 const INITIAL_NOTIFICATIONS = [
   { id: 1, title: 'VTU Exam Schedule Announced', body: '5th & 7th semester theoretical examinations commence Dec 18.', time: '10m ago' },
@@ -106,7 +107,7 @@ function SwipeableNotificationItem({ notification, onDelete }) {
             <span className="truncate">{notification.title}</span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-[9px] text-cyan-400 font-normal">{notification.time}</span>
+            <span className="text-[9px] text-cyan-400 font-normal" title={notification.fullTime || notification.time}>{notification.time}</span>
             <button
               type="button"
               onClick={(e) => {
@@ -137,12 +138,13 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
       try {
         const res = await fetch(`/api/notifications?role=${encodeURIComponent(currentUser?.role || 'student')}&userId=${encodeURIComponent(currentUser?.id || '')}`);
         const data = await res.json();
-        if (data.success && Array.isArray(data.notifications) && data.notifications.length > 0) {
+        if (data.success && Array.isArray(data.notifications)) {
           setNotifications(data.notifications.map(n => ({
             id: n.id,
             title: n.title,
             body: n.message || n.body,
-            time: n.time || 'Recently',
+            time: n.createdAt ? formatSystemTime(n.createdAt) : (n.time || 'Recently'),
+            fullTime: n.createdAt ? formatSystemDateTime(n.createdAt) : (n.time || ''),
             isRead: n.isRead,
             linkUrl: n.linkUrl || '/exams'
           })));
