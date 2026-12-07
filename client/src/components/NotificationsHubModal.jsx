@@ -229,6 +229,7 @@ export default function NotificationsHubModal({
           <div className="mt-5 flex flex-wrap gap-2">
             <button
               type="button"
+              disabled={displayReadStatus === 'Read'}
               onClick={() => {
                 if (activeItem && onMarkSingleRead) {
                   onMarkSingleRead(selectedModule.id, activeItem.id);
@@ -236,16 +237,34 @@ export default function NotificationsHubModal({
                   onMarkModuleRead(selectedModule.id);
                 }
               }}
-              className={`rounded-xl ${badgeBg} px-4 py-2 text-xs font-bold transition hover:opacity-90 cursor-pointer`}
+              className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                displayReadStatus === 'Read'
+                  ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 cursor-default'
+                  : `${badgeBg} hover:opacity-90 cursor-pointer`
+              }`}
             >
-              Mark as Read
+              {displayReadStatus === 'Read' ? 'Marked as Read ✓' : 'Mark as Read'}
             </button>
+            {selectedModule.unread > 1 && (
+              <button
+                type="button"
+                onClick={() => onMarkModuleRead(selectedModule.id)}
+                className="rounded-xl border border-cyan-400/40 bg-[#0d1e33] px-4 py-2 text-xs font-bold text-cyan-200 transition hover:bg-[#112844] cursor-pointer"
+              >
+                Mark {selectedModule.name.split(' ')[0]} Read
+              </button>
+            )}
             <button
               type="button"
+              disabled={totalUnreadNotifications === 0}
               onClick={onMarkAllRead}
-              className="rounded-xl border border-cyan-400/40 bg-[#0d1e33] px-4 py-2 text-xs font-bold text-cyan-200 transition hover:bg-[#112844] cursor-pointer"
+              className={`rounded-xl border px-4 py-2 text-xs font-bold transition ${
+                totalUnreadNotifications === 0
+                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 cursor-default'
+                  : 'border-cyan-400/40 bg-[#0d1e33] text-cyan-200 hover:bg-[#112844] cursor-pointer'
+              }`}
             >
-              Mark All as Read
+              {totalUnreadNotifications === 0 ? 'All Read ✓' : 'Mark All as Read'}
             </button>
             <button
               type="button"

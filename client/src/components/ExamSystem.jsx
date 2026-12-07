@@ -39,6 +39,7 @@ import {
   HelpCircle
 } from 'lucide-react';
 import { formatSystemDate, formatSystemDateTime, formatSystemTime } from '../utils/dateTime';
+import { markNotificationsRead } from '../utils/notifications';
 
 const SEMESTERS = ['1st Semester', '2nd Semester', '3rd Semester', '4th Semester', '5th Semester', '6th Semester', '7th Semester', '8th Semester'];
 const DEPARTMENTS = [
@@ -965,17 +966,13 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
   // Mark Notification Read
   const handleMarkNotifRead = async (id) => {
     try {
-      await fetch('/api/notifications/mark-read', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
-          id === 'all'
-            ? { module: 'exam', userId: currentUser?.id }
-            : { id, userId: currentUser?.id }
-        )
-      });
+      const ids = notifications.map((n) => n.id).filter(Boolean);
+      await markNotificationsRead(
+        id === 'all'
+          ? { moduleKey: 'exam', ids, userId: currentUser?.id }
+          : { id, userId: currentUser?.id }
+      );
       fetchAdminAndNotifications();
-      window.dispatchEvent(new Event('campus360:notifications-updated'));
     } catch {}
   };
 

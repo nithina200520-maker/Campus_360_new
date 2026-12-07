@@ -95,11 +95,16 @@ def create_app(config_name="default"):
             notif_module = 'all'
 
         if user:
+            from sqlalchemy import or_
             from app.models import Notification
             cats = Notification.categories_for_module(notif_module)
             base_q = Notification.query.filter_by(user_id=user.id)
             if cats:
-                base_q = base_q.filter(Notification.category.in_(cats))
+                mod_aliases = ('lost_found', 'lost-found') if notif_module == 'lost_found' else (notif_module,)
+                base_q = base_q.filter(or_(
+                    Notification.category.in_(cats),
+                    Notification.originating_module.in_(mod_aliases)
+                ))
             # Settings \u203a Alerts: modules the user switched off are never surfaced
             # in the bell or its unread badge (delivery still happens silently, so
             # nothing is lost if the switch is turned back on later).
@@ -111,8 +116,8 @@ def create_app(config_name="default"):
                     off_cats.update(Notification.categories_for_module(m))
                 base_q = base_q.filter(Notification.category.notin_(tuple(off_cats)))
             unread_count = base_q.filter(Notification.is_read == False).count()
-            latest_notifications = (base_q.order_by(Notification.created_at.desc())
-                                    .limit(5).all())
+            latest_notifications = (base_q.order_by(Notification.created_at.desc(), Notification.id.desc())
+                                    .limit(8).all())
 
         module_labels = {
             'lost_found': 'Lost & Found',

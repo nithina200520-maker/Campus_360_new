@@ -14,7 +14,16 @@
       <h2 class="fw-bold text-dark mb-0">Campus Lost & Found Registry</h2>
       <p class="text-muted small mb-0">Report lost or found items &mdash; the whole campus is notified so items get back to their owners</p>
     </div>
-    <div class="mt-2 mt-md-0">
+    <div class="mt-2 mt-md-0 d-flex flex-wrap align-items-center gap-2">
+      <a href="{{ url_for('notifications.index', module='lost_found') if current_user else url_for('auth.login', next=url_for('notifications.index', module='lost_found')) }}"
+         class="btn btn-outline-primary rounded-pill px-3 shadow-sm fw-bold position-relative d-inline-flex align-items-center gap-2"
+         title="Lost &amp; Found Notifications">
+        <i class="fa-regular fa-bell"></i>
+        <span>Notifications</span>
+        {% if unread_notifications %}
+        <span class="badge rounded-pill bg-danger">{{ unread_notifications }}</span>
+        {% endif %}
+      </a>
       <a href="{{ url_for('lost_found.report_item') }}" class="btn btn-success rounded-pill px-4 shadow-sm fw-bold">
         <i class="fa-solid fa-plus me-1"></i> Report Lost / Found Item
       </a>

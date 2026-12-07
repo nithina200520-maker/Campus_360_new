@@ -372,7 +372,7 @@ export default function LostFound({ currentUser, onBack }) {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Location Reported</label>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">Last Seen Location</label>
                   <input
                     type="text"
                     value={newLocation}

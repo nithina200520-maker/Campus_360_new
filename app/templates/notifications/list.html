@@ -65,11 +65,12 @@
       <p class="notif-hint mb-0 mt-1"><i class="fa-solid fa-hand-pointer me-1"></i>Drag an alert to the left to delete it.</p>
     </div>
     <div class="d-flex gap-2 mt-2 mt-md-0">
-      <a href="{{ url_for('notifications.index', unread='1') }}" class="btn btn-sm btn-outline-primary rounded-pill {% if only_unread %}active fw-bold{% endif %}">
+      <a href="{{ url_for('notifications.index', module=current_module, unread=(None if only_unread else '1')) }}" class="btn btn-sm btn-outline-primary rounded-pill {% if only_unread %}active fw-bold{% endif %}">
         <i class="fa-regular fa-envelope me-1"></i> {% if only_unread %}Showing unread{% else %}Unread only{% endif %}
       </a>
       {% if unread_notifications %}
       <form method="POST" action="{{ url_for('notifications.mark_all_read') }}" class="d-inline">
+        {% if current_module %}<input type="hidden" name="module" value="{{ current_module }}">{% endif %}
         <button class="btn btn-sm btn-primary rounded-pill fw-bold">
           <i class="fa-solid fa-check-double me-1"></i> Mark all read
         </button>
@@ -112,7 +113,9 @@
             <span class="badge {% if note.category == 'found' %}bg-danger{% elif note.category == 'match' %}bg-success{% elif note.category == 'claim' %}bg-warning text-dark{% elif note.category == 'return' %}bg-primary{% elif note.category == 'canteen' %}bg-info text-dark{% elif note.category == 'exam' %}bg-primary{% elif note.category == 'admin' %}bg-danger{% else %}bg-secondary{% endif %} text-uppercase" style="font-size: 0.65rem;">
               {{ note.category }}
             </span>
-            <a href="{{ note.link_url or url_for('notifications.index') }}" class="fw-bold text-dark text-decoration-none notif-title">
+            <a href="{{ note.link_url or url_for('notifications.index') }}"
+               onclick="try { fetch('{{ url_for('notifications.mark_read', note_id=note.id) }}', { method: 'POST', keepalive: true, credentials: 'same-origin' }); } catch (_) {}"
+               class="fw-bold text-dark text-decoration-none notif-title">
               {{ note.title }}
             </a>
             {% if not note.is_read %}<span class="dot bg-danger rounded-circle" style="width: 8px; height: 8px; display: inline-block;"></span>{% endif %}

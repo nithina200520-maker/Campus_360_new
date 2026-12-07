@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -458,26 +459,78 @@ app.post('/api/auth/login', async (req, res) => {
 
 /**
  * Forgot Password Endpoint
- * Verifies identifier and returns recovery instructions
+ * Generates a time-limited reset code in SQLite users table for Student / Faculty / Admin
  */
+function resolveSqliteDbPath() {
+  const candidateDbPaths = [
+    path.resolve(__dirname, '..', 'instance', 'smart_campus_360.db'),
+    path.resolve(process.cwd(), 'instance', 'smart_campus_360.db'),
+  ];
+  return candidateDbPaths.find((p) => fs.existsSync(p)) || null;
+}
+
 app.post('/api/auth/forgot-password', async (req, res) => {
   try {
-    const { identifier, role } = req.body;
-    if (!identifier) {
+    const { identifier, role } = req.body || {};
+    const cleanId = String(identifier || '').trim();
+    if (!cleanId) {
       return res.status(400).json({ success: false, message: 'Please provide your registered USN, Faculty ID, or Email.' });
     }
 
-    const cleanId = identifier.trim().toLowerCase();
-    const user = mockData.users.find(u => 
-      u.usn_or_id.toLowerCase() === cleanId || u.email.toLowerCase() === cleanId
-    ) || mockData.authorizedRecords.find(r => r.id.toLowerCase() === cleanId || r.email?.toLowerCase() === cleanId);
+    const dbPath = resolveSqliteDbPath();
+    if (dbPath) {
+      const db = new DatabaseSync(dbPath);
+      try {
+        const accountRole = role === 'student' ? 'student' : (role === 'faculty' ? 'teacher' : null);
+        const row = accountRole
+          ? db.prepare(`
+              SELECT id, full_name, email, role, usn_or_emp_id, is_active
+              FROM users
+              WHERE (role = ? OR role = 'main_admin')
+                AND (LOWER(email) = LOWER(?) OR LOWER(usn_or_emp_id) = LOWER(?))
+              LIMIT 1
+            `).get(accountRole, cleanId, cleanId)
+          : db.prepare(`
+              SELECT id, full_name, email, role, usn_or_emp_id, is_active
+              FROM users
+              WHERE LOWER(email) = LOWER(?) OR LOWER(usn_or_emp_id) = LOWER(?)
+              LIMIT 1
+            `).get(cleanId, cleanId);
+
+        if (row) {
+          if (row.is_active === 0 || row.is_active === false) {
+            return res.status(403).json({
+              success: false,
+              message: 'This account has been deactivated. Please contact the Main Admin.'
+            });
+          }
+          const otp = String(crypto.randomInt(100000, 1000000));
+          const expiryIso = new Date(Date.now() + 30 * 60 * 1000).toISOString().replace('T', ' ').slice(0, 19);
+          db.prepare('UPDATE users SET reset_token = ?, reset_token_expiry = ? WHERE id = ?').run(otp, expiryIso, row.id);
+          return res.json({
+            success: true,
+            email: row.email,
+            message: `Reset OTP generated for ${row.full_name} (${row.email}). Enter OTP ${otp} below along with your new password (valid for 30 minutes).`,
+            resetOtp: otp,
+          });
+        }
+      } finally {
+        db.close();
+      }
+    }
+
+    const cleanLower = cleanId.toLowerCase();
+    const user = mockData.users.find(u =>
+      u.usn_or_id.toLowerCase() === cleanLower || u.email.toLowerCase() === cleanLower
+    ) || mockData.authorizedRecords.find(r => r.id.toLowerCase() === cleanLower || r.email?.toLowerCase() === cleanLower);
 
     if (user) {
-      const email = user.email || `${cleanId}@gechassan.ac.in`;
+      const email = user.email || `${cleanLower}@gechassan.ac.in`;
       return res.json({
         success: true,
+        email,
         message: `Password reset verification token dispatched to ${email}. For development testing, your instant OTP is: 360360`,
-        testOtp: '360360'
+        resetOtp: '360360'
       });
     }
 
@@ -486,7 +539,66 @@ app.post('/api/auth/forgot-password', async (req, res) => {
       message: `No active institutional record found for "${identifier}". Please register first or verify your USN/Faculty ID.`
     });
   } catch (err) {
+    console.error('Forgot password error:', err);
     return res.status(500).json({ success: false, message: 'Server error processing password recovery.' });
+  }
+});
+
+app.post('/api/auth/reset-password', async (req, res) => {
+  try {
+    const { identifier, otp, newPassword, confirmPassword } = req.body || {};
+    const cleanId = String(identifier || '').trim();
+    const cleanOtp = String(otp || '').trim();
+    if (!cleanId || !cleanOtp || !newPassword || !confirmPassword) {
+      return res.status(400).json({ success: false, message: 'Please enter your ID/email, OTP code, and new password.' });
+    }
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({ success: false, message: 'New password and confirmation do not match.' });
+    }
+    if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters with letters and numbers.' });
+    }
+
+    const dbPath = resolveSqliteDbPath();
+    if (!dbPath) {
+      return res.status(500).json({ success: false, message: 'User database is unavailable.' });
+    }
+    const db = new DatabaseSync(dbPath);
+    try {
+      const row = db.prepare(`
+        SELECT id, email, reset_token, reset_token_expiry
+        FROM users
+        WHERE LOWER(email) = LOWER(?) OR LOWER(usn_or_emp_id) = LOWER(?)
+        LIMIT 1
+      `).get(cleanId, cleanId);
+
+      if (!row || !row.reset_token || String(row.reset_token) !== cleanOtp) {
+        return res.status(400).json({ success: false, message: 'Invalid reset OTP code. Please request a fresh OTP.' });
+      }
+      if (row.reset_token_expiry) {
+        const expMs = Date.parse(String(row.reset_token_expiry).replace(' ', 'T') + 'Z');
+        if (Number.isFinite(expMs) && Date.now() > expMs) {
+          return res.status(400).json({ success: false, message: 'This reset OTP has expired. Please request a new one.' });
+        }
+      }
+
+      const hash = await bcrypt.hash(newPassword, 12);
+      db.prepare(`
+        UPDATE users
+        SET password_hash = ?, reset_token = NULL, reset_token_expiry = NULL, updated_at = datetime('now')
+        WHERE id = ?
+      `).run(hash, row.id);
+
+      return res.json({
+        success: true,
+        message: 'Password updated successfully! You can now sign in with your new password.'
+      });
+    } finally {
+      db.close();
+    }
+  } catch (err) {
+    console.error('Reset password error:', err);
+    return res.status(500).json({ success: false, message: 'Server error resetting password.' });
   }
 });
 

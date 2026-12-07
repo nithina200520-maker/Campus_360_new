@@ -509,7 +509,7 @@ class Notification(db.Model):
     # Notification grouping by campus module, so Lost & Found alerts and Smart
     # Canteen alerts are never mixed in the same view. Exam timetable alerts
     # form their own module so hall allotments stay separate from everything else.
-    LOST_FOUND_CATEGORIES = ('found', 'match', 'claim', 'return', 'admin')
+    LOST_FOUND_CATEGORIES = ('found', 'match', 'claim', 'return', 'admin', 'lost_found', 'lost-found')
     CANTEEN_CATEGORIES = ('canteen',)
     EXAM_CATEGORIES = ('exam',)
     OTHER_CATEGORIES = ('system',)

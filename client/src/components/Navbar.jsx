@@ -1,15 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Compass, Box, UtensilsCrossed, Bell, User, LogOut, Shield, ChevronRight, ArrowLeft, LayoutDashboard, Briefcase, X, CheckCircle2, MapPin, Trash2, GraduationCap } from 'lucide-react';
+import { Compass, Box, UtensilsCrossed, Bell, User, LogOut, Shield, ChevronRight, ArrowLeft, LayoutDashboard, Briefcase, X, Check, CheckCircle2, MapPin, Trash2, GraduationCap, Menu } from 'lucide-react';
 import { formatSystemDateTime, formatSystemTime } from '../utils/dateTime';
-import { parseNotificationPayload } from '../utils/notifications';
+import { fetchModuleNotifications, markNotificationsRead, parseNotificationPayload } from '../utils/notifications';
 
-const INITIAL_NOTIFICATIONS = [
-  { id: 1, title: 'VTU Exam Schedule Announced', body: '5th & 7th semester theoretical examinations commence Dec 18.', time: '10m ago' },
-  { id: 2, title: 'Smart Canteen NFC Priority Active', body: 'Fast-track counter 2 open for online orders.', time: '1h ago' },
-  { id: 3, title: 'Annual AI & IoT Hackathon 2026', body: 'Registration open for 36-hour sprint at CSE Block.', time: '3h ago' }
-];
-
-function SwipeableNotificationItem({ notification, onDelete }) {
+function SwipeableNotificationItem({ notification, onDelete, onMarkRead, onOpen }) {
   const [offsetX, setOffsetX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
@@ -96,19 +90,41 @@ function SwipeableNotificationItem({ notification, onDelete }) {
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
         onPointerCancel={handlePointerEnd}
+        onClick={() => {
+          if (Math.abs(offsetX) < 5 && onOpen) onOpen(notification);
+        }}
         style={{
           transform: `translateX(${offsetX}px)`,
           transition: isDragging ? 'none' : 'transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1)',
         }}
-        className="relative z-10 p-2.5 rounded-xl bg-[#040e22] border border-cyan-500/20 hover:border-cyan-400/40 transition-colors cursor-grab active:cursor-grabbing group shadow-sm"
+        className={`relative z-10 p-2.5 rounded-xl bg-[#040e22] border transition-colors cursor-pointer group shadow-sm ${
+          notification.isRead
+            ? 'border-slate-700/40 opacity-75 hover:border-cyan-500/30'
+            : 'border-cyan-400/50 hover:border-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.12)]'
+        }`}
       >
         <div className="flex items-center justify-between text-[11px] font-bold text-white mb-0.5">
           <div className="flex items-center gap-1.5 truncate pr-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0 animate-pulse"></span>
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+              notification.isRead ? 'bg-slate-500' : 'bg-cyan-400 animate-pulse'
+            }`}></span>
             <span className="truncate">{notification.title}</span>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <span className="text-[9px] text-cyan-400 font-normal" title={notification.fullTime || notification.time}>{notification.time}</span>
+            {!notification.isRead && onMarkRead && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onMarkRead(notification.id);
+                }}
+                className="p-1 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/15 rounded transition-colors"
+                title="Mark as read"
+              >
+                <Check className="w-3 h-3" />
+              </button>
+            )}
             <button
               type="button"
               onClick={(e) => {
@@ -122,7 +138,7 @@ function SwipeableNotificationItem({ notification, onDelete }) {
             </button>
           </div>
         </div>
-        <p className="text-[10px] text-slate-300 leading-relaxed pl-3">{notification.body}</p>
+        <p className="text-[10px] text-slate-300 leading-relaxed pl-3 line-clamp-2">{notification.body}</p>
       </div>
     </div>
   );
@@ -131,25 +147,55 @@ function SwipeableNotificationItem({ notification, onDelete }) {
 export default function Navbar({ currentPage, setCurrentPage, currentUser, onLogout, onBack, canGoBack }) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showCollegeLocation, setShowCollegeLocation] = useState(false);
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
-  const [unreadCount, setUnreadCount] = useState(INITIAL_NOTIFICATIONS.length);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const pollSeqRef = useRef(0);
+
+  const dismissedStorageKey = `campus360_dismissed_notifs_${currentUser?.id || 'guest'}`;
+  const getDismissedIds = () => {
+    try {
+      const raw = localStorage.getItem(dismissedStorageKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+  const addDismissedIds = (idsToAdd) => {
+    try {
+      const merged = Array.from(new Set([...getDismissedIds(), ...idsToAdd]));
+      localStorage.setItem(dismissedStorageKey, JSON.stringify(merged.slice(-200)));
+    } catch {}
+  };
 
   useEffect(() => {
+    if (!currentUser) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
     const fetchLiveNotifications = async () => {
+      const seq = ++pollSeqRef.current;
       try {
-        const res = await fetch(`/api/notifications?role=${encodeURIComponent(currentUser?.role || 'student')}&userId=${encodeURIComponent(currentUser?.id || '')}`);
-        const data = await res.json();
+        const data = await fetchModuleNotifications(currentUser);
+        if (seq !== pollSeqRef.current) return;
         if (data.success && Array.isArray(data.notifications)) {
-          setNotifications(data.notifications.map(n => ({
-            id: n.id,
-            title: n.title,
-            body: parseNotificationPayload(n.message || n.body).bodyText,
-            time: n.createdAt ? formatSystemTime(n.createdAt) : (n.time || 'Recently'),
-            fullTime: n.createdAt ? formatSystemDateTime(n.createdAt) : (n.time || ''),
-            isRead: n.isRead,
-            linkUrl: n.linkUrl || '/exams'
-          })));
-          setUnreadCount(data.unreadCount !== undefined ? data.unreadCount : data.notifications.filter(n => !n.isRead).length);
+          const dismissedSet = new Set(getDismissedIds());
+          const visible = data.notifications
+            .filter((n) => !dismissedSet.has(n.id))
+            .map((n) => ({
+              id: n.id,
+              title: n.title,
+              body: parseNotificationPayload(n.message || n.body).bodyText,
+              time: n.createdAt ? formatSystemTime(n.createdAt) : (n.time || 'Recently'),
+              fullTime: n.createdAt ? formatSystemDateTime(n.createdAt) : (n.time || ''),
+              isRead: Boolean(n.isRead),
+              linkUrl: n.linkUrl || '/exams',
+              moduleKey: n.moduleKey || 'campus',
+            }));
+          setNotifications(visible);
+          setUnreadCount(visible.filter((n) => !n.isRead).length);
         }
       } catch {}
     };
@@ -164,35 +210,66 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
     };
   }, [currentUser]);
 
-  const handleDeleteNotification = async (id) => {
+  const handleMarkSingleRead = async (id) => {
+    pollSeqRef.current += 1;
+    setNotifications((prev) => {
+      const next = prev.map((n) => (n.id === id ? { ...n, isRead: true } : n));
+      setUnreadCount(next.filter((n) => !n.isRead).length);
+      return next;
+    });
     try {
-      await fetch('/api/notifications/mark-read', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, userId: currentUser?.id })
-      });
+      await markNotificationsRead({ id, userId: currentUser?.id });
     } catch {}
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
-    setUnreadCount((prev) => Math.max(0, prev - 1));
-    window.dispatchEvent(new Event('campus360:notifications-updated'));
+  };
+
+  const handleDeleteNotification = async (id) => {
+    pollSeqRef.current += 1;
+    addDismissedIds([id]);
+    setNotifications((prev) => {
+      const next = prev.filter((n) => n.id !== id);
+      setUnreadCount(next.filter((n) => !n.isRead).length);
+      return next;
+    });
+    try {
+      await markNotificationsRead({ id, userId: currentUser?.id });
+    } catch {}
   };
 
   const handleMarkAllRead = async () => {
-    try {
-      await fetch('/api/notifications/mark-read', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: 'all', userId: currentUser?.id })
-      });
-    } catch {}
+    pollSeqRef.current += 1;
     setUnreadCount(0);
-    setNotifications((prev) => prev.map(n => ({ ...n, isRead: true })));
-    window.dispatchEvent(new Event('campus360:notifications-updated'));
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    try {
+      const ids = notifications.map((n) => n.id).filter(Boolean);
+      await markNotificationsRead({ id: 'all', ids, userId: currentUser?.id });
+    } catch {}
   };
 
-  const handleClearAll = () => {
+  const handleClearAll = async () => {
+    pollSeqRef.current += 1;
+    const ids = notifications.map((n) => n.id).filter(Boolean);
+    addDismissedIds(ids);
     setNotifications([]);
     setUnreadCount(0);
+    try {
+      await markNotificationsRead({ id: 'all', ids, userId: currentUser?.id });
+    } catch {}
+  };
+
+  const handleOpenNotification = async (notif) => {
+    if (!notif.isRead) {
+      await handleMarkSingleRead(notif.id);
+    }
+    setShowNotifications(false);
+    if (notif.moduleKey === 'exam' || String(notif.linkUrl || '').includes('exam')) {
+      setCurrentPage('exams');
+    } else if (notif.moduleKey === 'lost-found' || String(notif.linkUrl || '').includes('lost-found')) {
+      setCurrentPage('lost-found');
+    } else if (notif.moduleKey === 'canteen' || String(notif.linkUrl || '').includes('canteen')) {
+      setCurrentPage('canteen');
+    } else if (notif.moduleKey === 'campus' || String(notif.linkUrl || '').includes('navigation')) {
+      setCurrentPage('navigation');
+    }
   };
   const adminModules = currentUser?.admin_modules || currentUser?.adminModules || [];
   const adminModuleSlugs = adminModules.map((module) => (
@@ -369,10 +446,14 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
         </nav>
 
         {/* Right side user / login action */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <div className="relative">
             <button
-              onClick={() => setShowCollegeLocation(!showCollegeLocation)}
+              onClick={() => {
+                setShowCollegeLocation(!showCollegeLocation);
+                setShowNotifications(false);
+                setShowMobileMenu(false);
+              }}
               className="flex items-center justify-center p-2 rounded-xl bg-[#0c1830] border border-cyan-500/20 text-cyan-300 hover:border-cyan-400/50 hover:bg-cyan-950/60 transition-all cursor-pointer"
               title="College location"
               aria-label="Show college location"
@@ -385,7 +466,7 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
               <div
                 role="dialog"
                 aria-label="College location"
-                className="absolute right-0 top-12 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-[#08152e] border border-cyan-400/40 shadow-[0_0_35px_rgba(0,242,254,0.25)] z-50"
+                className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[4.5rem] sm:top-12 sm:w-[22rem] overflow-hidden rounded-2xl bg-[#08152e] border border-cyan-400/40 shadow-[0_0_35px_rgba(0,242,254,0.25)] z-50"
               >
                 <img
                   src="/images/gec-campus-location.png"
@@ -425,12 +506,17 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
           </div>
 
           {currentUser ? (
-            <div className="flex items-center gap-3 relative">
+            <div className="flex items-center gap-2 sm:gap-3 relative">
               {/* Notification Bell Button */}
               <button 
-                onClick={() => setShowNotifications(!showNotifications)}
+                onClick={() => {
+                  setShowNotifications(!showNotifications);
+                  setShowCollegeLocation(false);
+                  setShowMobileMenu(false);
+                }}
                 className="relative p-2 rounded-xl bg-[#0c1830] border border-cyan-500/20 text-slate-300 hover:text-cyan-300 hover:border-cyan-400/40 transition-all cursor-pointer"
                 title="View Campus Notifications"
+                aria-label="View Campus Notifications"
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
@@ -442,7 +528,7 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
 
               {/* Notification Popover Dropdown */}
               {showNotifications && (
-                <div className="absolute right-0 top-12 w-80 sm:w-96 rounded-2xl bg-[#08152e]/98 backdrop-blur-xl border border-cyan-400/50 shadow-[0_0_35px_rgba(0,242,254,0.35)] p-4 z-50 text-left animate-fade-in">
+                <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[4.5rem] sm:top-12 sm:w-96 rounded-2xl bg-[#08152e]/98 backdrop-blur-xl border border-cyan-400/50 shadow-[0_0_35px_rgba(0,242,254,0.35)] p-4 z-50 text-left animate-fade-in">
                   <div className="flex items-center justify-between pb-3 border-b border-cyan-500/20 mb-3">
                     <div className="flex items-center gap-2">
                       <Bell className="w-4 h-4 text-cyan-400" />
@@ -472,17 +558,7 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
                         <CheckCircle2 className="w-5 h-5" />
                       </div>
                       <div className="text-xs font-bold text-white mb-1">All Caught Up!</div>
-                      <p className="text-[10px] text-slate-400 mb-3">You have cleared all campus notifications.</p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setNotifications(INITIAL_NOTIFICATIONS);
-                          setUnreadCount(INITIAL_NOTIFICATIONS.length);
-                        }}
-                        className="text-[10px] px-3 py-1.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 hover:bg-cyan-500/30 transition-all font-semibold cursor-pointer"
-                      >
-                        Restore Sample Alerts
-                      </button>
+                      <p className="text-[10px] text-slate-400">No active alerts in your notification tray.</p>
                     </div>
                   ) : (
                     <>
@@ -492,6 +568,8 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
                             key={n.id}
                             notification={n}
                             onDelete={handleDeleteNotification}
+                            onMarkRead={handleMarkSingleRead}
+                            onOpen={handleOpenNotification}
                           />
                         ))}
                       </div>
@@ -540,6 +618,21 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
               >
                 <LogOut className="w-4 h-4" />
               </button>
+
+              {/* Mobile 3 Horizontal Lines Menu beside Location & Notifications */}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMobileMenu((prev) => !prev);
+                  setShowNotifications(false);
+                  setShowCollegeLocation(false);
+                }}
+                className="lg:hidden p-2 rounded-xl bg-[#0c1830] border border-cyan-500/20 text-cyan-300 hover:border-cyan-400/50 transition-all cursor-pointer"
+                aria-label="Toggle navigation menu"
+                aria-expanded={showMobileMenu}
+              >
+                {showMobileMenu ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              </button>
             </div>
           ) : currentPage === 'landing' ? (
             <button
@@ -552,6 +645,73 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
           ) : null}
         </div>
       </div>
+
+      {/* Mobile Navigation Drawer */}
+      {showMobileMenu && currentUser && (
+        <div className="lg:hidden border-t border-cyan-500/20 bg-[#060d1f] px-4 py-3 space-y-1.5">
+          <button
+            onClick={() => { setCurrentPage(dashboardTarget); setShowMobileMenu(false); }}
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition ${
+              isDashboardActive ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40' : 'text-slate-300 hover:bg-white/5'
+            }`}
+          >
+            <LayoutDashboard className="w-4 h-4 text-cyan-400" />
+            <span>{getDashboardLabel()}</span>
+          </button>
+
+          {isScopedAdmin && !isMainAdmin && (
+            <button
+              onClick={() => { setCurrentPage('module-admin-dashboard'); setShowMobileMenu(false); }}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition ${
+                currentPage === 'module-admin-dashboard' ? 'bg-violet-500/25 text-violet-300 border border-violet-400/50' : 'text-violet-300 hover:bg-violet-500/10'
+              }`}
+            >
+              <Shield className="w-4 h-4 text-violet-400" />
+              <span>Module Admin</span>
+            </button>
+          )}
+
+          <button
+            onClick={() => { setCurrentPage('navigation'); setShowMobileMenu(false); }}
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition ${
+              currentPage === 'navigation' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40' : 'text-slate-300 hover:bg-white/5'
+            }`}
+          >
+            <Compass className="w-4 h-4 text-cyan-400" />
+            <span>Campus Navigation</span>
+          </button>
+
+          <button
+            onClick={() => { setCurrentPage('lost-found'); setShowMobileMenu(false); }}
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition ${
+              currentPage === 'lost-found' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40' : 'text-slate-300 hover:bg-white/5'
+            }`}
+          >
+            <Box className="w-4 h-4 text-cyan-400" />
+            <span>Lost &amp; Found</span>
+          </button>
+
+          <button
+            onClick={() => { setCurrentPage('canteen'); setShowMobileMenu(false); }}
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition ${
+              currentPage === 'canteen' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40' : 'text-slate-300 hover:bg-white/5'
+            }`}
+          >
+            <UtensilsCrossed className="w-4 h-4 text-cyan-400" />
+            <span>Smart Canteen</span>
+          </button>
+
+          <button
+            onClick={() => { setCurrentPage('exams'); setShowMobileMenu(false); }}
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition ${
+              currentPage === 'exams' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40' : 'text-slate-300 hover:bg-white/5'
+            }`}
+          >
+            <GraduationCap className="w-4 h-4 text-cyan-400" />
+            <span>Exam Management</span>
+          </button>
+        </div>
+      )}
     </header>
   );
 }

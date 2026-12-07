@@ -70,6 +70,11 @@ export default function AuthPortal({
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [forgotIdentifier, setForgotIdentifier] = useState('');
   const [forgotMessage, setForgotMessage] = useState('');
+  const [forgotError, setForgotError] = useState('');
+  const [forgotOtp, setForgotOtp] = useState('');
+  const [forgotNewPassword, setForgotNewPassword] = useState('');
+  const [forgotConfirmPassword, setForgotConfirmPassword] = useState('');
+  const [forgotStep, setForgotStep] = useState('request');
   const [forgotLoading, setForgotLoading] = useState(false);
 
   // UI Feedback
@@ -305,12 +310,18 @@ export default function AuthPortal({
         res = null;
       }
 
-      // If Express (5001) was unavailable/restarting, fall back directly to Flask auth endpoint (5000)
-      const needsDirectAuthFallback = (selectedRole === 'student' || selectedRole === 'faculty')
-        && (!res || res.status >= 502 || (res.status === 500 && !data?.message));
+      // If Express (5001) was unavailable/restarting, fall back directly to Flask auth (5000).
+      const expressUnavailable = !res || res.status >= 502 || (res.status === 500 && !data?.message);
+      const needsDirectAuthFallback = expressUnavailable && (
+        selectedRole === 'student' || selectedRole === 'faculty' || selectedRole === 'admin'
+      );
 
       if (needsDirectAuthFallback) {
-        const directEndpoint = selectedRole === 'student' ? '/api/students/login' : '/api/faculty/login';
+        const directEndpoint = selectedRole === 'student'
+          ? '/api/students/login'
+          : selectedRole === 'faculty'
+            ? '/api/faculty/login'
+            : '/api/campus-admin/login';
         res = await fetch(directEndpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -422,17 +433,55 @@ export default function AuthPortal({
     if (!forgotIdentifier) return;
     setForgotLoading(true);
     setForgotMessage('');
+    setForgotError('');
 
     try {
       const res = await fetch('/api/auth/forgot-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: forgotIdentifier, role: selectedRole })
+        body: JSON.stringify({ identifier: forgotIdentifier.trim(), role: selectedRole })
       });
       const data = await parseJsonResponse(res);
-      setForgotMessage(data.message || 'Password reset instructions dispatched to registered institutional email.');
+      if (!res.ok || !data.success) {
+        setForgotError(data.message || 'Could not locate an active account for that identifier.');
+        return;
+      }
+      setForgotMessage(data.message || 'Reset OTP generated.');
+      if (data.resetOtp) setForgotOtp(data.resetOtp);
+      setForgotStep('reset');
     } catch {
-      setForgotMessage('Could not reach the password reset service. Please try again.');
+      setForgotError('Could not reach the password reset service. Please try again.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleResetPasswordSubmit = async (e) => {
+    e.preventDefault();
+    setForgotError('');
+    setForgotLoading(true);
+    try {
+      const res = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          identifier: forgotIdentifier.trim(),
+          otp: forgotOtp.trim(),
+          newPassword: forgotNewPassword,
+          confirmPassword: forgotConfirmPassword,
+        })
+      });
+      const data = await parseJsonResponse(res);
+      if (!res.ok || !data.success) {
+        setForgotError(data.message || 'Failed to update password.');
+        return;
+      }
+      setForgotMessage(data.message || 'Password updated successfully!');
+      setForgotStep('done');
+      setIdentifier(forgotIdentifier.trim());
+      setPassword(forgotNewPassword);
+    } catch {
+      setForgotError('Could not reach the password reset service. Please try again.');
     } finally {
       setForgotLoading(false);
     }
@@ -1248,6 +1297,11 @@ export default function AuthPortal({
                 onClick={() => {
                   setForgotIdentifier(identifier);
                   setForgotMessage('');
+                  setForgotError('');
+                  setForgotOtp('');
+                  setForgotNewPassword('');
+                  setForgotConfirmPassword('');
+                  setForgotStep('request');
                   setShowForgotModal(true);
                 }}
                 className="text-[11px] text-cyan-400 hover:text-cyan-300 hover:underline cursor-pointer font-medium"
@@ -1331,8 +1385,14 @@ export default function AuthPortal({
               </div>
             </div>
 
-            {forgotMessage ? (
-              <div className="p-3.5 rounded-xl bg-cyan-950/80 border border-cyan-400 text-cyan-200 text-xs space-y-2 mb-4">
+            {forgotError && (
+              <div className="p-3 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-200 text-xs mb-3">
+                {forgotError}
+              </div>
+            )}
+
+            {forgotStep === 'done' ? (
+              <div className="p-3.5 rounded-xl bg-emerald-950/70 border border-emerald-400/60 text-emerald-200 text-xs space-y-2 mb-4">
                 <p>{forgotMessage}</p>
                 <div className="pt-2 text-center">
                   <button
@@ -1344,6 +1404,63 @@ export default function AuthPortal({
                   </button>
                 </div>
               </div>
+            ) : forgotStep === 'reset' ? (
+              <form onSubmit={handleResetPasswordSubmit} className="space-y-3">
+                {forgotMessage && (
+                  <div className="p-3 rounded-xl bg-cyan-950/80 border border-cyan-400/60 text-cyan-200 text-xs">
+                    {forgotMessage}
+                  </div>
+                )}
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">Reset OTP Code</label>
+                  <input
+                    type="text"
+                    required
+                    value={forgotOtp}
+                    onChange={(e) => setForgotOtp(e.target.value)}
+                    placeholder="6-digit OTP"
+                    className="w-full px-3.5 py-2 rounded-xl bg-[#060e20] border border-cyan-500/30 text-white text-xs focus:outline-none focus:border-cyan-300"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">New Password (min 8 chars, letters + numbers)</label>
+                  <input
+                    type="password"
+                    required
+                    value={forgotNewPassword}
+                    onChange={(e) => setForgotNewPassword(e.target.value)}
+                    placeholder="Enter new password"
+                    className="w-full px-3.5 py-2 rounded-xl bg-[#060e20] border border-cyan-500/30 text-white text-xs focus:outline-none focus:border-cyan-300"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">Confirm New Password</label>
+                  <input
+                    type="password"
+                    required
+                    value={forgotConfirmPassword}
+                    onChange={(e) => setForgotConfirmPassword(e.target.value)}
+                    placeholder="Re-enter new password"
+                    className="w-full px-3.5 py-2 rounded-xl bg-[#060e20] border border-cyan-500/30 text-white text-xs focus:outline-none focus:border-cyan-300"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => { setForgotStep('request'); setForgotError(''); }}
+                    className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs hover:bg-slate-700"
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={forgotLoading}
+                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 text-white font-bold text-xs shadow-lg hover:opacity-90 disabled:opacity-50"
+                  >
+                    {forgotLoading ? 'Updating...' : 'Update Password'}
+                  </button>
+                </div>
+              </form>
             ) : (
               <form onSubmit={handleForgotSubmit} className="space-y-4">
                 <div>
@@ -1355,7 +1472,7 @@ export default function AuthPortal({
                     required
                     value={forgotIdentifier}
                     onChange={(e) => setForgotIdentifier(e.target.value)}
-                    placeholder="e.g. 4HG22CS045 or GEC-FAC-101"
+                    placeholder="e.g. 4HG22CS045 or EMP-CS001"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#060e20] border border-cyan-500/30 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-cyan-300"
                   />
                 </div>
