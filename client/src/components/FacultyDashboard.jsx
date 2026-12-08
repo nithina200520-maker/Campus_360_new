@@ -304,6 +304,23 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
                 <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/30 text-amber-300">3D</span>
               </button>
 
+              {/* Sub-feature directly under Campus Navigation */}
+              <div className="ml-5 pl-3 border-l border-amber-500/30">
+                <button
+                  onClick={() => onNavigate('exams')}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-amber-200/90 hover:text-white hover:bg-amber-500/10 transition-all cursor-pointer group"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
+                    <GraduationCap className="w-3.5 h-3.5 text-amber-400 group-hover:scale-110 transition-transform" />
+                    <span>Exam Management</span>
+                  </div>
+                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/30 text-amber-300">
+                    {isExamAdmin ? 'Admin' : 'Sub'}
+                  </span>
+                </button>
+              </div>
+
               <button
                 onClick={() => onNavigate('canteen')}
                 className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
@@ -324,19 +341,6 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
                   <span>Lost &amp; Found Review</span>
                 </div>
                 <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/30 text-amber-300">Verify</span>
-              </button>
-
-              <button
-                onClick={() => onNavigate('exams')}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <GraduationCap className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform" />
-                  <span>Exam &amp; Invigilation</span>
-                </div>
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/30 text-amber-300">
-                  {isExamAdmin ? 'Admin Desk' : 'Roster'}
-                </span>
               </button>
 
               {hasModuleAdmin && (
@@ -457,8 +461,8 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
             })}
           </div>
 
-          {/* Quick Access Modules */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Quick Access Modules (3 Core Modules; Exam Management lives inside Campus Navigation) */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Tilt3DFacultyCard
               onClick={() => onNavigate('canteen')}
               className="group cursor-pointer p-5 rounded-3xl bg-[#09162e]/85 backdrop-blur-md border border-amber-400/50 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_30px_rgba(245,158,11,0.4)] transition-all flex flex-col justify-between text-left"
@@ -495,15 +499,30 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
                     <Compass className="w-6 h-6 text-cyan-300" />
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-950/80 border border-cyan-400/30 text-cyan-300">
-                    3D Campus
+                    3D + Exam Cell
                   </span>
                 </div>
                 <h3 className="text-base font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">
-                  Classroom Waypoints
+                  Campus Navigation &amp; Waypoints
                 </h3>
-                <p className="text-xs text-slate-300 mb-4 leading-relaxed">
-                  Turn-by-turn directions to HOD Chamber, CSE Labs, Seminar Halls, and administrative buildings.
+                <p className="text-xs text-slate-300 mb-3 leading-relaxed">
+                  Turn-by-turn directions to HOD Chamber, CSE Labs, Seminar Halls, and Exam Halls.
                 </p>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onNavigate('exams');
+                  }}
+                  className="mb-3 w-full flex items-center justify-between px-3 py-2 rounded-xl bg-amber-950/50 border border-amber-400/35 hover:border-amber-300 hover:bg-amber-500/15 text-[11px] font-bold text-amber-200 transition-all cursor-pointer"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                    <GraduationCap className="w-3.5 h-3.5 text-amber-300" />
+                    Exam Management (Sub-Feature)
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-amber-300" />
+                </button>
               </div>
               <div className="flex items-center justify-between pt-3 border-t border-cyan-500/20 text-xs font-bold text-cyan-400">
                 <span>Open Campus Map</span>
@@ -533,32 +552,6 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
               </div>
               <div className="flex items-center justify-between pt-3 border-t border-blue-500/20 text-xs font-bold text-blue-400">
                 <span>Review Registry</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </Tilt3DFacultyCard>
-
-            <Tilt3DFacultyCard
-              onClick={() => onNavigate('exams')}
-              className="group cursor-pointer p-5 rounded-3xl bg-[#09162e]/85 backdrop-blur-md border border-amber-400/40 shadow-[0_0_20px_rgba(245,158,11,0.15)] hover:shadow-[0_0_30px_rgba(245,158,11,0.4)] transition-all flex flex-col justify-between text-left"
-            >
-              <div>
-                <div className="flex justify-between items-start mb-3">
-                  <div className="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-amber-300 group-hover:scale-110 transition-all">
-                    <GraduationCap className="w-6 h-6 text-amber-300" />
-                  </div>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-950/80 border border-amber-400/30 text-amber-300">
-                    Exam Cell
-                  </span>
-                </div>
-                <h3 className="text-base font-bold text-white mb-1 group-hover:text-amber-300 transition-colors">
-                  Exam &amp; Invigilation
-                </h3>
-                <p className="text-xs text-slate-300 mb-4 leading-relaxed">
-                  View scheduled invigilation halls, candidate seat allocation matrices, and VTU session timings.
-                </p>
-              </div>
-              <div className="flex items-center justify-between pt-3 border-t border-amber-500/20 text-xs font-bold text-amber-300">
-                <span>View Duty Roster</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </div>
             </Tilt3DFacultyCard>

@@ -18,6 +18,7 @@ import {
   Pause,
   Repeat,
   Sparkles,
+  GraduationCap,
 } from 'lucide-react';
 
 // =========================================================================
@@ -1061,6 +1062,7 @@ export function generateTurnDirections(pathKeys, sourceLoc, destLoc) {
 // =========================================================================
 export default function CampusNavigation({
   currentUser,
+  onNavigate,
   onBack,
   initialDestination,
   initialQuery,
@@ -1318,7 +1320,24 @@ export default function CampusNavigation({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {onNavigate && (
+              <div className="flex items-center rounded-xl border border-indigo-800/70 bg-[#080e24] p-1">
+                <span className="flex items-center gap-1.5 rounded-lg bg-cyan-500/20 px-2.5 py-1 text-xs font-bold text-cyan-200 border border-cyan-400/40">
+                  <Compass className="h-3.5 w-3.5" />
+                  Indoor Map
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('exams')}
+                  className="flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-300 hover:bg-amber-500/20 hover:text-amber-200 transition cursor-pointer"
+                  title="Open Exam Management & Hall Seating (Campus Navigation Sub-Feature)"
+                >
+                  <GraduationCap className="h-3.5 w-3.5 text-amber-400" />
+                  Exam Management
+                </button>
+              </div>
+            )}
             {isMainAdmin && (
               <span className="flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/10 px-3 py-1 text-[11px] font-bold text-amber-300">
                 <ShieldCheck className="h-3.5 w-3.5" />

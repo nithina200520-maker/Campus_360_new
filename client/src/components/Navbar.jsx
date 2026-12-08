@@ -394,17 +394,43 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
                 </button>
               )}
 
-              <button
-                onClick={() => setCurrentPage('navigation')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all ${
-                  currentPage === 'navigation'
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 shadow-[0_0_15px_rgba(6,182,212,0.25)]'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <Compass className="w-4 h-4 text-cyan-400" />
-                Campus Navigation
-              </button>
+              <div className="relative group">
+                <button
+                  onClick={() => setCurrentPage('navigation')}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all ${
+                    currentPage === 'navigation' || currentPage === 'exams'
+                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 shadow-[0_0_15px_rgba(6,182,212,0.25)]'
+                      : 'text-slate-300 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <Compass className="w-4 h-4 text-cyan-400" />
+                  <span>Campus Navigation</span>
+                </button>
+                {/* Hover/Focus sub-menu placing Exam Management under Campus Navigation */}
+                <div className="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-all duration-150 absolute left-0 top-full pt-1.5 z-50 w-56">
+                  <div className="rounded-2xl border border-cyan-400/35 bg-[#08152e]/95 p-1.5 shadow-[0_0_25px_rgba(0,242,254,0.2)] backdrop-blur-xl space-y-1">
+                    <button
+                      onClick={() => setCurrentPage('navigation')}
+                      className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition ${
+                        currentPage === 'navigation' ? 'bg-cyan-500/20 text-cyan-200' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                      }`}
+                    >
+                      <Compass className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>Indoor Blueprint Map</span>
+                    </button>
+                    <button
+                      onClick={() => setCurrentPage('exams')}
+                      className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition ${
+                        currentPage === 'exams' ? 'bg-cyan-500/20 text-cyan-200' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                      }`}
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+                      <GraduationCap className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>Exam Management</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
 
               <button
                 onClick={() => setCurrentPage('lost-found')}
@@ -428,18 +454,6 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
               >
                 <UtensilsCrossed className="w-4 h-4 text-cyan-400" />
                 Smart Canteen
-              </button>
-
-              <button
-                onClick={() => setCurrentPage('exams')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all ${
-                  currentPage === 'exams'
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 shadow-[0_0_15px_rgba(6,182,212,0.25)]'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <GraduationCap className="w-4 h-4 text-cyan-400" />
-                Exam Management
               </button>
             </>
           )}
@@ -681,6 +695,20 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
             <span>Campus Navigation</span>
           </button>
 
+          {/* Sub-point right below Campus Navigation */}
+          <div className="ml-5 pl-3 border-l border-cyan-500/30">
+            <button
+              onClick={() => { setCurrentPage('exams'); setShowMobileMenu(false); }}
+              className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                currentPage === 'exams' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40' : 'text-cyan-200/90 hover:bg-white/5'
+              }`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0"></span>
+              <GraduationCap className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Exam Management</span>
+            </button>
+          </div>
+
           <button
             onClick={() => { setCurrentPage('lost-found'); setShowMobileMenu(false); }}
             className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition ${
@@ -699,16 +727,6 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, onLog
           >
             <UtensilsCrossed className="w-4 h-4 text-cyan-400" />
             <span>Smart Canteen</span>
-          </button>
-
-          <button
-            onClick={() => { setCurrentPage('exams'); setShowMobileMenu(false); }}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition ${
-              currentPage === 'exams' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40' : 'text-slate-300 hover:bg-white/5'
-            }`}
-          >
-            <GraduationCap className="w-4 h-4 text-cyan-400" />
-            <span>Exam Management</span>
           </button>
         </div>
       )}

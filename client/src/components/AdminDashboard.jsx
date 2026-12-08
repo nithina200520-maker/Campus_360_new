@@ -384,6 +384,21 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout, onBa
                 <span className="text-[9px] px-1.5 py-0.5 rounded bg-blue-950 border border-blue-500/30 text-blue-300">3D</span>
               </button>
 
+              {/* Sub-feature directly under Campus Navigation */}
+              <div className="ml-4 pl-3 border-l border-cyan-500/30">
+                <button
+                  onClick={() => onNavigate('exams')}
+                  className="w-full flex items-center justify-between px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-200/90 hover:text-white hover:bg-amber-500/10 transition-all cursor-pointer"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
+                    <GraduationCap className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Exam Management</span>
+                  </div>
+                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/30 text-amber-300">Sub</span>
+                </button>
+              </div>
+
               <button
                 onClick={() => setActiveTab('claims')}
                 className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
@@ -406,17 +421,6 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout, onBa
               >
                 <ChefHat className="w-4 h-4 text-cyan-400" />
                 <span>8. Smart Canteen KDS</span>
-              </button>
-
-              <button
-                onClick={() => onNavigate('exams')}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
-              >
-                <div className="flex items-center gap-2.5">
-                  <GraduationCap className="w-4 h-4 text-amber-400" />
-                  <span>9. Exam Management</span>
-                </div>
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/30 text-amber-300">Live</span>
               </button>
 
               <button

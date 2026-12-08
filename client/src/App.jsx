@@ -389,6 +389,7 @@ export default function App() {
         {currentPage === 'navigation' && (
           <CampusNavigation 
             currentUser={currentUser}
+            onNavigate={(pageId, params) => navigateTo(pageId, params)}
             onBack={goBack}
             initialDestination={navParams?.destinationId}
             initialQuery={navParams?.roomName}

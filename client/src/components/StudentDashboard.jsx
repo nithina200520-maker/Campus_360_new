@@ -406,6 +406,22 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
                     <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/30 text-cyan-300">3D</span>
                   </button>
 
+                  {/* Sub-feature directly under Campus Navigation */}
+                  <div className="ml-5 pl-3 border-l border-cyan-500/30">
+                    <button
+                      type="button"
+                      onClick={() => handleSidebarAction('exam')}
+                      className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-cyan-200/90 hover:text-white hover:bg-cyan-500/10 transition-all cursor-pointer group"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0"></span>
+                        <GraduationCap className="w-3.5 h-3.5 text-cyan-400 group-hover:scale-110 transition-transform" />
+                        <span>Exam Management</span>
+                      </div>
+                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-400/40 text-cyan-300 font-bold">Sub</span>
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => handleSidebarAction('lost-found')}
@@ -428,18 +444,6 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
                       <span>Smart Canteen</span>
                     </div>
                     <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/30 text-cyan-300">Fast</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleSidebarAction('exam')}
-                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <GraduationCap className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
-                      <span>Exam Management</span>
-                    </div>
-                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-400/40 text-cyan-300 font-bold">VTU</span>
                   </button>
 
                   <button
@@ -623,9 +627,9 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
               <span className="text-xs text-slate-400">Select any card to launch module</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               
-              {/* Card 1: Campus Navigation */}
+              {/* Card 1: Campus Navigation (includes Exam Management sub-feature) */}
               <Tilt3DCard
                 reducedMotion={appSettings.reducedMotion}
                 onClick={() => onNavigate('navigation')}
@@ -637,18 +641,33 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
                       <Compass className="w-6 h-6 text-cyan-300" />
                     </div>
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-950/80 border border-cyan-400/30 text-cyan-300">
-                      3D WebGL
+                      3D + Exam Halls
                     </span>
                   </div>
                   <h3 className="text-base font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">
                     1. Campus Navigation
                   </h3>
-                  <p className="text-xs text-slate-300 mb-4 leading-relaxed">
-                    Interactive 3D building models, turn-by-turn routing to CSE Labs, Principal Office, and Library.
+                  <p className="text-xs text-slate-300 mb-3 leading-relaxed">
+                    Interactive blueprint &amp; 3D routing to CSE Labs, Classrooms, and Exam Halls.
                   </p>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onNavigate('exams');
+                    }}
+                    className="mb-3 w-full flex items-center justify-between px-3 py-2 rounded-xl bg-cyan-950/70 border border-cyan-400/35 hover:border-cyan-300 hover:bg-cyan-500/15 text-[11px] font-bold text-cyan-200 transition-all cursor-pointer"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+                      <GraduationCap className="w-3.5 h-3.5 text-cyan-300" />
+                      Exam Management (Sub-Feature)
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5 text-cyan-300" />
+                  </button>
                 </div>
                 <div className="flex items-center justify-between pt-3 border-t border-cyan-500/15 text-xs font-bold text-cyan-400">
-                  <span>Open 3D Map</span>
+                  <span>Open Campus Map</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </div>
               </Tilt3DCard>
@@ -705,34 +724,6 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
                 </div>
                 <div className="flex items-center justify-between pt-3 border-t border-cyan-500/15 text-xs font-bold text-cyan-400">
                   <span>Order Food Now</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </div>
-              </Tilt3DCard>
-
-              {/* Card 4: Exam System & Seating */}
-              <Tilt3DCard
-                reducedMotion={appSettings.reducedMotion}
-                onClick={() => onNavigate('exams')}
-                className="group cursor-pointer p-5 rounded-3xl bg-[#09162e]/85 backdrop-blur-md border border-cyan-500/30 hover:border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_35px_rgba(0,242,254,0.45)] transition-all flex flex-col justify-between text-left"
-              >
-                <div>
-                  <div className="flex justify-between items-start mb-3">
-                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600/30 to-blue-500/30 border border-cyan-400/60 flex items-center justify-center text-cyan-300 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(0,242,254,0.6)] transition-all">
-                      <GraduationCap className="w-6 h-6 text-cyan-300" />
-                    </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-950/80 border border-cyan-400/30 text-cyan-300">
-                      VTU / IA
-                    </span>
-                  </div>
-                  <h3 className="text-base font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">
-                    4. Exam Management System
-                  </h3>
-                  <p className="text-xs text-slate-300 mb-4 leading-relaxed">
-                    VTU timetable updates, instant hall seating matrix, USN room locator, and digital timetable documents.
-                  </p>
-                </div>
-                <div className="flex items-center justify-between pt-3 border-t border-cyan-500/15 text-xs font-bold text-cyan-400">
-                  <span>Open Exam System</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </div>
               </Tilt3DCard>

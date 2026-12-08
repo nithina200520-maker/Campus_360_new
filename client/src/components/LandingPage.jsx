@@ -93,8 +93,8 @@ export default function LandingPage({ onGetStarted, onMainAdminLogin, onNavigate
           AI-Powered Campus Navigation, Lost &amp; Found and Smart Canteen Booking
         </p>
 
-        {/* 4 Main Feature Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl w-full mb-10">
+        {/* 3 Core Feature Cards (Exam Management lives inside Campus Navigation) */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-4xl w-full mb-10">
           {/* Card 1: Navigation */}
           <TiltCard
             onClick={() => handleCardClick('navigation')}
@@ -108,7 +108,7 @@ export default function LandingPage({ onGetStarted, onMainAdminLogin, onNavigate
                 Campus Navigation
               </h3>
               <p className="text-xs text-slate-300/80 tracking-wide font-medium">
-                Find Rooms • Get Directions
+                Find Rooms • Directions • Exam Halls
               </p>
             </div>
           </TiltCard>
@@ -145,24 +145,6 @@ export default function LandingPage({ onGetStarted, onMainAdminLogin, onNavigate
               </h3>
               <p className="text-xs text-slate-300/80 tracking-wide font-medium">
                 Pre-Book • Priority • Queue
-              </p>
-            </div>
-          </TiltCard>
-
-          {/* Card 4: Exam Updates & Seating */}
-          <TiltCard
-            onClick={() => handleCardClick('exams')}
-            className="group cursor-pointer p-6 rounded-2xl bg-[#0a1832]/80 backdrop-blur-md border border-cyan-500/30 hover:border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_35px_rgba(0,242,254,0.45)] transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between"
-          >
-            <div>
-              <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-gradient-to-tr from-cyan-600/30 to-blue-500/30 border border-cyan-400/60 flex items-center justify-center text-cyan-300 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(0,242,254,0.6)] transition-all">
-                <GraduationCap className="w-7 h-7 text-cyan-300" />
-              </div>
-              <h3 className="text-base font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">
-                Exam Management System
-              </h3>
-              <p className="text-xs text-slate-300/80 tracking-wide font-medium">
-                Timetable • Room Seating • Navigation
               </p>
             </div>
           </TiltCard>
