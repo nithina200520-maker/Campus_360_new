@@ -27,29 +27,11 @@ def seed_database():
         print("Seeding baseline user accounts across all 5 roles...")
         users = [
             User(
-                full_name="College System Administrator",
-                email="admin@gechassan.ac.in",
-                role="main_admin",
-                department="System Administration",
-                phone="+91 98450 11001"
-            ),
-            User(
                 full_name="Canteen Supervisor",
                 email="canteen@gechassan.ac.in",
                 role="canteen_admin",
                 department="Campus Canteen Services",
                 phone="+91 98450 22002"
-            ),
-            User(
-                full_name="Dr. Ramesh Kumar (Professor)",
-                email="teacher@gechassan.ac.in",
-                role="teacher",
-                department="Computer Science & Engineering",
-                phone="+91 98450 33003",
-                usn_or_emp_id="EMP-CSE-042",
-                designation="Professor & Head",
-                is_verified=True,
-                is_active=True
             ),
             User(
                 full_name="Sneha Patil (Student)",
@@ -409,18 +391,6 @@ def seed_database():
                 description="Black scientific calculator with yellow sticker on the back cover. Has USN inscribed.",
                 color_hint="Black",
                 contact_phone="+91 98450 44004",
-                status="open"
-            ),
-            LostFoundItem(
-                user_id=admin_user.id,
-                report_type="found",
-                title="Casio Scientific Calculator Found [SAMPLE]",
-                category="Electronics",
-                location_reported="Central Library Reading Desk #14",
-                date_time_reported=datetime.utcnow() - timedelta(hours=18),
-                description="Scientific calculator left on desk. Deposited at Security Desk.",
-                color_hint="Black",
-                contact_phone="+91 98450 11001",
                 status="open"
             ),
             LostFoundItem(

@@ -83,8 +83,13 @@ export default function AuthPortal({
   const [successMessage, setSuccessMessage] = useState('');
 
   // Prevent browsers and password managers from silently filling credentials.
-  // The field becomes editable only after the user focuses it.
+  // Keep login fields blank on page load, then unlock the username/password pair
+  // together so choosing a saved password can also populate its matching email.
   const unlockPasswordField = (event) => {
+    const form = event.currentTarget.form;
+    form?.querySelectorAll(
+      'input[autocomplete="username"], input[autocomplete="current-password"]'
+    ).forEach((field) => field.removeAttribute('readonly'));
     event.currentTarget.removeAttribute('readonly');
   };
 
@@ -275,7 +280,13 @@ export default function AuthPortal({
     setErrorMessage('');
     setSuccessMessage('');
 
-    if (!identifier || !password) {
+    // Read the actual form controls as well as React state so browser password
+    // managers that fill without firing React's change event still submit correctly.
+    const formValues = new FormData(e.currentTarget);
+    const submittedIdentifier = String(formValues.get('username') || identifier);
+    const submittedPassword = String(formValues.get('password') || password);
+
+    if (!submittedIdentifier || !submittedPassword) {
       setErrorMessage('Please provide your registered USN/ID or email and password.');
       return;
     }
@@ -293,8 +304,8 @@ export default function AuthPortal({
     try {
       const loginPayload = {
         role: selectedRole,
-        identifier: identifier.trim(),
-        password
+        identifier: submittedIdentifier.trim(),
+        password: submittedPassword
       };
 
       let res = null;
@@ -1184,7 +1195,7 @@ export default function AuthPortal({
 
         {/* ----------------- LOGIN TAB FORMS ----------------- */}
         {activeTab === 'login' && (
-          <form onSubmit={handleLoginSubmit} autoComplete="off" className="space-y-4 text-left animate-fade-in">
+          <form onSubmit={handleLoginSubmit} autoComplete="on" className="space-y-4 text-left animate-fade-in">
 
             {/* STUDENT LOGIN */}
             {selectedRole === 'student' && (
@@ -1196,8 +1207,9 @@ export default function AuthPortal({
                 <div className="relative">
                   <input
                     type="text"
+                    name="username"
                     required
-                    autoComplete="off"
+                    autoComplete="username"
                     readOnly
                     onFocus={unlockPasswordField}
                     value={identifier}
@@ -1219,8 +1231,9 @@ export default function AuthPortal({
                 <div className="relative">
                   <input
                     type="text"
+                    name="username"
                     required
-                    autoComplete="off"
+                    autoComplete="username"
                     readOnly
                     onFocus={unlockPasswordField}
                     value={identifier}
@@ -1241,9 +1254,10 @@ export default function AuthPortal({
                 </label>
                 <div className="relative">
                   <input
-                    type="text"
+                    type="email"
+                    name="username"
                     required
-                    autoComplete="off"
+                    autoComplete="username"
                     readOnly
                     onFocus={unlockPasswordField}
                     value={identifier}
@@ -1261,8 +1275,9 @@ export default function AuthPortal({
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  name="password"
                   required
-                  autoComplete="new-password"
+                  autoComplete="current-password"
                   readOnly
                   onFocus={unlockPasswordField}
                   value={password}
