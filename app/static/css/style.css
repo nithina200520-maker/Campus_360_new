@@ -427,3 +427,88 @@ footer {
   border-top: 1px solid #1e293b;
   padding: 2rem 0;
 }
+
+/* Campus 360 dark glass palette shared by Flask forms, modules and admin pages */
+:root {
+  --primary: #075bff;
+  --primary-light: #00d9ff;
+  --primary-dark: #050824;
+  --secondary: #8b00ff;
+  --accent-gold: #d000ff;
+  --priority-purple: #8b00ff;
+  --bg-soft: #080d35;
+  --surface: rgba(11, 13, 53, .78);
+  --text-main: #fff;
+  --text-muted: #d5d9ee;
+  --border-subtle: rgba(139, 0, 255, .3);
+  --bs-primary: #075bff;
+  --bs-primary-rgb: 7, 91, 255;
+  --bs-link-color: #00d9ff;
+  --bs-link-color-rgb: 0, 217, 255;
+  --bs-link-hover-color: #d000ff;
+  --bs-link-hover-color-rgb: 208, 0, 255;
+  color-scheme: dark;
+}
+body {
+  color: #fff;
+  font-family: 'Poppins', 'Exo 2', 'Segoe UI', system-ui, sans-serif;
+  background-color: #050824;
+  background-image: radial-gradient(ellipse at 12% 0%, rgba(139, 0, 255, .18), transparent 42%),
+    radial-gradient(ellipse at 92% 85%, rgba(7, 91, 255, .15), transparent 45%),
+    linear-gradient(145deg, #050824, #080d35 58%, #07092c);
+  background-attachment: fixed;
+}
+.college-header { background: linear-gradient(100deg, #080d35, #25105a 52%, #075bff); border-bottom: 1px solid rgba(0, 217, 255, .5); }
+.navbar-custom { background: rgba(8, 13, 53, .84); border-bottom: 1px solid rgba(139, 0, 255, .3); backdrop-filter: blur(18px); }
+.nav-link { color: #e4e5f5 !important; }
+.nav-link:hover, .nav-link.active { color: #fff !important; background: rgba(139, 0, 255, .2); }
+.campus-card, .card, .modal-content, .dropdown-menu, .list-group-item {
+  color: #fff;
+  background: rgba(11, 13, 53, .8);
+  border-color: rgba(139, 0, 255, .32);
+  box-shadow: 0 12px 34px rgba(1, 2, 20, .26);
+}
+.campus-card:hover { box-shadow: 0 16px 38px rgba(1, 2, 20, .4), 0 0 22px rgba(139, 0, 255, .2); }
+.campus-card-header, .card-header, .card-footer { background: rgba(7, 91, 255, .12); border-color: rgba(139, 0, 255, .25); }
+.btn-primary, .btn-outline-primary {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #075bff;
+  --bs-btn-border-color: rgba(0, 217, 255, .58);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #8b00ff;
+  --bs-btn-hover-border-color: #d000ff;
+  --bs-btn-focus-shadow-rgb: 139, 0, 255;
+  --bs-btn-active-bg: #6b00ca;
+  --bs-btn-active-border-color: #00d9ff;
+  border-radius: 999px;
+  background-image: linear-gradient(110deg, #8b00ff, #075bff 72%, #00a9ef);
+  box-shadow: 0 0 18px rgba(7, 91, 255, .22);
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+.btn-primary:hover, .btn-outline-primary:hover { filter: brightness(1.13); transform: translateY(-1px); box-shadow: 0 0 24px rgba(139, 0, 255, .3); }
+.bg-primary { background-color: #075bff !important; }
+.text-primary { color: #d8c2ff !important; }
+.text-muted, .text-secondary { color: #d5d9ee !important; }
+.text-dark { color: #f5f5ff !important; }
+.bg-white, .bg-body { color: #fff !important; background-color: rgba(11, 13, 53, .86) !important; }
+.bg-light, .table-light, .alert-light { color: #fff !important; background: rgba(17, 22, 68, .8) !important; }
+.table { --bs-table-color: #f7f7ff; --bs-table-bg: rgba(8, 13, 53, .4); --bs-table-border-color: rgba(139, 0, 255, .24); --bs-table-striped-bg: rgba(139, 0, 255, .08); --bs-table-hover-bg: rgba(7, 91, 255, .15); }
+.form-control, .form-select, .input-group-text {
+  color: #fff;
+  background-color: rgba(8, 13, 53, .78);
+  border-color: rgba(139, 0, 255, .38);
+}
+.form-control::placeholder { color: #aeb5d0; }
+.form-control:focus, .form-select:focus { color: #fff; background-color: rgba(8, 13, 53, .94); border-color: #00d9ff; box-shadow: 0 0 0 .2rem rgba(7, 91, 255, .2), 0 0 16px rgba(139, 0, 255, .16); }
+.form-select option { color: #fff; background: #080d35; }
+.dropdown-item { color: #e8eaff; }
+.dropdown-item:hover, .dropdown-item:focus { color: #fff; background: rgba(139, 0, 255, .22); }
+.alert { color: #f5f5ff; background-color: rgba(8, 13, 53, .8); border-color: rgba(139, 0, 255, .3); }
+footer { color: #d5d9ee; background: #050824; border-color: rgba(139, 0, 255, .26); }
+::selection { color: #fff; background: #8b00ff; }
+
+@media (max-width: 576px) {
+  .container, .container-fluid { --bs-gutter-x: 1.1rem; }
+  .table-responsive { border-radius: 12px; }
+  .college-brand-subtitle { font-size: .72rem; }
+}

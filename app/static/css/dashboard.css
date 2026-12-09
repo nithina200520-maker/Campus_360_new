@@ -67,6 +67,7 @@ html[data-theme="dark"] {
   background-attachment: fixed;
   transition: color 0.35s ease;
 }
+
 /* faint diagonal light streaks like the reference */
 .sc360-body::before {
   content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
@@ -561,3 +562,57 @@ a.sc-float.loc:hover .sc-loc-go { opacity: 1; transform: none; }
   }
   .sc360-body::after { animation: none !important; filter: none; opacity: 0.6; }
 }
+
+/* Shared Campus 360 neon palette for the standalone dashboard surface */
+:root,
+html[data-theme="light"],
+html[data-theme="dark"] {
+  --sc-page-1: #050824;
+  --sc-page-2: #080d35;
+  --sc-page-3: #050824;
+  --sc-primary: #075bff;
+  --sc-primary-2: #8b00ff;
+  --sc-sky: #00d9ff;
+  --sc-indigo: #075bff;
+  --sc-purple: #d000ff;
+  --sc-ink: #ffffff;
+  --sc-ink-soft: #d5d9ee;
+  --sc-glass: rgba(11, 13, 53, .8);
+  --sc-glass-2: rgba(11, 13, 53, .6);
+  --sc-glass-brd: rgba(139, 0, 255, .38);
+  --sc-line: rgba(139, 0, 255, .24);
+  --sc-shadow: 0 22px 48px -22px rgba(0, 0, 0, .72);
+  --sc-shadow-soft: 0 12px 28px -16px rgba(0, 0, 0, .65);
+  --sc-ray-a: 208, 0, 255;
+  --sc-ray-b: 7, 91, 255;
+  --sc-ray-glow: .78;
+}
+.sc360-body {
+  color: #fff;
+  font-family: 'Poppins', 'Exo 2', 'Outfit', system-ui, sans-serif;
+  background: radial-gradient(ellipse at 12% 0%, rgba(139, 0, 255, .2), transparent 43%),
+    radial-gradient(ellipse at 90% 85%, rgba(7, 91, 255, .16), transparent 44%),
+    linear-gradient(145deg, #050824 0%, #080d35 55%, #050824 100%);
+}
+.sc-sidebar { background: linear-gradient(180deg, rgba(11, 13, 53, .94), rgba(5, 8, 36, .9)); border-color: rgba(139, 0, 255, .36); }
+.sc-nav, .sc-nav-group, .sc-sub, .sc-content, .sc-card, .sc-stat, .sc-fcard, .sc-banner,
+.sc-panel, .sc-table-wrap, .sc-modal, .sc-filter, .sc-empty, .sc-section {
+  color: #fff;
+}
+.sc-nav:hover, .sc-nav.active { color: #fff; background: linear-gradient(100deg, rgba(139, 0, 255, .3), rgba(7, 91, 255, .2)); }
+.sc-nav, .sc-sub a { color: #e4e6f6; }
+.sc-nav:hover, .sc-sub a:hover { color: #fff; }
+.sc-content, .sc-card, .sc-stat, .sc-panel, .sc-table-wrap, .sc-filter, .sc-section {
+  background-color: rgba(11, 13, 53, .72);
+  border-color: rgba(139, 0, 255, .3);
+  box-shadow: 0 12px 34px rgba(1, 2, 20, .28), 0 0 22px rgba(139, 0, 255, .08);
+}
+.sc-fcard { background: linear-gradient(145deg, rgba(7, 91, 255, .34), rgba(8, 13, 53, .9) 65%, rgba(139, 0, 255, .25)); border-color: rgba(0, 217, 255, .4); }
+.sc-btn, .sc-btn-primary, .sc-action { color: #fff; background: linear-gradient(110deg, #8b00ff, #075bff 72%, #00a9ef); border-color: rgba(0, 217, 255, .5); }
+.sc360-body input, .sc360-body select, .sc360-body textarea { color: #fff; background: rgba(8, 13, 53, .82); border-color: rgba(139, 0, 255, .38); }
+.sc360-body input::placeholder, .sc360-body textarea::placeholder { color: #b5bbd3; }
+.sc360-body input:focus, .sc360-body select:focus, .sc360-body textarea:focus { border-color: #00d9ff; box-shadow: 0 0 0 3px rgba(7, 91, 255, .2), 0 0 16px rgba(139, 0, 255, .2); }
+.sc360-body table { color: #f7f7ff; }
+.sc360-body th { color: #d6c2ff; }
+.sc360-body td { border-color: rgba(139, 0, 255, .22); }
+html[data-theme="light"] .sc360-body { color: #fff; }

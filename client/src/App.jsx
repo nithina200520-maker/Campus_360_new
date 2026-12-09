@@ -69,6 +69,20 @@ class ErrorBoundary extends React.Component {
 
 export default function App() {
   const [intendedDestination, setIntendedDestination] = useState(null);
+  const [visualTheme, setVisualTheme] = useState(() => {
+    try {
+      return localStorage.getItem('campus360_visual_theme') === 'bright' ? 'bright' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.campusTheme = visualTheme;
+    try {
+      localStorage.setItem('campus360_visual_theme', visualTheme);
+    } catch {}
+  }, [visualTheme]);
 
   const [currentPage, setCurrentPage] = useState(() => {
     try {
@@ -297,7 +311,7 @@ export default function App() {
   }, [currentPage, currentUser, isProtectedPage]);
 
   return (
-    <div className="min-h-screen bg-[#060b18] text-slate-100 flex flex-col font-sans selection:bg-cyan-500 selection:text-white relative">
+    <div className="min-h-screen bg-[#050824] text-slate-100 flex flex-col font-sans selection:bg-cyan-500 selection:text-white relative">
       {/* Subtle 3D Ambient WebGL Particle & Constellation Background */}
       <ThreeCanvasBackground />
 
@@ -306,6 +320,8 @@ export default function App() {
         currentPage={currentPage}
         setCurrentPage={navigateTo}
         currentUser={currentUser}
+        visualTheme={visualTheme}
+        onVisualThemeChange={setVisualTheme}
         onLogout={handleLogout}
         onBack={goBack}
         canGoBack={canGoBack}
