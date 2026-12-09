@@ -708,18 +708,18 @@ export const CORRIDOR_GRAPH_NODES = {
   'c_e_110':      { x: 470, y: 215, name: 'East Wing (Classroom 110 & Staff Room)' },
 
   // Upper-Mid & Lower-Staircase Corridors (y = 307 & y = 423)
-  'c_um_stpw':    { x: 210, y: 307, name: 'Central Stairs North-West Landing' },
+  'c_um_stpw':    { x: 201, y: 307, name: 'Central Stairs North-West Landing' },
   'c_um_cent':    { x: 292, y: 307, name: 'Upper-Mid Central Junction' },
-  'c_um_stpe':    { x: 376, y: 307, name: 'Central Stairs North-East Landing' },
+  'c_um_stpe':    { x: 388, y: 307, name: 'Central Stairs North-East Landing' },
   'c_c_gap':      { x: 292, y: 242, name: 'Upper Courtyard Passage' },
   'c_c_stair':    { x: 292, y: 365, name: 'Central Grand Staircase' },
-  'c_stair_bot_w':{ x: 210, y: 423, name: 'Central Stairs South-West Landing' },
+  'c_stair_bot_w':{ x: 201, y: 423, name: 'Central Stairs South-West Landing' },
   'c_stair_bot_c':{ x: 292, y: 423, name: 'Central Stairs South Landing' },
-  'c_stair_bot_e':{ x: 376, y: 423, name: 'Central Stairs South-East Landing' },
+  'c_stair_bot_e':{ x: 388, y: 423, name: 'Central Stairs South-East Landing' },
 
   // Central Vertical Washroom Corridors (the real middle walkways beside the washrooms)
-  'c_c_wash_g':   { x: 199, y: 360, name: 'Central Corridor (Girls Washroom, Right Side)' },
-  'c_c_wash_b':   { x: 391, y: 368, name: 'Central Corridor (Boys Washroom, Left Side)' },
+  'c_c_wash_g':   { x: 201, y: 360, name: 'Central Corridor (Girls Washroom, Right Side)' },
+  'c_c_wash_b':   { x: 388, y: 368, name: 'Central Corridor (Boys Washroom, Left Side)' },
 
   // Mid Corridor (y = 584)
   'c_mid_w_end':  { x: 25,  y: 584, name: 'Mid Corridor West Gate' },
@@ -778,7 +778,6 @@ export const CORRIDOR_EDGES = [
   ['c_um_cent', 'c_c_gap'],
   ['c_c_gap', 'c_n_cent'],
   ['c_um_cent', 'c_c_stair'],
-  ['c_c_stair', 'c_stair_bot_c'],
   ['c_w_lwr_stair', 'c_stair_bot_w'],
   ['c_stair_bot_w', 'c_stair_bot_c'],
   ['c_stair_bot_c', 'c_stair_bot_e'],
@@ -799,6 +798,7 @@ export const CORRIDOR_EDGES = [
   ['c_e_mid', 'c_e_lab3'],
   ['c_e_lab3', 'c_e_lwr_stair'],
   ['c_e_lwr_stair', 'c_e_plce'],
+  ['c_e_lwr_stair', 'c_stair_bot_e'],
   ['c_e_plce', 'c_e_upper'],
   ['c_e_upper', 'c_e_104'],
   ['c_e_104', 'c_e_110'],
@@ -835,8 +835,24 @@ export function findShortestCorridorRoute(startNodeKey, endNodeKey) {
   }
 
   const adj = {};
+  const entranceLibraryRoute =
+    (startNodeKey === 'd_entrance' && endNodeKey === 'c_n_libr') ||
+    (startNodeKey === 'c_n_libr' && endNodeKey === 'd_entrance');
+  // Keep this route on clear corridor strips: go below the washroom row, up
+  // the girls' washroom's right-side passage, then west along the upper hall.
+  const blockedEntranceLibraryEdges = new Set([
+    'c_w_bot|c_w_store', 'c_w_store|c_w_lab1', 'c_w_lab1|c_w_lab2',
+    'c_w_lab2|c_w_mid', 'c_w_mid|c_w_101', 'c_w_101|c_w_chstaff',
+    'c_w_chstaff|c_w_lwr_stair', 'c_w_lwr_stair|c_w_chlb',
+    'c_w_chlb|c_w_wash', 'c_w_wash|c_w_upper',
+    'c_w_lwr_stair|c_stair_bot_w', 'c_e_plce|c_e_upper',
+    'c_um_cent|c_c_gap', 'c_um_stpe|c_e_upper',
+    'c_um_stpe|c_c_wash_b',
+  ]);
   for (const [u, v] of CORRIDOR_EDGES) {
     if (!CORRIDOR_GRAPH_NODES[u] || !CORRIDOR_GRAPH_NODES[v]) continue;
+    const edgeKey = [u, v].sort().join('|');
+    if (entranceLibraryRoute && blockedEntranceLibraryEdges.has(edgeKey)) continue;
     if (!adj[u]) adj[u] = [];
     if (!adj[v]) adj[v] = [];
     const d = Math.hypot(
@@ -1172,7 +1188,9 @@ export default function CampusNavigation({
       setRouteError('Source and Destination are the same location.');
       setActiveRoute({
         pathKeys: [s.corridorNode],
-        points: [s.door, { x: s.x, y: s.y, name: s.name }],
+        // The route line belongs on the walkable floor plan. Keep the marker
+        // at the doorway instead of drawing a line through the room interior.
+        points: [{ ...s.door, name: `${s.name} Door` }],
         distanceMeters: 0,
         stepsCount: 0,
         etaMinutes: 0,
@@ -1190,11 +1208,9 @@ export default function CampusNavigation({
     }
 
     const fullPoints = [
-      { x: s.x, y: s.y, name: s.name },
       { x: s.door.x, y: s.door.y, name: `${s.name} Door` },
       ...route.points,
       { x: d.door.x, y: d.door.y, name: `${d.name} Door` },
-      { x: d.x, y: d.y, name: d.name },
     ];
 
     setActiveRoute({
@@ -1278,7 +1294,9 @@ export default function CampusNavigation({
     if (!activeRoute || !activeRoute.points || activeRoute.points.length === 0) {
       return { d: '', turns: [] };
     }
-    return buildCurvedRoutePath(activeRoute.points, 5);
+    // Keep corners square so the displayed route stays inside narrow open
+    // corridor gaps instead of rounding across a nearby wall.
+    return buildCurvedRoutePath(activeRoute.points, 0);
   }, [activeRoute]);
 
   const handleAdminSave = (e) => {
@@ -1843,7 +1861,7 @@ export default function CampusNavigation({
                   <>
                     <rect width="577" height="1024" fill="#ffffff" />
                     <image
-                      href="/images/navigation/campus_blueprint.jpg"
+                      href="/images/navigation/ground%20floor.jpeg"
                       x="0"
                       y="0"
                       width="577"

@@ -311,9 +311,9 @@ export default function App() {
   }, [currentPage, currentUser, isProtectedPage]);
 
   return (
-    <div className="min-h-screen bg-[#050824] text-slate-100 flex flex-col font-sans selection:bg-cyan-500 selection:text-white relative">
+    <div className={`min-h-screen flex flex-col font-sans relative ${currentPage === 'landing' ? 'gov-app' : 'bg-[#050824] text-slate-100 selection:bg-cyan-500 selection:text-white'}`}>
       {/* Subtle 3D Ambient WebGL Particle & Constellation Background */}
-      <ThreeCanvasBackground />
+      {currentPage !== 'landing' && <ThreeCanvasBackground />}
 
       {/* Top Navbar with integrated Back button */}
       <Navbar 
@@ -323,6 +323,7 @@ export default function App() {
         visualTheme={visualTheme}
         onVisualThemeChange={setVisualTheme}
         onLogout={handleLogout}
+        onLandingStart={handleLandingStart}
         onBack={goBack}
         canGoBack={canGoBack}
       />

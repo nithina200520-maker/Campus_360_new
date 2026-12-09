@@ -97,7 +97,7 @@ function SwipeableNotificationItem({ notification, onDelete, onMarkRead, onOpen 
           transform: `translateX(${offsetX}px)`,
           transition: isDragging ? 'none' : 'transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1)',
         }}
-        className={`relative z-10 p-2.5 rounded-xl bg-[#040e22] border transition-colors cursor-pointer group shadow-sm ${
+        className={`campus-notification-item relative z-10 p-2.5 rounded-xl bg-[#040e22] border transition-colors cursor-pointer group shadow-sm ${
           notification.isRead
             ? 'border-slate-700/40 opacity-75 hover:border-cyan-500/30'
             : 'border-cyan-400/50 hover:border-cyan-400 shadow-[0_0_12px_rgba(34,211,238,0.12)]'
@@ -144,7 +144,7 @@ function SwipeableNotificationItem({ notification, onDelete, onMarkRead, onOpen 
   );
 }
 
-export default function Navbar({ currentPage, setCurrentPage, currentUser, visualTheme, onVisualThemeChange, onLogout, onBack, canGoBack }) {
+export default function Navbar({ currentPage, setCurrentPage, currentUser, visualTheme, onVisualThemeChange, onLogout, onLandingStart, onBack, canGoBack }) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showCollegeLocation, setShowCollegeLocation] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
@@ -304,10 +304,16 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, visua
   const canAccessModule = () => true;
 
   return (
-    <header className="sticky top-0 z-50 bg-[#060b18]/85 backdrop-blur-md border-b border-cyan-500/20">
+    <header className={`sticky top-0 z-50 bg-[#060b18]/85 backdrop-blur-md border-b border-cyan-500/20 ${currentPage === 'landing' ? 'gov-navbar' : ''}`}>
       {/* Top institutional strip */}
       <div className="bg-[#040814] px-4 py-1 border-b border-cyan-500/10 text-xs flex justify-between items-center text-slate-400">
-        <div className="flex items-center gap-2">
+        {currentPage === 'landing' ? (
+          <div className="gov-institution-strip">
+            <div className="gov-strip-dept"><img className="gov-state-seal" src="/images/navigation/karanataka%20logo.jpeg" alt="Government of Karnataka emblem" /><span><strong>GOVT. OF KARNATAKA</strong><small>Department of Technical Education</small></span></div>
+            <div className="gov-strip-college"><strong>Government Engineering College, Mosalehosahalli, Hassan</strong><small>Affiliated to VTU, Belagavi &middot; Established 2019</small><small>Smart Campus 360&deg; Unified System</small></div>
+            <div className="gov-strip-system"><span className="gov-vtu-lockup"><span><strong>VTU AFFILIATED</strong><small>Belagavi &middot; Karnataka</small></span><img className="gov-header-vtu-seal" src="/images/navigation/karanataka%20logo.jpeg" alt="Government of Karnataka emblem" /></span><small>QR-secured official campus services</small></div>
+          </div>
+        ) : <div className="flex items-center gap-2">
           <div className="w-4 h-4 rounded-full bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-[9px] text-cyan-300 font-bold">
             G
           </div>
@@ -315,9 +321,9 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, visua
             Government Engineering College, Mosalehosahalli, Hassan
           </span>
           <span className="hidden md:inline text-cyan-500/60">• Smart Campus 360 Unified System</span>
-        </div>
+        </div>}
         <div className="flex items-center gap-3">
-          {currentUser && (
+          {currentUser && currentPage !== 'landing' && (
             <span className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] border uppercase font-bold tracking-wider ${getRoleBadgeStyle(currentUser.role)}`}>
               <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse"></span>
               {isMainAdmin ? 'Main Admin' : isScopedAdmin ? 'Allotted Admin' : ((currentUser.role === 'faculty' || currentUser.role === 'teacher') ? 'Faculty' : currentUser.role)}
@@ -329,7 +335,7 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, visua
       {/* Main navigation header */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         {/* Left side: Back Button + Brand logo */}
-        <div className="flex items-center gap-3">
+        <div className="gov-navbar-brand-cluster flex items-center gap-3">
           {canGoBack && (
             <button
               onClick={onBack}
@@ -341,21 +347,24 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, visua
             </button>
           )}
 
+          {currentPage === 'landing' && (
+            <img className="gov-vtu-seal" src="/images/navigation/vtu-seal-campus360.jpeg" alt="Visvesvaraya Technological University seal" />
+          )}
           <div 
             onClick={() => setCurrentPage(currentUser ? dashboardTarget : 'landing')}
-            className="flex items-center gap-2.5 cursor-pointer group"
+            className="gov-navbar-brand flex items-center gap-2.5 cursor-pointer group"
           >
             <div className="relative w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-600 to-blue-700 flex items-center justify-center border border-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.4)] group-hover:shadow-[0_0_25px_rgba(6,182,212,0.7)] transition-all">
               <span className="font-extrabold text-white text-base tracking-tighter">360°</span>
-              <span className="absolute -inset-0.5 rounded-xl border border-cyan-400/50 animate-pulse"></span>
+              <span className="gov-brand-orbit" aria-hidden="true"></span>
             </div>
             <div>
               <div className="flex items-center gap-1">
-                <span className="text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-cyan-400 bg-clip-text text-transparent italic">
+                <span className="gov-navbar-brand-title text-xl font-extrabold tracking-tight bg-gradient-to-r from-white via-cyan-100 to-cyan-400 bg-clip-text text-transparent italic">
                   Campus 360°
                 </span>
               </div>
-              <div className="text-[10px] tracking-wider text-cyan-400/80 uppercase font-medium -mt-0.5">
+              <div className="gov-navbar-brand-subtitle text-[10px] tracking-wider text-cyan-400/80 uppercase font-medium -mt-0.5">
                 Smart Campus Management
               </div>
             </div>
@@ -455,6 +464,20 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, visua
                 <UtensilsCrossed className="w-4 h-4 text-cyan-400" />
                 Smart Canteen
               </button>
+            </>
+          )}
+          {!currentUser && currentPage === 'landing' && (
+            <>
+              {[
+                ['navigation', '360° Campus Tour'],
+                ['navigation', 'Campus Navigation'],
+                ['lost-found', 'Lost & Found'],
+                ['canteen', 'Smart Canteen'],
+              ].map(([target, label], index) => (
+                <button key={`${target}-${index}`} onClick={() => onLandingStart?.(target)} className="gov-nav-link">
+                  {label}
+                </button>
+              ))}
             </>
           )}
         </nav>
@@ -567,7 +590,7 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, visua
 
               {/* Notification Popover Dropdown */}
               {showNotifications && (
-                <div className="fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[4.5rem] sm:top-12 sm:w-96 rounded-2xl bg-[#08152e]/98 backdrop-blur-xl border border-cyan-400/50 shadow-[0_0_35px_rgba(0,242,254,0.35)] p-4 z-50 text-left animate-fade-in">
+                <div className="campus-notifications-popover fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-[4.5rem] sm:top-12 sm:w-96 rounded-2xl bg-[#08152e]/98 backdrop-blur-xl border border-cyan-400/50 shadow-[0_0_35px_rgba(0,242,254,0.35)] p-4 z-50 text-left animate-fade-in">
                   <div className="flex items-center justify-between pb-3 border-b border-cyan-500/20 mb-3">
                     <div className="flex items-center gap-2">
                       <Bell className="w-4 h-4 text-cyan-400" />
@@ -673,15 +696,13 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, visua
                 {showMobileMenu ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
               </button>
             </div>
-          ) : currentPage === 'landing' ? (
-            <button
-              onClick={() => setCurrentPage('auth-login')}
-              className="flex items-center gap-1.5 px-5 py-2 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold text-xs shadow-[0_0_15px_rgba(6,182,212,0.4)] hover:shadow-[0_0_25px_rgba(6,182,212,0.7)] transition-all cursor-pointer"
-            >
-              <User className="w-4 h-4" />
-              <span>Login</span>
-            </button>
           ) : null}
+          {currentPage === 'landing' && (
+            <div className="gov-header-actions gov-header-auth-independent">
+              <button onClick={() => setCurrentPage('auth-login')} className="gov-header-admin"><User className="w-4 h-4" /> Login</button>
+              <button onClick={() => setCurrentPage('auth-register')} className="gov-header-student"><User className="w-4 h-4" /> Sign Up</button>
+            </div>
+          )}
         </div>
       </div>
 

@@ -45,12 +45,30 @@
     transition: transform .26s ease-in, opacity .26s ease-in;
   }
   .notif-hint { font-size: .72rem; color: #94a3b8; }
+  /* Keep notification colors readable against the application's dark theme. */
+  .notif-page .notif-swipe {
+    background: #111936;
+    border: 1px solid rgba(148, 163, 184, .2) !important;
+    border-radius: .85rem;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .2);
+    margin-bottom: .75rem;
+  }
+  .notif-page .notif-content,
+  .notif-page .notif-swipe .notif-content { background: #111936; }
+  .notif-page .notif-swipe.unread .notif-content { background: #172344; }
+  .notif-page .notif-title,
+  .notif-page .notif-title.text-dark { color: #f8fafc !important; line-height: 1.45; }
+  .notif-page .notif-message { color: #d5deef !important; line-height: 1.65; overflow-wrap: anywhere; }
+  .notif-page .notif-time { color: #aebbd1 !important; font-size: .78rem; }
+  .notif-page .notif-swipe.unread { border-left: 4px solid #38bdf8 !important; }
+  .notif-page .notif-read-button { color: #dbeafe; border-color: #64748b; }
+  .notif-page .notif-empty { color: #f8fafc !important; background: #111936 !important; border-color: rgba(148, 163, 184, .25) !important; }
   @media (hover: none) and (pointer: coarse) { .notif-hint { display: none; } }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="container py-4" style="max-width: 860px;">
+<div class="container py-4 notif-page" style="max-width: 860px;">
 
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
     <div>
@@ -120,14 +138,14 @@
             </a>
             {% if not note.is_read %}<span class="dot bg-danger rounded-circle" style="width: 8px; height: 8px; display: inline-block;"></span>{% endif %}
           </div>
-          <p class="mb-1 small text-secondary">{{ note.message }}</p>
-          <span class="text-muted" style="font-size: 0.72rem;">
+          <p class="mb-2 small notif-message">{{ note.message }}</p>
+          <span class="notif-time">
             <i class="fa-regular fa-clock me-1"></i>{{ note.created_at|ist if note.created_at else '' }}
           </span>
         </div>
         {% if not note.is_read %}
         <form method="POST" action="{{ url_for('notifications.mark_read', note_id=note.id) }}" class="position-relative" style="z-index: 20;">
-          <button class="btn btn-sm btn-outline-secondary rounded-pill text-nowrap" title="Mark as read">
+          <button class="btn btn-sm btn-outline-secondary rounded-pill text-nowrap notif-read-button" title="Mark as read" aria-label="Mark notification as read">
             <i class="fa-solid fa-check"></i>
           </button>
         </form>
@@ -137,7 +155,7 @@
     {% endfor %}
   </div>
   {% else %}
-  <div class="text-center py-5 bg-white rounded-4 border">
+  <div class="text-center py-5 rounded-4 border notif-empty">
     <i class="fa-regular fa-bell-slash fa-3x text-muted mb-3 d-block"></i>
     <h5 class="fw-bold text-dark">Nothing here yet.</h5>
     <p class="text-muted small">
