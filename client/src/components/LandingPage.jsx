@@ -5,6 +5,8 @@ import {
   Building2,
   CheckCircle2,
   Compass,
+  CreditCard,
+  Eye,
   MapPin,
   ShieldCheck,
   UtensilsCrossed,
@@ -59,12 +61,18 @@ export default function LandingPage({ onGetStarted, onMainAdminLogin, onNavigate
                 <ShieldCheck size={17} /> Main Admin Login
               </button>
             </div>
+            <div className="gov-hero-features" aria-label="Campus 360 features">
+              <div><Eye size={21} /><strong>360° TOUR</strong><small>Virtual Campus Experience</small></div>
+              <div><MapPin size={21} /><strong>NAVIGATION</strong><small>Route Finder &amp; Map</small></div>
+              <div><CreditCard size={21} /><strong>LOST &amp; FOUND</strong><small>Claims &amp; Reporting</small></div>
+              <div><UtensilsCrossed size={21} /><strong>SMART CANTEEN</strong><small>Menu &amp; Meal Pre-booking</small></div>
+            </div>
           </div>
 
           <div className="gov-tour-card">
             <div className="gov-tour-heading"><Building2 size={15} /> 360° VIRTUAL CAMPUS TOUR · EXPLORE GECM</div>
             <button className="gov-tour-image" onClick={() => openModule('navigation')} aria-label="Open campus navigation">
-              <img src="/images/office.jpg" alt="Government Engineering College campus" />
+              <img src="/images/navigation/lobby.jpeg" alt="Government Engineering College main building and courtyard" />
               <span className="gov-tour-compass" aria-hidden="true">N</span>
               <span className="gov-tour-location"><MapPin size={14} /> Campus view</span>
               <span className="gov-tour-expand" aria-hidden="true">⛶</span>
@@ -76,6 +84,7 @@ export default function LandingPage({ onGetStarted, onMainAdminLogin, onNavigate
               <span>Government Engineering College · Hassan</span>
             </div>
           </div>
+          <div className="gov-hero-caption"><span>Where technology connects the campus</span><span>Scroll to explore <i aria-hidden="true" /></span></div>
         </div>
 
         <div className="gov-service-grid" aria-label="Campus services">

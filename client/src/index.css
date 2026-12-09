@@ -1,4 +1,4 @@
-﻿@tailwind base;
+@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
@@ -200,7 +200,7 @@ button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
   transition: transform .28s ease, border-color .28s ease, box-shadow .28s ease, background .28s ease !important;
 }
 .campus-feature-card::after {
-  content: "â†’"; position: absolute; right: 18px; bottom: 17px; width: 46px; height: 46px;
+  content: "→"; position: absolute; right: 18px; bottom: 17px; width: 46px; height: 46px;
   display: grid; place-items: center; border: 2px solid #00d9ff; border-radius: 50%;
   color: #fff; font: 700 28px/1 'Exo 2', sans-serif; text-shadow: 0 0 12px #00d9ff;
   box-shadow: 0 0 16px rgba(0, 217, 255, .7), inset 0 0 10px rgba(7, 91, 255, .4);
@@ -1121,3 +1121,165 @@ html, body { color-scheme: light !important; color: #2b2238 !important; backgrou
   border-color: #e8d48e !important;
 }
 #root .gov-tour-compass { color: #fff; border-color: #eedb9b; background: rgba(70,49,105,.76); }
+
+/* Campus 360 landing hero, styled to match the purple split-screen reference. */
+@media (min-width: 721px) {
+  #root .gov-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+    gap: 0;
+    min-height: clamp(560px,46vw,700px);
+    padding: 0;
+    overflow: hidden;
+    isolation: isolate;
+    border: 0;
+    border-radius: 0;
+    background: #10051d !important;
+  }
+  #root .gov-hero::before {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    display: block !important;
+    background: radial-gradient(ellipse at 52% 50%,#52219d 0%,#29104c 42%,#10051d 82%);
+    clip-path: polygon(0 0,62% 0,49% 50%,62% 100%,0 100%);
+    content: '';
+    pointer-events: none;
+  }
+  #root .gov-hero-copy { z-index: 2; display: flex; flex-direction: column; justify-content: center; width: 100%; height: 100%; padding: 3rem 2rem 5.5rem 2.7rem; }
+  #root .gov-hero .gov-eyebrow { color: #d5c4f7 !important; }
+  #root .gov-hero h1 { color: #fff !important; font-size: clamp(3.2rem,6vw,5.7rem); }
+  #root .gov-hero h1 .gov-hero-brand-text { color: #a874ff !important; background: linear-gradient(100deg,#b17bff,#4bb8ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  #root .gov-hero-description { max-width: 38rem; color: #e4dced !important; font-size: clamp(.9rem,1.2vw,1.05rem); }
+  #root .gov-hero-actions { display: flex; gap: .9rem; margin-top: 1.35rem; }
+  #root .gov-hero-actions .gov-button { min-height: 42px; border-radius: 999px; }
+  #root .gov-hero-actions .gov-button--primary { color: #fff !important; border: 0; background: linear-gradient(100deg,#8c2dff,#345cff) !important; box-shadow: 0 0 22px rgba(121,75,255,.38); }
+  #root .gov-hero-actions .gov-button--outline { color: #fff !important; border-color: rgba(211,185,255,.55) !important; border-radius: 999px; background: rgba(30,17,51,.64) !important; }
+  #root .gov-hero > .gov-tour-card { position: absolute; z-index: 0; inset: 0; width: auto; height: auto; min-height: 0; overflow: hidden; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  #root .gov-tour-heading, #root .gov-tour-compass, #root .gov-tour-location, #root .gov-tour-expand, #root .gov-tour-controls { display: none !important; }
+  #root .gov-tour-image { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+  #root .gov-tour-image img { width: 100%; height: 100%; object-fit: cover; object-position: center 48%; }
+  #root .gov-tour-image::after { background: linear-gradient(0deg,rgba(13,8,24,.2),transparent 55%); }
+  #root .gov-hero-features { position: absolute; right: 2rem; bottom: 4rem; left: 2.7rem; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .5rem; }
+  #root .gov-hero-features > div { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: .32rem; color: #b778ff; text-align: center; }
+  #root .gov-hero-features strong { color: #fff; font-size: .7rem; white-space: nowrap; }
+  #root .gov-hero-features small { color: #d7cce5; font-size: .58rem; }
+  #root .gov-hero-caption { position: absolute; z-index: 3; right: 0; bottom: 0; left: 0; display: flex; min-height: 2.8rem; align-items: center; justify-content: space-between; padding: .5rem 2rem; color: #e7dfef; background: rgba(18,9,31,.72); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; }
+  #root .gov-hero-caption i { display: inline-block; width: 9px; height: 16px; margin-left: .45rem; border: 1px solid currentColor; border-radius: 8px; vertical-align: middle; }
+}
+@media (max-width: 720px) {
+  #root .gov-hero-features { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; margin-top: 1rem; text-align: center; }
+  #root .gov-hero-features > div { display: flex; flex-direction: column; align-items: center; gap: .2rem; color: #c084fc; }
+  #root .gov-hero-features strong { color: #fff; font-size: .65rem; }
+  #root .gov-hero-features small { color: #ded3ec; font-size: .58rem; }
+  #root .gov-hero-caption { display: none; }
+}
+@media (min-width: 721px) {
+  #root .gov-hero .gov-eyebrow { color: #f5d36b !important; }
+  #root .gov-hero h1 { white-space: nowrap; font-size: clamp(2.25rem,4.5vw,4.8rem); }
+  #root .gov-tour-image img { object-fit: contain; object-position: right center; background: #10051d; }
+}
+#root .gov-hero .gov-eyebrow {
+  color: #ffe45c !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  text-shadow: 0 0 12px rgba(255,214,75,.45);
+}
+#root .gov-navbar-brand > div:first-child {
+  color: #3b2a12 !important;
+  background: linear-gradient(145deg,#ffe889,#e9c34e) !important;
+  border-color: #ffeb9d !important;
+  box-shadow: 0 0 16px rgba(255,218,91,.5) !important;
+}
+#root .gov-navbar-brand > div:first-child > span:first-child {
+  color: #3d2a0c !important;
+  -webkit-text-fill-color: #3d2a0c !important;
+}
+#root .gov-navbar .gov-brand-orbit { border-color: rgba(255,229,124,.95); }
+#root .gov-navbar .gov-brand-orbit::after { background: #fff0a2; box-shadow: 0 0 8px rgba(255,226,106,.95); }
+@media (max-width: 720px) {
+  #root .gov-landing { color: #f7f1ff !important; background: linear-gradient(155deg,#10051d,#1b0b31 58%,#130823) !important; }
+  #root .gov-hero { padding: 0 !important; border: 1px solid rgba(167,117,226,.42) !important; border-radius: 14px !important; background: #10051d !important; }
+  #root .gov-hero-copy { color: #f7f1ff !important; background: linear-gradient(145deg,#160927,#211039) !important; }
+  #root .gov-hero .gov-eyebrow { color: #ffe45c !important; background: transparent !important; border: 0 !important; padding: 0 !important; text-shadow: 0 0 12px rgba(255,214,75,.5); }
+  #root .gov-hero h1 { color: #fff !important; }
+  #root .gov-hero-description { color: #e4dced !important; }
+  #root .gov-hero-features strong { color: #fff !important; }
+  #root .gov-hero-features small { color: #e1d5ef !important; }
+  #root .gov-hero-actions .gov-button--primary { color: #fff !important; background: linear-gradient(100deg,#8c2dff,#345cff) !important; border-color: #9b55ec !important; }
+  #root .gov-hero-actions .gov-button--outline { color: #fff !important; background: rgba(36,20,58,.9) !important; border-color: #a879d9 !important; }
+  #root .gov-tour-card { border-color: rgba(164,112,230,.48) !important; background: #170a28 !important; }
+  #root .gov-tour-heading { color: #fff !important; background: #211132 !important; }
+  #root .gov-tour-controls { color: #fff !important; background: #1a0b2c !important; }
+  #root .gov-tour-controls > span { color: #eee4fa !important; }
+}
+
+@keyframes campus-hero-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes campus-text-glow {
+  0%,100% { text-shadow: 0 0 7px rgba(180,130,255,.24); }
+  50% { text-shadow: 0 0 17px rgba(185,136,255,.7), 0 0 30px rgba(91,130,255,.28); }
+}
+@keyframes campus-label-shine {
+  0%,65% { background-position: 180% 0; }
+  100% { background-position: -180% 0; }
+}
+@keyframes campus-label-glow {
+  0%,100% { color: #ffe45c; text-shadow: 0 0 5px rgba(255,214,75,.28); }
+  50% { color: #fff2a1; text-shadow: 0 0 12px rgba(255,218,86,.75), 0 0 22px rgba(255,183,67,.35); }
+}
+@keyframes campus-button-shine {
+  0%,58% { transform: translateX(-150%) skewX(-18deg); opacity: 0; }
+  67% { opacity: .8; }
+  88%,100% { transform: translateX(180%) skewX(-18deg); opacity: 0; }
+}
+#root .gov-hero .gov-eyebrow {
+  display: block !important;
+  width: fit-content !important;
+  margin-bottom: .75rem !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color: #ffe45c !important;
+  -webkit-text-fill-color: #ffe45c !important;
+  font-size: clamp(.86rem,1.1vw,1rem) !important;
+  animation: campus-hero-rise .65s ease-out both, campus-label-glow 3.2s 1s ease-in-out infinite;
+}
+#root .gov-hero h1 { animation: campus-hero-rise .75s .1s ease-out both, campus-text-glow 3.8s 1s ease-in-out infinite; }
+#root .gov-hero-description { animation: campus-hero-rise .75s .2s ease-out both; }
+#root .gov-hero-actions .gov-button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  animation: campus-hero-rise .75s .3s ease-out both;
+}
+#root .gov-hero-actions .gov-button::after {
+  position: absolute;
+  z-index: -1;
+  top: -35%;
+  bottom: -35%;
+  left: -35%;
+  width: 28%;
+  background: linear-gradient(90deg,transparent,rgba(255,255,255,.48),transparent);
+  content: '';
+  animation: campus-button-shine 4s 1s ease-in-out infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .gov-hero .gov-eyebrow, #root .gov-hero h1,
+  #root .gov-hero-description, #root .gov-hero-actions .gov-button,
+  #root .gov-hero-actions .gov-button::after {
+    animation: none !important;
+    background-position: 0 0;
+  }
+}
