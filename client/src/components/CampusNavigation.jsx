@@ -19,7 +19,16 @@ import {
   Repeat,
   Sparkles,
   GraduationCap,
+  Layers,
+  ArrowUpRight,
+  ArrowDownRight,
 } from 'lucide-react';
+import {
+  FIRST_FLOOR_LOCATIONS,
+  FIRST_FLOOR_GRAPH_NODES,
+  FIRST_FLOOR_EDGES,
+  STAIRCASE_TRANSITIONS,
+} from '../data/firstFloorNavigation';
 
 // =========================================================================
 // 1. BLUEPRINT LOCATIONS: Pixel-calibrated to 577 x 1024 Blueprint Scan
@@ -52,21 +61,6 @@ export const BLUEPRINT_LOCATIONS = [
     x: 184, y: 112, width: 122, height: 85, rx: 123, ry: 69,
     door: { x: 176, y: 154 },
     photo: '/images/navigation/kabaddi_ground.jpg',
-    corridorNode: 'c_n_banw',
-  },
-  {
-    id: 'gf-stairs-banana',
-    node_code: 'GF_STEPS_TOP_W',
-    name: 'Stairs (Top Banana Steps)',
-    building: 'Main Engineering Block',
-    floor: 'Ground Floor',
-    category: 'Staircase',
-    description: 'North-West Wing Stairs connecting Ground Floor to 1st Floor',
-    room_number: 'Stairs',
-    isStaircase: true,
-    x: 177, y: 166, width: 54, height: 22, rx: 150, ry: 155,
-    door: { x: 177, y: 172 },
-    photo: '/images/navigation/lab_near_steps.jpg',
     corridorNode: 'c_n_banw',
   },
   {
@@ -199,6 +193,21 @@ export const BLUEPRINT_LOCATIONS = [
     corridorNode: 'c_um_cent',
   },
   {
+    id: 'gf-stairs-banana',
+    node_code: 'GF_STEPS_TOP_W',
+    name: 'Stairs (Open Ground NW Steps)',
+    building: 'Main Engineering Block',
+    floor: 'Ground Floor',
+    category: 'Staircase',
+    description: 'North-West Open Ground Stairs connecting Ground Floor to 1st Floor',
+    room_number: 'Stairs',
+    isStaircase: true,
+    x: 209, y: 184, width: 53, height: 15, rx: 182, ry: 174,
+    door: { x: 209, y: 174 },
+    photo: '/images/navigation/lab_near_steps.jpg',
+    corridorNode: 'c_n_ground_steps',
+  },
+  {
     id: 'gf-ground-ne',
     node_code: 'GF_GROUND_NE',
     name: 'Ground (North-East Courtyard)',
@@ -295,9 +304,15 @@ export const BLUEPRINT_LOCATIONS = [
     room_number: 'Stairs',
     isStaircase: true,
     x: 294, y: 368, width: 173, height: 95, rx: 208, ry: 320,
-    door: { x: 292, y: 307 },
+    door: { x: 292, y: 310 },
     photo: '/images/navigation/lab_near_steps.jpg',
     corridorNode: 'c_um_cent',
+    stairMarkers: [
+      { x: 226, y: 330 },
+      { x: 359, y: 330 },
+      { x: 226, y: 386 },
+      { x: 359, y: 386 },
+    ],
   },
   {
     id: 'gf-boys-washroom',
@@ -662,6 +677,12 @@ export const BLUEPRINT_LOCATIONS = [
   },
 ];
 
+// Combined multi-floor room catalog (declared after BLUEPRINT_LOCATIONS)
+export const ALL_BLUEPRINT_LOCATIONS = [
+  ...BLUEPRINT_LOCATIONS,
+  ...FIRST_FLOOR_LOCATIONS,
+];
+
 // =========================================================================
 // 2. CORRIDOR NAVIGATION GRAPH (EXACT WALKWAYS, TURNS, CURVES & ENDPOINTS)
 // =========================================================================
@@ -731,8 +752,9 @@ export const CORRIDOR_GRAPH_NODES = {
   // Top Corridor (y = 171) & North Room Pockets
   'c_n_west_end': { x: 25,  y: 171, name: 'Top Corridor West End' },
   'c_n_libr':     { x: 72,  y: 171, name: 'Top Corridor (Library Block)' },
-  'c_n_banw':     { x: 176, y: 171, name: 'Top Corridor (Banana Ground West)' },
-  'c_n_cent':     { x: 292, y: 171, name: 'Top Central Junction' },
+  'c_n_banw':        { x: 176, y: 171, name: 'Top Corridor (Banana Ground West)' },
+  'c_n_ground_steps':{ x: 209, y: 171, name: 'Top Corridor (Open Ground NW Steps)' },
+  'c_n_cent':        { x: 292, y: 171, name: 'Top Central Junction' },
   'c_n_bane':     { x: 328, y: 171, name: 'Top Corridor (Banana Ground East)' },
   'c_n_106':      { x: 400, y: 171, name: 'Top Corridor (East Stairs)' },
   'c_n_east_junc':{ x: 469, y: 171, name: 'Top-East Corridor Junction' },
@@ -814,7 +836,8 @@ export const CORRIDOR_EDGES = [
   ['c_n_west_end', 'c_n_libr'],
   ['c_n_libr', 'c_n_caed'],
   ['c_n_caed', 'c_n_banw'],
-  ['c_n_banw', 'c_n_cent'],
+  ['c_n_banw', 'c_n_ground_steps'],
+  ['c_n_ground_steps', 'c_n_cent'],
   ['c_n_cent', 'c_n_bane'],
   ['c_n_bane', 'c_n_106'],
   ['c_n_106', 'c_n_east_junc'],
@@ -824,33 +847,32 @@ export const CORRIDOR_EDGES = [
 ];
 
 // =========================================================================
-// 3. DIJKSTRA SHORTEST PATH + SMOOTH CURVED SVG PATH BUILDER
+// 3. DIJKSTRA SHORTEST PATH + MULTI-FLOOR STAIRCASE BRIDGE + CURVED BUILDER
 // =========================================================================
-export function findShortestCorridorRoute(startNodeKey, endNodeKey) {
-  if (!startNodeKey || !endNodeKey) return null;
+export function findSingleFloorRoute(startNodeKey, endNodeKey, graphNodes, graphEdges) {
+  if (!startNodeKey || !endNodeKey || !graphNodes?.[startNodeKey] || !graphNodes?.[endNodeKey]) {
+    return null;
+  }
   if (startNodeKey === endNodeKey) {
-    const pt = CORRIDOR_GRAPH_NODES[startNodeKey] || { x: 291, y: 804 };
-    return { pathKeys: [startNodeKey], points: [pt], distanceMeters: 0, stepsCount: 0, etaMinutes: 0 };
+    const pt = graphNodes[startNodeKey];
+    return { pathKeys: [startNodeKey], points: [{ ...pt, key: startNodeKey }], distancePx: 0, distanceMeters: 0, stepsCount: 0, etaMinutes: '0.0' };
   }
 
   const adj = {};
-  for (const [u, v] of CORRIDOR_EDGES) {
-    if (!CORRIDOR_GRAPH_NODES[u] || !CORRIDOR_GRAPH_NODES[v]) continue;
+  for (const [u, v] of graphEdges) {
+    if (!graphNodes[u] || !graphNodes[v]) continue;
     if (!adj[u]) adj[u] = [];
     if (!adj[v]) adj[v] = [];
-    const d = Math.hypot(
-      CORRIDOR_GRAPH_NODES[u].x - CORRIDOR_GRAPH_NODES[v].x,
-      CORRIDOR_GRAPH_NODES[u].y - CORRIDOR_GRAPH_NODES[v].y
-    );
+    const d = Math.hypot(graphNodes[u].x - graphNodes[v].x, graphNodes[u].y - graphNodes[v].y);
     adj[u].push({ node: v, dist: d });
     adj[v].push({ node: u, dist: d });
   }
 
   const dist = {};
   const prev = {};
-  const unvisited = new Set(Object.keys(CORRIDOR_GRAPH_NODES));
+  const unvisited = new Set(Object.keys(graphNodes));
 
-  for (const k of Object.keys(CORRIDOR_GRAPH_NODES)) {
+  for (const k of Object.keys(graphNodes)) {
     dist[k] = Infinity;
   }
   dist[startNodeKey] = 0;
@@ -889,12 +911,118 @@ export function findShortestCorridorRoute(startNodeKey, endNodeKey) {
     u = prev[u];
   }
 
-  const points = pathKeys.map((k) => ({ ...CORRIDOR_GRAPH_NODES[k], key: k }));
+  const points = pathKeys.map((k) => ({ ...graphNodes[k], key: k }));
   const distanceMeters = Math.max(8, Math.round(dist[endNodeKey] * 0.25));
   const stepsCount = Math.round(distanceMeters / 0.75);
   const etaMinutes = (distanceMeters / (1.2 * 60)).toFixed(1);
 
-  return { pathKeys, points, distanceMeters, stepsCount, etaMinutes };
+  return { pathKeys, points, distancePx: dist[endNodeKey], distanceMeters, stepsCount, etaMinutes };
+}
+
+export function findShortestCorridorRoute(startNodeKey, endNodeKey) {
+  return findSingleFloorRoute(startNodeKey, endNodeKey, CORRIDOR_GRAPH_NODES, CORRIDOR_EDGES);
+}
+
+export function findMultiFloorRoute(sourceLoc, destLoc) {
+  if (!sourceLoc || !destLoc) return null;
+  const sFloor = sourceLoc.floor || 'Ground Floor';
+  const dFloor = destLoc.floor || 'Ground Floor';
+
+  if (sFloor === dFloor) {
+    const isGround = sFloor === 'Ground Floor';
+    const graphNodes = isGround ? CORRIDOR_GRAPH_NODES : FIRST_FLOOR_GRAPH_NODES;
+    const graphEdges = isGround ? CORRIDOR_EDGES : FIRST_FLOOR_EDGES;
+    const single = findSingleFloorRoute(sourceLoc.corridorNode, destLoc.corridorNode, graphNodes, graphEdges);
+    if (!single) return null;
+
+    const simFrames = single.points.map((pt) => ({
+      ...pt,
+      floor: sFloor,
+      phase: isGround ? 'yellow' : 'green',
+    }));
+
+    return {
+      ...single,
+      mode: isGround ? 'same-ground' : 'same-first',
+      floors: [sFloor],
+      groundRoute: isGround ? single : null,
+      firstRoute: isGround ? null : single,
+      transition: null,
+      simFrames,
+    };
+  }
+
+  // Multi-floor Dijkstra across connected Ground <-> First staircase shafts
+  const isUpward = sFloor === 'Ground Floor' && dFloor === 'First Floor';
+  let bestPlan = null;
+
+  for (const t of STAIRCASE_TRANSITIONS) {
+    const gfLeg = isUpward
+      ? findSingleFloorRoute(sourceLoc.corridorNode, t.gfNode, CORRIDOR_GRAPH_NODES, CORRIDOR_EDGES)
+      : findSingleFloorRoute(t.gfNode, destLoc.corridorNode, CORRIDOR_GRAPH_NODES, CORRIDOR_EDGES);
+    const ffLeg = isUpward
+      ? findSingleFloorRoute(t.ffNode, destLoc.corridorNode, FIRST_FLOOR_GRAPH_NODES, FIRST_FLOOR_EDGES)
+      : findSingleFloorRoute(sourceLoc.corridorNode, t.ffNode, FIRST_FLOOR_GRAPH_NODES, FIRST_FLOOR_EDGES);
+
+    if (!gfLeg || !ffLeg) continue;
+
+    const totalCostPx = gfLeg.distancePx + ffLeg.distancePx + t.climbMeters * 4;
+    if (!bestPlan || totalCostPx < bestPlan.totalCostPx) {
+      bestPlan = { t, gfLeg, ffLeg, totalCostPx };
+    }
+  }
+
+  if (!bestPlan) return null;
+
+  const { t, gfLeg, ffLeg } = bestPlan;
+  const gfLegMeters = gfLeg.points.length <= 1 ? 0 : gfLeg.distanceMeters;
+  const ffLegMeters = ffLeg.points.length <= 1 ? 0 : ffLeg.distanceMeters;
+  const distanceMeters = Math.max(8, gfLegMeters + t.climbMeters + ffLegMeters);
+  const stepsCount = Math.round(distanceMeters / 0.75);
+  const etaMinutes = (distanceMeters / (1.2 * 60)).toFixed(1);
+
+  const transition = {
+    ...t,
+    direction: isUpward ? 'UP' : 'DOWN',
+    fromFloor: isUpward ? 'Ground Floor' : 'First Floor',
+    toFloor: isUpward ? 'First Floor' : 'Ground Floor',
+    instruction: isUpward
+      ? 'STAIRCASE AHEAD – GO UPSTAIRS TO FIRST FLOOR'
+      : 'STAIRCASE AHEAD – GO DOWNSTAIRS TO GROUND FLOOR',
+    shortInstruction: isUpward ? 'Go Upstairs – First Floor' : 'Go Downstairs – Ground Floor',
+  };
+
+  const simFrames = isUpward
+    ? [
+        ...gfLeg.points.map((pt) => ({ ...pt, floor: 'Ground Floor', phase: 'yellow' })),
+        { ...t.gfMarker, key: t.gfNode, floor: 'Ground Floor', phase: 'red', isTransition: true },
+        { ...t.ffMarker, key: t.ffNode, floor: 'First Floor', phase: 'red', isTransition: true },
+        ...ffLeg.points.map((pt) => ({ ...pt, floor: 'First Floor', phase: 'green' })),
+      ]
+    : [
+        ...ffLeg.points.map((pt) => ({ ...pt, floor: 'First Floor', phase: 'green' })),
+        { ...t.ffMarker, key: t.ffNode, floor: 'First Floor', phase: 'red', isTransition: true },
+        { ...t.gfMarker, key: t.gfNode, floor: 'Ground Floor', phase: 'red', isTransition: true },
+        ...gfLeg.points.map((pt) => ({ ...pt, floor: 'Ground Floor', phase: 'yellow' })),
+      ];
+
+  const primaryPoints = isUpward ? gfLeg.points : ffLeg.points;
+  const primaryPathKeys = isUpward ? gfLeg.pathKeys : ffLeg.pathKeys;
+
+  return {
+    mode: isUpward ? 'gf-to-ff' : 'ff-to-gf',
+    direction: transition.direction,
+    floors: [sFloor, dFloor],
+    groundRoute: gfLeg,
+    firstRoute: ffLeg,
+    transition,
+    points: primaryPoints,
+    pathKeys: primaryPathKeys,
+    distanceMeters,
+    stepsCount,
+    etaMinutes,
+    simFrames,
+  };
 }
 
 /**
@@ -972,85 +1100,113 @@ function cardinalHeading(dx, dy) {
   return dy >= 0 ? 'South (towards Entrance)' : 'North (towards Library)';
 }
 
-// Generate turn-by-turn directions merging straight corridor stretches and highlighting turns
-export function generateTurnDirections(pathKeys, sourceLoc, destLoc) {
-  if (!pathKeys || pathKeys.length === 0) return [];
+function appendFloorLegDirections(directions, pathKeys, graphNodes, floorLabel, pathColor) {
+  if (!pathKeys || pathKeys.length < 2) return;
+  const legs = [];
+  for (let i = 0; i < pathKeys.length - 1; i++) {
+    const curKey = pathKeys[i];
+    const nxtKey = pathKeys[i + 1];
+    const curNode = graphNodes[curKey];
+    const nxtNode = graphNodes[nxtKey];
+    if (!curNode || !nxtNode) continue;
+
+    const dx = nxtNode.x - curNode.x;
+    const dy = nxtNode.y - curNode.y;
+    const distPx = Math.hypot(dx, dy);
+    const axis = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'E' : 'W') : (dy >= 0 ? 'S' : 'N');
+    const prevLeg = legs[legs.length - 1];
+
+    if (prevLeg && prevLeg.axis === axis) {
+      prevLeg.distPx += distPx;
+      prevLeg.toKey = nxtKey;
+      prevLeg.toName = nxtNode.name;
+      prevLeg.dx += dx;
+      prevLeg.dy += dy;
+    } else {
+      legs.push({
+        axis,
+        dx,
+        dy,
+        distPx,
+        fromKey: curKey,
+        toKey: nxtKey,
+        fromNode: curNode,
+        toName: nxtNode.name,
+      });
+    }
+  }
+
+  legs.forEach((leg, idx) => {
+    const legMeters = Math.max(4, Math.round(leg.distPx * 0.25));
+    let turnPrefix = 'Walk straight';
+    if (idx > 0) {
+      const prev = legs[idx - 1];
+      const l1 = Math.hypot(prev.dx, prev.dy) || 1;
+      const l2 = Math.hypot(leg.dx, leg.dy) || 1;
+      const cross = (prev.dx / l1) * (leg.dy / l2) - (prev.dy / l1) * (leg.dx / l2);
+      if (cross > 0.25) turnPrefix = 'Turn Right at the corner and walk';
+      else if (cross < -0.25) turnPrefix = 'Turn Left at the corner and walk';
+    }
+
+    if (leg.toKey.includes('stair') || leg.fromKey.includes('stair') || leg.toKey.includes('step')) {
+      directions.push({
+        icon: 'stairs',
+        floor: floorLabel,
+        text: `${turnPrefix} ${legMeters}m along ${floorLabel} corridor to ${leg.toName}.`,
+        color: pathColor,
+      });
+    } else {
+      directions.push({
+        icon: 'walk',
+        floor: floorLabel,
+        text: `${turnPrefix} ${legMeters}m ${cardinalHeading(leg.dx, leg.dy)} to ${leg.toName}.`,
+        color: pathColor,
+      });
+    }
+  });
+}
+
+// Generate turn-by-turn directions merging straight corridor stretches across Ground & First Floor
+export function generateTurnDirections(route, sourceLoc, destLoc) {
+  if (!route) return [];
+  const sFloor = sourceLoc?.floor || 'Ground Floor';
+  const dFloor = destLoc?.floor || 'Ground Floor';
   const directions = [];
 
   directions.push({
     icon: 'start',
-    text: `Start from ${sourceLoc ? sourceLoc.name : 'Starting Location'} and exit into the connecting corridor.`,
-    color: 'emerald',
+    floor: sFloor,
+    text: `Start at ${sourceLoc ? sourceLoc.name : 'Starting Location'} (${sFloor}) and follow the ${sFloor === 'Ground Floor' ? 'Yellow' : 'Green'} dotted corridor.`,
+    color: sFloor === 'Ground Floor' ? 'amber' : 'emerald',
   });
 
-  if (pathKeys.length >= 2) {
-    // Group consecutive edges with the same axis direction into smooth legs
-    const legs = [];
-    for (let i = 0; i < pathKeys.length - 1; i++) {
-      const curKey = pathKeys[i];
-      const nxtKey = pathKeys[i + 1];
-      const curNode = CORRIDOR_GRAPH_NODES[curKey];
-      const nxtNode = CORRIDOR_GRAPH_NODES[nxtKey];
-      if (!curNode || !nxtNode) continue;
+  if (route.transition) {
+    const isUpward = route.direction === 'UP';
+    const firstLeg = isUpward ? route.groundRoute : route.firstRoute;
+    const secondLeg = isUpward ? route.firstRoute : route.groundRoute;
+    const firstNodes = isUpward ? CORRIDOR_GRAPH_NODES : FIRST_FLOOR_GRAPH_NODES;
+    const secondNodes = isUpward ? FIRST_FLOOR_GRAPH_NODES : CORRIDOR_GRAPH_NODES;
 
-      const dx = nxtNode.x - curNode.x;
-      const dy = nxtNode.y - curNode.y;
-      const distPx = Math.hypot(dx, dy);
-      const axis = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'E' : 'W') : (dy >= 0 ? 'S' : 'N');
-      const prevLeg = legs[legs.length - 1];
+    appendFloorLegDirections(directions, firstLeg?.pathKeys, firstNodes, sFloor, isUpward ? 'amber' : 'emerald');
 
-      if (prevLeg && prevLeg.axis === axis) {
-        prevLeg.distPx += distPx;
-        prevLeg.toKey = nxtKey;
-        prevLeg.toName = nxtNode.name;
-        prevLeg.dx += dx;
-        prevLeg.dy += dy;
-      } else {
-        legs.push({
-          axis,
-          dx,
-          dy,
-          distPx,
-          fromKey: curKey,
-          toKey: nxtKey,
-          fromNode: curNode,
-          toName: nxtNode.name,
-        });
-      }
-    }
-
-    legs.forEach((leg, idx) => {
-      const legMeters = Math.max(4, Math.round(leg.distPx * 0.25));
-      let turnPrefix = 'Walk straight';
-      if (idx > 0) {
-        const prev = legs[idx - 1];
-        const l1 = Math.hypot(prev.dx, prev.dy) || 1;
-        const l2 = Math.hypot(leg.dx, leg.dy) || 1;
-        const cross = (prev.dx / l1) * (leg.dy / l2) - (prev.dy / l1) * (leg.dx / l2);
-        if (cross > 0.25) turnPrefix = 'Turn Right at the corner and walk';
-        else if (cross < -0.25) turnPrefix = 'Turn Left at the corner and walk';
-      }
-
-      if (leg.toKey.includes('stair') || leg.fromKey.includes('stair')) {
-        directions.push({
-          icon: 'stairs',
-          text: `${turnPrefix} ${legMeters}m past ${leg.toName} (Staircase access).`,
-          color: 'rose',
-        });
-      } else {
-        directions.push({
-          icon: 'walk',
-          text: `${turnPrefix} ${legMeters}m ${cardinalHeading(leg.dx, leg.dy)} to ${leg.toName}.`,
-          color: 'amber',
-        });
-      }
+    directions.push({
+      icon: 'stairs',
+      floor: 'Transition',
+      text: `${route.transition.instruction} via ${route.transition.name}.`,
+      color: 'rose',
     });
+
+    appendFloorLegDirections(directions, secondLeg?.pathKeys, secondNodes, dFloor, isUpward ? 'emerald' : 'amber');
+  } else {
+    const graphNodes = sFloor === 'Ground Floor' ? CORRIDOR_GRAPH_NODES : FIRST_FLOOR_GRAPH_NODES;
+    appendFloorLegDirections(directions, route.pathKeys, graphNodes, sFloor, sFloor === 'Ground Floor' ? 'amber' : 'emerald');
   }
 
   directions.push({
     icon: 'destination',
-    text: `Turn into the doorway and arrive at ${destLoc ? destLoc.name : 'Destination'}.`,
-    color: 'blue',
+    floor: dFloor,
+    text: `You have reached your destination: ${destLoc ? destLoc.name : 'Destination'} (${dFloor}).`,
+    color: dFloor === 'First Floor' ? 'emerald' : 'blue',
   });
 
   return directions;
@@ -1070,6 +1226,11 @@ export default function CampusNavigation({
   const [destinationCode, setDestinationCode] = useState('GF_LIBRARY');
   const [activeRoute, setActiveRoute] = useState(null);
   const [routeError, setRouteError] = useState('');
+
+  // Multi-floor View State ('Ground Floor' | 'First Floor' & single vs split both-floors)
+  const [activeFloor, setActiveFloor] = useState('Ground Floor');
+  const [splitFloorView, setSplitFloorView] = useState(false);
+  const [directoryFloorFilter, setDirectoryFloorFilter] = useState('All');
 
   // Column-wise Search & Filter State
   const [sourceSearch, setSourceSearch] = useState('Entrance');
@@ -1091,8 +1252,8 @@ export default function CampusNavigation({
   const [isSimulating, setIsSimulating] = useState(false);
   const [simStepIndex, setSimStepIndex] = useState(0);
 
-  // Admin Edit State
-  const [adminLocations, setAdminLocations] = useState(BLUEPRINT_LOCATIONS);
+  // Combined Ground + First Floor Locations State
+  const [adminLocations, setAdminLocations] = useState(ALL_BLUEPRINT_LOCATIONS);
   const [showAdminEditModal, setShowAdminEditModal] = useState(false);
   const [editingLocation, setEditingLocation] = useState(null);
 
@@ -1149,6 +1310,7 @@ export default function CampusNavigation({
     return adminLocations.filter((loc) =>
       loc.name.toLowerCase().includes(q) ||
       loc.room_number?.toLowerCase().includes(q) ||
+      loc.floor?.toLowerCase().includes(q) ||
       loc.category.toLowerCase().includes(q) ||
       loc.description.toLowerCase().includes(q)
     );
@@ -1167,35 +1329,44 @@ export default function CampusNavigation({
       return;
     }
 
+    const sFloor = s.floor || 'Ground Floor';
+    const dFloor = d.floor || 'Ground Floor';
+
     if (s.node_code === d.node_code) {
+      const nodesForFloor = sFloor === 'First Floor' ? FIRST_FLOOR_GRAPH_NODES : CORRIDOR_GRAPH_NODES;
+      const pt = nodesForFloor[s.corridorNode];
       setRouteError('Source and Destination are the same location.');
       setActiveRoute({
+        mode: sFloor === 'First Floor' ? 'same-first' : 'same-ground',
+        floors: [sFloor],
+        groundRoute: sFloor === 'Ground Floor' ? { pathKeys: [s.corridorNode], points: [{ ...pt, key: s.corridorNode }], distanceMeters: 0, stepsCount: 0, etaMinutes: '0.0' } : null,
+        firstRoute: sFloor === 'First Floor' ? { pathKeys: [s.corridorNode], points: [{ ...pt, key: s.corridorNode }], distanceMeters: 0, stepsCount: 0, etaMinutes: '0.0' } : null,
+        transition: null,
         pathKeys: [s.corridorNode],
-        // Even a same-location route must stay on the mapped corridor node.
-        points: [{ ...CORRIDOR_GRAPH_NODES[s.corridorNode], key: s.corridorNode }],
+        points: [{ ...pt, key: s.corridorNode }],
         distanceMeters: 0,
         stepsCount: 0,
-        etaMinutes: 0,
+        etaMinutes: '0.0',
+        simFrames: [],
       });
+      setActiveFloor(sFloor);
+      setSplitFloorView(false);
       return;
     }
 
     setRouteError('');
-    const route = findShortestCorridorRoute(s.corridorNode, d.corridorNode);
+    const route = findMultiFloorRoute(s, d);
 
-    if (!route || route.points.length === 0) {
+    if (!route) {
       setRouteError('No accessible corridor route found between these locations.');
       setActiveRoute(null);
       return;
     }
 
-    setActiveRoute({
-      ...route,
-      // Draw only the connected corridor waypoints. Straight door connectors
-      // can cross walls when the door is offset from its mapped corridor node.
-      points: route.points,
-    });
-
+    setActiveRoute(route);
+    setActiveFloor(sFloor);
+    // Keep view clean and automatically highlight relevant floor (with one-click Split/Next Floor toggle)
+    setSplitFloorView(false);
     setIsSimulating(false);
     setSimStepIndex(0);
   }
@@ -1249,33 +1420,46 @@ export default function CampusNavigation({
 
   const directions = useMemo(() => {
     if (!activeRoute) return [];
-    return generateTurnDirections(activeRoute.pathKeys, sourceLoc, destLoc);
+    return generateTurnDirections(activeRoute, sourceLoc, destLoc);
   }, [activeRoute, sourceLoc, destLoc]);
+
+  const simFrames = useMemo(() => activeRoute?.simFrames || activeRoute?.points || [], [activeRoute]);
 
   useEffect(() => {
     let timer = null;
-    if (isSimulating && activeRoute && activeRoute.points.length > 0) {
+    if (isSimulating && simFrames.length > 0) {
       timer = setInterval(() => {
         setSimStepIndex((prev) => {
-          if (prev >= activeRoute.points.length - 1) {
+          if (prev >= simFrames.length - 1) {
             setIsSimulating(false);
             return prev;
           }
-          return prev + 1;
+          const nextIdx = prev + 1;
+          const nextFrame = simFrames[nextIdx];
+          if (nextFrame?.floor && !splitFloorView) {
+            setActiveFloor(nextFrame.floor);
+          }
+          return nextIdx;
         });
       }, 650);
     }
     return () => clearInterval(timer);
-  }, [isSimulating, activeRoute]);
+  }, [isSimulating, simFrames, splitFloorView]);
 
-  const curvedRoute = useMemo(() => {
-    if (!activeRoute || !activeRoute.points || activeRoute.points.length === 0) {
-      return { d: '', turns: [] };
-    }
-    // Keep corners square so the displayed route stays inside narrow open
-    // corridor gaps instead of rounding across a nearby wall.
-    return buildCurvedRoutePath(activeRoute.points, 0);
+  const groundCurvedRoute = useMemo(() => {
+    const pts = activeRoute?.groundRoute?.points;
+    if (!pts || pts.length === 0) return { d: '', turns: [] };
+    return buildCurvedRoutePath(pts, 0);
   }, [activeRoute]);
+
+  const firstCurvedRoute = useMemo(() => {
+    const pts = activeRoute?.firstRoute?.points;
+    if (!pts || pts.length === 0) return { d: '', turns: [] };
+    return buildCurvedRoutePath(pts, 0);
+  }, [activeRoute]);
+
+  const curvedRoute = activeFloor === 'First Floor' ? firstCurvedRoute : groundCurvedRoute;
+  const totalTurns = groundCurvedRoute.turns.length + firstCurvedRoute.turns.length;
 
   const handleAdminSave = (e) => {
     e.preventDefault();
@@ -1410,13 +1594,21 @@ export default function CampusNavigation({
                           setShowSourceDropdown(false);
                           handleCalculateRoute(loc.node_code, destinationCode);
                         }}
-                        className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs hover:bg-emerald-500/20 transition cursor-pointer"
+                        className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs hover:bg-emerald-500/20 transition cursor-pointer"
                       >
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <span className="font-bold text-white">{loc.name}</span>
                           <span className="ml-2 text-[10px] text-emerald-300">({loc.category})</span>
                         </div>
-                        <span className="text-[10px] text-slate-400">{loc.room_number}</span>
+                        <span
+                          className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                            loc.floor === 'First Floor'
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                          }`}
+                        >
+                          {loc.floor === 'First Floor' ? '1st Floor' : 'Ground'}
+                        </span>
                       </button>
                     ))}
                     {filteredSourceResults.length === 0 && (
@@ -1475,13 +1667,21 @@ export default function CampusNavigation({
                           setShowDestDropdown(false);
                           handleCalculateRoute(sourceCode, loc.node_code);
                         }}
-                        className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs hover:bg-blue-500/20 transition cursor-pointer"
+                        className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs hover:bg-blue-500/20 transition cursor-pointer"
                       >
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <span className="font-bold text-white">{loc.name}</span>
                           <span className="ml-2 text-[10px] text-blue-300">({loc.category})</span>
                         </div>
-                        <span className="text-[10px] text-slate-400">{loc.room_number}</span>
+                        <span
+                          className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase ${
+                            loc.floor === 'First Floor'
+                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                          }`}
+                        >
+                          {loc.floor === 'First Floor' ? '1st Floor' : 'Ground'}
+                        </span>
                       </button>
                     ))}
                     {filteredDestResults.length === 0 && (
@@ -1526,50 +1726,54 @@ export default function CampusNavigation({
               {/* 5. QUICK PRESETS (Column Item 5) */}
               <div className="border-t border-indigo-900/60 pt-2.5">
                 <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-indigo-300/80">
-                  Quick Route Presets
+                  Quick Route Presets (Single &amp; Multi-Floor)
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
                     onClick={() => handlePresetTest('GF_ENTRANCE', 'GF_LIBRARY')}
-                    className="rounded-lg border border-emerald-600/40 bg-emerald-950/40 px-2 py-1.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-600 hover:text-white transition cursor-pointer truncate"
+                    className="rounded-lg border border-amber-500/40 bg-amber-950/30 px-2 py-1.5 text-[10px] font-semibold text-amber-300 hover:bg-amber-500 hover:text-slate-950 transition cursor-pointer truncate"
+                    title="Ground Floor → Ground Floor (Yellow Route)"
                   >
-                    Entrance → Library
+                    Entrance → Library (GF)
                   </button>
                   <button
                     type="button"
-                    onClick={() => handlePresetTest('GF_ENTRANCE', 'GF_PLACEMENT')}
-                    className="rounded-lg border border-blue-600/40 bg-blue-950/40 px-2 py-1.5 text-[10px] font-semibold text-blue-300 hover:bg-blue-600 hover:text-white transition cursor-pointer truncate"
+                    onClick={() => handlePresetTest('FF_EEE_LAB_1', 'FF_PHYSICS_LAB')}
+                    className="rounded-lg border border-emerald-500/40 bg-emerald-950/30 px-2 py-1.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500 hover:text-slate-950 transition cursor-pointer truncate"
+                    title="First Floor → First Floor (Green Route)"
                   >
-                    Entrance → Placement
+                    EEE LAB 1 → Physics Lab
                   </button>
                   <button
                     type="button"
-                    onClick={() => handlePresetTest('GF_ENTRANCE', 'GF_CAED_LAB')}
+                    onClick={() => handlePresetTest('GF_LAB_1', 'FF_EEE_LAB_1')}
+                    className="rounded-lg border border-rose-500/50 bg-gradient-to-r from-amber-500/15 via-rose-500/15 to-emerald-500/15 px-2 py-1.5 text-[10px] font-bold text-white hover:brightness-125 transition cursor-pointer truncate"
+                    title="Ground Floor → First Floor (Yellow → Red → Green)"
+                  >
+                    LAB 1 → EEE LAB 1 ↑
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePresetTest('FF_EEE_LAB_1', 'GF_LAB_1')}
+                    className="rounded-lg border border-cyan-500/50 bg-gradient-to-r from-emerald-500/15 via-rose-500/15 to-amber-500/15 px-2 py-1.5 text-[10px] font-bold text-white hover:brightness-125 transition cursor-pointer truncate"
+                    title="First Floor → Ground Floor (Green → Red → Yellow)"
+                  >
+                    EEE LAB 1 → LAB 1 ↓
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePresetTest('GF_ENTRANCE', 'FF_AIDS_LAB')}
                     className="rounded-lg border border-indigo-600/40 bg-indigo-950/40 px-2 py-1.5 text-[10px] font-semibold text-indigo-300 hover:bg-indigo-600 hover:text-white transition cursor-pointer truncate"
                   >
-                    Entrance → CAED Lab
+                    Entrance → AI &amp; DS Lab ↑
                   </button>
                   <button
                     type="button"
-                    onClick={() => handlePresetTest('GF_LIBRARY', 'GF_SEMINAR')}
+                    onClick={() => handlePresetTest('GF_ROOM_101', 'FF_ROOM_206')}
                     className="rounded-lg border border-purple-600/40 bg-purple-950/40 px-2 py-1.5 text-[10px] font-semibold text-purple-300 hover:bg-purple-600 hover:text-white transition cursor-pointer truncate"
                   >
-                    Library → Seminar Hall
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handlePresetTest('GF_ROOM_101', 'GF_PRINCIPAL')}
-                    className="rounded-lg border border-amber-600/40 bg-amber-950/40 px-2 py-1.5 text-[10px] font-semibold text-amber-300 hover:bg-amber-600 hover:text-white transition cursor-pointer truncate"
-                  >
-                    Room 101 → Principal
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handlePresetTest('GF_LAB_1', 'GF_ROOM_109')}
-                    className="rounded-lg border border-rose-600/40 bg-rose-950/40 px-2 py-1.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-600 hover:text-white transition cursor-pointer truncate"
-                  >
-                    LAB 1 → Room 109
+                    Room 101 → Room 206 ↑
                   </button>
                 </div>
               </div>
@@ -1587,11 +1791,14 @@ export default function CampusNavigation({
                 <div className="flex items-center justify-between border-b border-indigo-900/60 pb-3">
                   <div className="min-w-0 pr-2">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                      Shortest Dijkstra Path
+                      {activeRoute.transition ? 'Multi-Floor Shortest Path' : `Shortest Dijkstra Path (${activeRoute.floors?.[0] || 'Ground Floor'})`}
                     </span>
                     <h2 className="text-sm font-black text-white truncate">
                       {sourceLoc?.name} → {destLoc?.name}
                     </h2>
+                    <span className="text-[10px] font-semibold text-slate-400">
+                      {sourceLoc?.floor || 'Ground Floor'} → {destLoc?.floor || 'Ground Floor'}
+                    </span>
                   </div>
                   <button
                     type="button"
@@ -1602,6 +1809,20 @@ export default function CampusNavigation({
                     {isSimulating ? 'Pause' : 'Simulate'}
                   </button>
                 </div>
+
+                {activeRoute.transition && (
+                  <div className="mt-3 rounded-xl border border-rose-500/50 bg-rose-500/10 p-2.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-black uppercase tracking-wide text-rose-300 flex items-center gap-1">
+                        {activeRoute.direction === 'UP' ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
+                        {activeRoute.transition.instruction}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] font-semibold text-slate-200">
+                      Use <strong className="text-rose-300">{activeRoute.transition.name}</strong> ({activeRoute.transition.fromFloor} → {activeRoute.transition.toFloor}).
+                    </p>
+                  </div>
+                )}
 
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                   <div className="rounded-xl border border-indigo-900/60 bg-[#141e44] p-2">
@@ -1614,7 +1835,7 @@ export default function CampusNavigation({
                   </div>
                   <div className="rounded-xl border border-indigo-900/60 bg-[#141e44] p-2">
                     <span className="block text-[10px] text-slate-400">Turns</span>
-                    <span className="text-sm font-black text-emerald-400">{curvedRoute.turns.length}</span>
+                    <span className="text-sm font-black text-emerald-400">{totalTurns}</span>
                   </div>
                 </div>
 
@@ -1626,20 +1847,36 @@ export default function CampusNavigation({
                     {directions.map((step, idx) => (
                       <div
                         key={idx}
+                        onClick={() => {
+                          if (step.floor === 'Ground Floor' || step.floor === 'First Floor') {
+                            setActiveFloor(step.floor);
+                          }
+                        }}
                         className={`flex items-start gap-2.5 rounded-xl border p-2.5 text-xs transition ${
+                          step.floor === 'Ground Floor' || step.floor === 'First Floor' ? 'cursor-pointer hover:brightness-110' : ''
+                        } ${
                           step.color === 'emerald'
                             ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
                             : step.color === 'blue'
                             ? 'border-blue-500/40 bg-blue-500/10 text-blue-200'
                             : step.color === 'rose'
-                            ? 'border-rose-500/40 bg-rose-500/10 text-rose-200'
+                            ? 'border-rose-500/50 bg-rose-500/15 text-rose-200'
+                            : step.color === 'amber'
+                            ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
                             : 'border-indigo-900/60 bg-[#141e44] text-slate-200'
                         }`}
                       >
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-900/80 text-[10px] font-black">
                           {idx + 1}
                         </span>
-                        <p className="flex-1 text-[11px] leading-relaxed">{step.text}</p>
+                        <div className="flex-1">
+                          {step.floor && (
+                            <span className="mb-0.5 block text-[9px] font-black uppercase tracking-wider opacity-80">
+                              {step.floor}
+                            </span>
+                          )}
+                          <p className="text-[11px] leading-relaxed">{step.text}</p>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1667,6 +1904,25 @@ export default function CampusNavigation({
               </div>
 
               <div className="mt-2.5 flex flex-wrap gap-1">
+                {['All', 'Ground Floor', 'First Floor'].map((flr) => (
+                  <button
+                    key={flr}
+                    type="button"
+                    onClick={() => setDirectoryFloorFilter(flr)}
+                    className={`rounded-lg px-2 py-0.5 text-[10px] font-bold transition cursor-pointer ${
+                      directoryFloorFilter === flr
+                        ? flr === 'First Floor'
+                          ? 'bg-emerald-500 text-slate-950'
+                          : 'bg-cyan-400 text-slate-950'
+                        : 'bg-[#141e44] text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    {flr === 'All' ? 'All Floors' : flr}
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-1.5 flex flex-wrap gap-1">
                 {['All', 'Classroom', 'Laboratory', 'Office', 'Staircase', 'Sports Ground'].map((cat) => (
                   <button
                     key={cat}
@@ -1685,14 +1941,26 @@ export default function CampusNavigation({
 
               <div className="mt-2.5 max-h-48 space-y-1.5 overflow-y-auto pr-1">
                 {adminLocations
+                  .filter((l) => (directoryFloorFilter === 'All' || l.floor === directoryFloorFilter))
                   .filter((l) => categoryFilter === 'All' || l.category === categoryFilter)
                   .map((loc) => (
                     <div
                       key={loc.id}
                       className="flex items-center justify-between rounded-xl border border-indigo-950 bg-[#121c3d] p-2 hover:border-indigo-700 transition"
                     >
-                      <div className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-bold text-white">{loc.name}</span>
+                      <div className="min-w-0 flex-1 pr-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="block truncate text-xs font-bold text-white">{loc.name}</span>
+                          <span
+                            className={`shrink-0 rounded px-1 py-0.5 text-[8px] font-black uppercase ${
+                              loc.floor === 'First Floor'
+                                ? 'bg-emerald-500/20 text-emerald-300'
+                                : 'bg-amber-500/20 text-amber-300'
+                            }`}
+                          >
+                            {loc.floor === 'First Floor' ? '1F' : 'GF'}
+                          </span>
+                        </div>
                         <span className="text-[10px] text-slate-400">{loc.category} • {loc.room_number}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -1724,9 +1992,81 @@ export default function CampusNavigation({
           </div>
 
           {/* ================================================================= */}
-          {/* RIGHT COLUMN (COL 8): CALIBRATED BLUEPRINT VIEWPORT               */}
+          {/* RIGHT COLUMN (COL 8): MULTI-FLOOR CALIBRATED BLUEPRINT VIEWPORT   */}
           {/* ================================================================= */}
-          <div className="lg:col-span-8">
+          <div className="lg:col-span-8 space-y-3">
+            {/* FLOOR INDICATOR BAR & TRANSITION BANNER */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-900/80 bg-[#0e1633] px-3.5 py-2.5 shadow-lg">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-indigo-300 mr-1">
+                  <Layers className="h-3.5 w-3.5 text-cyan-400" />
+                  Floor Blueprint:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSplitFloorView(false);
+                    setActiveFloor('Ground Floor');
+                  }}
+                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-black transition cursor-pointer ${
+                    !splitFloorView && activeFloor === 'Ground Floor'
+                      ? 'border-amber-400 bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20'
+                      : 'border-amber-500/30 bg-[#141e44] text-amber-300 hover:bg-amber-500/20'
+                  }`}
+                >
+                  <span className="h-2.5 w-2.5 rounded-full bg-yellow-400 ring-1 ring-slate-900"></span>
+                  Ground Floor
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSplitFloorView(false);
+                    setActiveFloor('First Floor');
+                  }}
+                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-black transition cursor-pointer ${
+                    !splitFloorView && activeFloor === 'First Floor'
+                      ? 'border-emerald-400 bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                      : 'border-emerald-500/30 bg-[#141e44] text-emerald-300 hover:bg-emerald-500/20'
+                  }`}
+                >
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 ring-1 ring-slate-900"></span>
+                  First Floor
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSplitFloorView((s) => !s)}
+                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-black transition cursor-pointer ${
+                    splitFloorView
+                      ? 'border-cyan-400 bg-cyan-400 text-slate-950 shadow-md'
+                      : 'border-indigo-700/60 bg-[#141e44] text-cyan-300 hover:bg-cyan-500/20'
+                  }`}
+                  title="Show Ground Floor and First Floor blueprints side-by-side"
+                >
+                  Both Floors
+                </button>
+              </div>
+
+              {activeRoute?.transition && (
+                <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="rounded-lg border border-rose-500/50 bg-rose-500/20 px-2 py-1 font-black text-rose-200 animate-pulse">
+                    🔴 {activeRoute.transition.shortInstruction}
+                  </span>
+                  <span className="rounded-lg border border-indigo-700/60 bg-[#141e44] px-2 py-1 font-bold text-slate-200">
+                    Stairs: <strong className="text-rose-300">{activeRoute.transition.name}</strong> ({activeRoute.direction})
+                  </span>
+                  {!splitFloorView && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveFloor(activeFloor === 'Ground Floor' ? 'First Floor' : 'Ground Floor')}
+                      className="rounded-lg bg-cyan-400 px-2.5 py-1 text-[11px] font-black text-slate-950 hover:bg-cyan-300 transition cursor-pointer"
+                    >
+                      Switch to {activeFloor === 'Ground Floor' ? 'First Floor (🟢)' : 'Ground Floor (🟡)'} →
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
             <div
               className={`relative overflow-hidden rounded-2xl border border-indigo-900/90 shadow-2xl transition-all ${
                 showBlueprintScan ? 'bg-slate-100' : 'bg-[#060a1c]'
@@ -1773,29 +2113,29 @@ export default function CampusNavigation({
                 </button>
               </div>
 
-              {/* Floating Legend (Top Left) */}
+              {/* Floating Multi-Floor Legend (Top Left) */}
               <div className="interactive-control absolute left-3 top-3 z-20 rounded-xl border border-indigo-800/80 bg-[#0c1433]/92 p-2.5 shadow-xl backdrop-blur-md">
                 <span className="block text-[10px] font-black uppercase tracking-wider text-indigo-300">
                   Navigation Legend
                 </span>
                 <div className="mt-1.5 flex flex-col gap-1 text-[11px] font-bold">
                   <div className="flex items-center gap-2">
-                    <span className="h-3 w-3 rounded-full bg-emerald-500 shadow-sm shadow-emerald-400"></span>
-                    <span className="text-emerald-300">Source (Start)</span>
-                  </div>
-                  <div className="flex items-center gap-2">
                     <span className="h-1.5 w-5 rounded bg-yellow-400 shadow-sm shadow-yellow-400"></span>
-                    <span className="text-yellow-300">Curved Shortest Path</span>
+                    <span className="text-yellow-300">Ground Floor Route</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-rose-500 bg-rose-500/30">
                       <span className="h-1.5 w-1.5 rounded-full bg-rose-500"></span>
                     </span>
-                    <span className="text-rose-400">Stairs Junction</span>
+                    <span className="text-rose-400">Stairs (Floor Transition)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="h-1.5 w-5 rounded bg-emerald-500 shadow-sm shadow-emerald-400"></span>
+                    <span className="text-emerald-300">First Floor Route &amp; Dest</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <MapPin className="h-3.5 w-3.5 text-blue-400" />
-                    <span className="text-blue-300">Destination</span>
+                    <span className="text-blue-300">Start / Ground Dest</span>
                   </div>
                 </div>
               </div>
@@ -1805,283 +2145,385 @@ export default function CampusNavigation({
                 <span>Click any room on the blueprint to inspect photo or set Source / Destination • Drag to Pan • Scroll to Zoom</span>
               </div>
 
-              {/* SVG BLUEPRINT MAP VIEWPORT (Exact 577 x 1024 Geometry) */}
-              <svg
-                viewBox="0 0 577 1024"
-                className="h-full w-full cursor-grab active:cursor-grabbing select-none"
-                style={{
-                  transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-                  transformOrigin: 'center center',
-                  transition: isDragging ? 'none' : 'transform 0.15s ease-out',
-                }}
-                onWheel={(e) => {
-                  e.preventDefault();
-                  const delta = e.deltaY < 0 ? 0.1 : -0.1;
-                  setZoom((z) => Math.max(0.6, Math.min(3.0, z + delta)));
-                }}
-              >
-                <defs>
-                  <pattern id="cadGrid" width="20" height="20" patternUnits="userSpaceOnUse">
-                    <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#10204d" strokeWidth="0.5" />
-                  </pattern>
-                  <filter id="routeGlow" x="-20%" y="-20%" width="140%" height="140%">
-                    <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="#f59e0b" floodOpacity="0.9" />
-                  </filter>
-                  <filter id="greenGlow" x="-20%" y="-20%" width="140%" height="140%">
-                    <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#22c55e" floodOpacity="0.95" />
-                  </filter>
-                  <filter id="blueGlow" x="-20%" y="-20%" width="140%" height="140%">
-                    <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#2563eb" floodOpacity="0.95" />
-                  </filter>
-                </defs>
-
-                {showBlueprintScan ? (
-                  <>
-                    <rect width="577" height="1024" fill="#ffffff" />
-                    <image
-                      href="/images/navigation/ground%20floor.jpeg"
-                      x="0"
-                      y="0"
-                      width="577"
-                      height="1024"
-                      preserveAspectRatio="none"
-                    />
-                  </>
-                ) : (
-                  <>
-                    <rect width="577" height="1024" fill="#080e24" />
-                    <rect width="577" height="1024" fill="url(#cadGrid)" />
-
-                    {/* Outer Double Perimeter Frame matching uploaded blueprint */}
-                    <rect x="10" y="59" width="555" height="875" fill="none" stroke="#1d4ed8" strokeWidth="3.5" />
-                    <line x1="23" y1="69" x2="23" y2="888" stroke="#2563eb" strokeWidth="2.5" />
-                    <line x1="564" y1="69" x2="564" y2="888" stroke="#2563eb" strokeWidth="2.5" />
-                    <line x1="23" y1="888" x2="273" y2="888" stroke="#2563eb" strokeWidth="2.5" />
-                    <line x1="309" y1="888" x2="564" y2="888" stroke="#2563eb" strokeWidth="2.5" />
-
-                    {/* Dashed Corridor Centerlines matching all turns & dead-ends */}
-                    {CORRIDOR_EDGES.map(([u, v], idx) => {
-                      const a = CORRIDOR_GRAPH_NODES[u];
-                      const b = CORRIDOR_GRAPH_NODES[v];
-                      if (!a || !b) return null;
-                      return (
-                        <line
-                          key={`edge-${idx}`}
-                          x1={a.x}
-                          y1={a.y}
-                          x2={b.x}
-                          y2={b.y}
-                          stroke="#38bdf8"
-                          strokeWidth="1.6"
-                          strokeDasharray="5 5"
-                          opacity="0.65"
-                        />
-                      );
-                    })}
-
-                    <text x="235" y="170" textAnchor="middle" fill="#60a5fa" fontSize="9" fontWeight="700" letterSpacing="1.5">
-                      — Corridor —
-                    </text>
-                    <text x="291" y="914" textAnchor="middle" fill="#ffffff" fontSize="13" fontWeight="800" letterSpacing="1">
-                      Entrance
-                    </text>
-                  </>
-                )}
-
-                {/* ========================================================= */}
-                {/* 2. INTERACTIVE ROOM BOUNDARIES, BORDERS & HIT ZONES       */}
-                {/* ========================================================= */}
-                {adminLocations.map((loc) => {
-                  const isSource = sourceCode === loc.node_code;
-                  const isDest = destinationCode === loc.node_code;
-                  const isStairs = loc.isStaircase;
-
-                  let wallFill = showBlueprintScan ? 'transparent' : '#0f1738';
-                  let wallStroke = showBlueprintScan ? 'transparent' : '#2563eb';
-                  if (!showBlueprintScan) {
-                    if (loc.category === 'Sports Ground') {
-                      wallFill = '#0b2426';
-                      wallStroke = '#0d9488';
-                    } else if (loc.category === 'Library') {
-                      wallFill = '#1c1c3f';
-                      wallStroke = '#6366f1';
-                    } else if (isStairs) {
-                      wallFill = '#2a1420';
-                      wallStroke = '#ef4444';
-                    }
-                  }
-
-                  const highlightFill = isSource
-                    ? (showBlueprintScan ? 'rgba(34, 197, 94, 0.22)' : '#064e3b')
-                    : isDest
-                      ? (showBlueprintScan ? 'rgba(37, 99, 235, 0.22)' : '#1e3a8a')
-                      : wallFill;
-
-                  const highlightStroke = isSource
-                    ? '#16a34a'
-                    : isDest
-                      ? '#2563eb'
-                      : wallStroke;
+              {/* FLOOR BLUEPRINT CANVAS (Single Active Floor OR Both Floors Side-by-Side) */}
+              <div className={`h-full w-full ${splitFloorView ? 'grid grid-cols-1 sm:grid-cols-2 gap-1 bg-[#080e24]' : ''}`}>
+                {(splitFloorView ? ['Ground Floor', 'First Floor'] : [activeFloor]).map((floorName) => {
+                  const isGroundFloor = floorName === 'Ground Floor';
+                  const floorSlug = isGroundFloor ? 'gf' : 'ff';
+                  const floorImage = isGroundFloor ? '/images/navigation/ground%20floor.jpeg' : '/images/navigation/1st%20floor.jpeg';
+                  const floorNodes = isGroundFloor ? CORRIDOR_GRAPH_NODES : FIRST_FLOOR_GRAPH_NODES;
+                  const floorEdges = isGroundFloor ? CORRIDOR_EDGES : FIRST_FLOOR_EDGES;
+                  const floorLocs = adminLocations.filter((l) => (l.floor || 'Ground Floor') === floorName);
+                  const floorCurve = isGroundFloor ? groundCurvedRoute : firstCurvedRoute;
+                  const pathStroke = isGroundFloor ? '#facc15' : '#22c55e';
+                  const pathUnderStroke = isGroundFloor ? (showBlueprintScan ? '#0f172a' : '#ca8a04') : (showBlueprintScan ? '#052e16' : '#14532d');
+                  const pathFilter = isGroundFloor ? 'url(#routeGlow)' : 'url(#greenGlow)';
+                  const dashColor = isGroundFloor ? '#ffffff' : '#dcfce7';
+                  const activeSimFrame = isSimulating && simFrames[simStepIndex]?.floor === floorName ? simFrames[simStepIndex] : null;
+                  const activeTransition = activeRoute?.transition || null;
+                  const activeStairCode = activeTransition ? (isGroundFloor ? activeTransition.gfStairCode : activeTransition.ffStairCode) : null;
+                  const activeStairPt = activeTransition ? (isGroundFloor ? activeTransition.gfMarker : activeTransition.ffMarker) : null;
 
                   return (
-                    <g
-                      key={loc.id}
-                      className="cursor-pointer transition-all duration-150"
-                      onClick={() => setActivePhotoLocation(loc)}
-                    >
-                      <rect
-                        x={loc.rx}
-                        y={loc.ry}
-                        width={loc.width}
-                        height={loc.height}
-                        rx="2"
-                        fill={highlightFill}
-                        stroke={highlightStroke}
-                        strokeWidth={isSource || isDest ? '3' : (showBlueprintScan ? '1' : '2')}
-                        className={showBlueprintScan ? 'hover:fill-cyan-500/15 hover:stroke-cyan-500/60' : 'hover:brightness-125'}
-                      />
+                    <div key={floorName} className="relative h-full w-full overflow-hidden">
+                      <div className={`pointer-events-none absolute right-14 top-3 z-20 rounded-lg border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider shadow-md backdrop-blur-sm ${
+                        isGroundFloor
+                          ? 'border-amber-400/60 bg-slate-950/85 text-amber-300'
+                          : 'border-emerald-400/60 bg-slate-950/85 text-emerald-300'
+                      }`}>
+                        {floorName} {isGroundFloor ? '• Yellow Path' : '• Green Path'}
+                      </div>
 
-                      {!showBlueprintScan && isStairs && (
-                        <g opacity="0.65">
-                          {Array.from({ length: 5 }).map((_, i) => (
-                            <line
-                              key={i}
-                              x1={loc.rx + 4}
-                              y1={loc.ry + 4 + i * (loc.height / 6)}
-                              x2={loc.rx + loc.width - 4}
-                              y2={loc.ry + 4 + i * (loc.height / 6)}
-                              stroke="#ef4444"
-                              strokeWidth="1.2"
+                      <svg
+                        viewBox="0 0 577 1024"
+                        className="h-full w-full cursor-grab active:cursor-grabbing select-none"
+                        style={{
+                          transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                          transformOrigin: 'center center',
+                          transition: isDragging ? 'none' : 'transform 0.15s ease-out',
+                        }}
+                        onWheel={(e) => {
+                          e.preventDefault();
+                          const delta = e.deltaY < 0 ? 0.1 : -0.1;
+                          setZoom((z) => Math.max(0.6, Math.min(3.0, z + delta)));
+                        }}
+                      >
+                        <defs>
+                          <pattern id={`cadGrid-${floorSlug}`} width="20" height="20" patternUnits="userSpaceOnUse">
+                            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#10204d" strokeWidth="0.5" />
+                          </pattern>
+                          <filter id="routeGlow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feDropShadow dx="0" dy="0" stdDeviation="3.5" floodColor="#f59e0b" floodOpacity="0.9" />
+                          </filter>
+                          <filter id="greenGlow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#22c55e" floodOpacity="0.95" />
+                          </filter>
+                          <filter id="blueGlow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#2563eb" floodOpacity="0.95" />
+                          </filter>
+                          <filter id="redGlow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feDropShadow dx="0" dy="0" stdDeviation="4.5" floodColor="#ef4444" floodOpacity="0.95" />
+                          </filter>
+                        </defs>
+
+                        {showBlueprintScan ? (
+                          <>
+                            <rect width="577" height="1024" fill="#ffffff" />
+                            <image
+                              href={floorImage}
+                              x="0"
+                              y="0"
+                              width="577"
+                              height="1024"
+                              preserveAspectRatio="none"
                             />
-                          ))}
-                        </g>
-                      )}
+                          </>
+                        ) : (
+                          <>
+                            <rect width="577" height="1024" fill="#080e24" />
+                            <rect width="577" height="1024" fill={`url(#cadGrid-${floorSlug})`} />
 
-                      {isStairs && (
-                        <g transform={`translate(${loc.x}, ${loc.y})`}>
-                          <circle r="7.5" fill="#7f1d1d" stroke="#ef4444" strokeWidth="2" />
-                          <circle r="3.5" fill="#ef4444" stroke="#ffffff" strokeWidth="1" />
-                        </g>
-                      )}
+                            {/* Outer Double Perimeter Frame matching uploaded blueprint */}
+                            <rect x="10" y="59" width="555" height="875" fill="none" stroke="#1d4ed8" strokeWidth="3.5" />
+                            {isGroundFloor ? (
+                              <>
+                                <line x1="23" y1="69" x2="23" y2="888" stroke="#2563eb" strokeWidth="2.5" />
+                                <line x1="564" y1="69" x2="564" y2="888" stroke="#2563eb" strokeWidth="2.5" />
+                                <line x1="23" y1="888" x2="273" y2="888" stroke="#2563eb" strokeWidth="2.5" />
+                                <line x1="309" y1="888" x2="564" y2="888" stroke="#2563eb" strokeWidth="2.5" />
+                              </>
+                            ) : (
+                              <rect x="44" y="55" width="444" height="842" fill="none" stroke="#2563eb" strokeWidth="2.5" />
+                            )}
 
-                      {!showBlueprintScan && !isStairs && (
-                        <text
-                          x={loc.x}
-                          y={loc.y + 3}
-                          textAnchor="middle"
-                          fill="#ffffff"
-                          fontSize={loc.width < 68 ? '7.5' : '9.5'}
-                          fontWeight="700"
-                          pointerEvents="none"
-                        >
-                          {loc.room_number || loc.name}
-                        </text>
-                      )}
+                            {/* Dashed Corridor Centerlines matching all turns & dead-ends */}
+                            {floorEdges.map(([u, v], idx) => {
+                              const a = floorNodes[u];
+                              const b = floorNodes[v];
+                              if (!a || !b) return null;
+                              return (
+                                <line
+                                  key={`edge-${floorSlug}-${idx}`}
+                                  x1={a.x}
+                                  y1={a.y}
+                                  x2={b.x}
+                                  y2={b.y}
+                                  stroke={isGroundFloor ? '#38bdf8' : '#34d399'}
+                                  strokeWidth="1.6"
+                                  strokeDasharray="5 5"
+                                  opacity="0.65"
+                                />
+                              );
+                            })}
 
-                      {/* Door access point on corridor */}
-                      <circle
-                        cx={loc.door.x}
-                        cy={loc.door.y}
-                        r={isSource || isDest ? '3.5' : '2'}
-                        fill={isSource ? '#16a34a' : isDest ? '#2563eb' : (showBlueprintScan ? '#0284c7' : '#38bdf8')}
-                        opacity={isSource || isDest ? '1' : '0.45'}
-                      />
-                    </g>
+                            {isGroundFloor && (
+                              <>
+                                <text x="235" y="170" textAnchor="middle" fill="#60a5fa" fontSize="9" fontWeight="700" letterSpacing="1.5">
+                                  — Corridor —
+                                </text>
+                                <text x="291" y="914" textAnchor="middle" fill="#ffffff" fontSize="13" fontWeight="800" letterSpacing="1">
+                                  Entrance
+                                </text>
+                              </>
+                            )}
+                          </>
+                        )}
+
+                        {/* ========================================================= */}
+                        {/* 2. INTERACTIVE ROOM BOUNDARIES, BORDERS & HIT ZONES       */}
+                        {/* ========================================================= */}
+                        {floorLocs.map((loc) => {
+                          const isSource = sourceCode === loc.node_code;
+                          const isDest = destinationCode === loc.node_code;
+                          const isStairs = loc.isStaircase;
+                          const isRequiredTransitionStair = Boolean(activeTransition && activeStairCode === loc.node_code);
+
+                          let wallFill = showBlueprintScan ? 'transparent' : '#0f1738';
+                          let wallStroke = showBlueprintScan ? 'transparent' : '#2563eb';
+                          if (!showBlueprintScan) {
+                            if (loc.category === 'Sports Ground') {
+                              wallFill = '#0b2426';
+                              wallStroke = '#0d9488';
+                            } else if (loc.category === 'Library') {
+                              wallFill = '#1c1c3f';
+                              wallStroke = '#6366f1';
+                            } else if (isStairs) {
+                              wallFill = '#2a1420';
+                              wallStroke = '#ef4444';
+                            }
+                          }
+
+                          const highlightFill = isRequiredTransitionStair
+                            ? 'rgba(239, 68, 68, 0.25)'
+                            : isSource
+                              ? (showBlueprintScan ? 'rgba(34, 197, 94, 0.22)' : '#064e3b')
+                              : isDest
+                                ? (isGroundFloor
+                                    ? (showBlueprintScan ? 'rgba(37, 99, 235, 0.22)' : '#1e3a8a')
+                                    : (showBlueprintScan ? 'rgba(34, 197, 94, 0.28)' : '#14532d'))
+                                : wallFill;
+
+                          const highlightStroke = isRequiredTransitionStair
+                            ? '#ef4444'
+                            : isSource
+                              ? '#16a34a'
+                              : isDest
+                                ? (isGroundFloor ? '#2563eb' : '#22c55e')
+                                : wallStroke;
+
+                          return (
+                            <g
+                              key={loc.id}
+                              className="cursor-pointer transition-all duration-150"
+                              onClick={() => setActivePhotoLocation(loc)}
+                            >
+                              <rect
+                                x={loc.rx}
+                                y={loc.ry}
+                                width={loc.width}
+                                height={loc.height}
+                                rx="2"
+                                fill={highlightFill}
+                                stroke={highlightStroke}
+                                strokeWidth={isSource || isDest || isRequiredTransitionStair ? '3' : (showBlueprintScan ? '1' : '2')}
+                                className={showBlueprintScan ? 'hover:fill-cyan-500/15 hover:stroke-cyan-500/60' : 'hover:brightness-125'}
+                              />
+
+                              {!showBlueprintScan && isStairs && (
+                                <g opacity="0.65">
+                                  {Array.from({ length: 5 }).map((_, i) => (
+                                    <line
+                                      key={i}
+                                      x1={loc.rx + 4}
+                                      y1={loc.ry + 4 + i * (loc.height / 6)}
+                                      x2={loc.rx + loc.width - 4}
+                                      y2={loc.ry + 4 + i * (loc.height / 6)}
+                                      stroke="#ef4444"
+                                      strokeWidth="1.2"
+                                    />
+                                  ))}
+                                </g>
+                              )}
+
+                              {isStairs && (loc.stairMarkers || [{ x: loc.x, y: loc.y }]).map((pt, mIdx) => {
+                                const isActiveMarker = isRequiredTransitionStair && (!activeStairPt || (Math.abs(pt.x - activeStairPt.x) < 2 && Math.abs(pt.y - activeStairPt.y) < 2));
+                                const markerOpacity = activeTransition && !isActiveMarker ? '0.28' : '1';
+                                return (
+                                  <g key={`stair-marker-${floorSlug}-${mIdx}`} transform={`translate(${pt.x}, ${pt.y})`} opacity={markerOpacity}>
+                                    {isActiveMarker && (
+                                      <circle r="15" fill="none" stroke="#ef4444" strokeWidth="2.5" className="animate-ping" />
+                                    )}
+                                    <circle
+                                      r={isActiveMarker ? '9.5' : '7.5'}
+                                      fill={isActiveMarker ? '#dc2626' : '#7f1d1d'}
+                                      stroke="#ef4444"
+                                      strokeWidth="2"
+                                      filter={isActiveMarker ? 'url(#redGlow)' : undefined}
+                                    />
+                                    <circle r={isActiveMarker ? '4.2' : '3.5'} fill="#ef4444" stroke="#ffffff" strokeWidth="1" />
+                                  </g>
+                                );
+                              })}
+
+                              {!showBlueprintScan && !isStairs && (
+                                <text
+                                  x={loc.x}
+                                  y={loc.y + 3}
+                                  textAnchor="middle"
+                                  fill="#ffffff"
+                                  fontSize={loc.width < 68 ? '7.5' : '9.5'}
+                                  fontWeight="700"
+                                  pointerEvents="none"
+                                >
+                                  {loc.room_number || loc.name}
+                                </text>
+                              )}
+
+                              {/* Door access point on corridor */}
+                              <circle
+                                cx={loc.door.x}
+                                cy={loc.door.y}
+                                r={isSource || isDest ? '3.5' : '2'}
+                                fill={isSource ? '#16a34a' : isDest ? (isGroundFloor ? '#2563eb' : '#22c55e') : (showBlueprintScan ? '#0284c7' : '#38bdf8')}
+                                opacity={isSource || isDest ? '1' : '0.45'}
+                              />
+                            </g>
+                          );
+                        })}
+
+                        {/* ========================================================= */}
+                        {/* 3. DIJKSTRA CURVED SHORTEST PATH (YELLOW GF / GREEN FF)   */}
+                        {/* ========================================================= */}
+                        {activeRoute && floorCurve.d && (
+                          <g>
+                            <path
+                              d={floorCurve.d}
+                              fill="none"
+                              stroke={pathUnderStroke}
+                              strokeWidth="6.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              opacity={showBlueprintScan ? '0.6' : '0.55'}
+                            />
+
+                            <path
+                              d={floorCurve.d}
+                              fill="none"
+                              stroke={pathStroke}
+                              strokeWidth="4"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              filter={pathFilter}
+                            />
+
+                            <path
+                              d={floorCurve.d}
+                              fill="none"
+                              stroke={dashColor}
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeDasharray="6 8"
+                              className="animate-pulse"
+                            />
+
+                            {floorCurve.turns.map((t, idx) => (
+                              <circle
+                                key={`turn-${floorSlug}-${idx}`}
+                                cx={t.x}
+                                cy={t.y}
+                                r="3.5"
+                                fill={pathStroke}
+                                stroke="#0f172a"
+                                strokeWidth="1.5"
+                              />
+                            ))}
+                          </g>
+                        )}
+
+                        {/* REQUIRED STAIRCASE TRANSITION CALLOUT (BRIGHT RED) */}
+                        {activeTransition && activeStairPt && (
+                          <g transform={`translate(${activeStairPt.x}, ${activeStairPt.y - 17})`} filter="url(#redGlow)">
+                            <rect
+                              x="-52"
+                              y="-12"
+                              width="104"
+                              height="16"
+                              rx="4"
+                              fill="#991b1b"
+                              stroke="#f87171"
+                              strokeWidth="1.5"
+                            />
+                            <text y="-1.5" textAnchor="middle" fill="#ffffff" fontSize="7.5" fontWeight="900">
+                              {activeTransition.fromFloor === floorName
+                                ? (activeTransition.direction === 'UP' ? 'GO UPSTAIRS ↑' : 'GO DOWNSTAIRS ↓')
+                                : (activeTransition.direction === 'UP' ? '1ST FLOOR STAIRS ↑' : 'GROUND STAIRS ↓')}
+                            </text>
+                          </g>
+                        )}
+
+                        {/* SIMULATION WALKER ICON */}
+                        {activeSimFrame && (
+                          <g transform={`translate(${activeSimFrame.x}, ${activeSimFrame.y})`}>
+                            <circle
+                              r="11"
+                              fill={
+                                activeSimFrame.phase === 'red'
+                                  ? '#ef4444'
+                                  : activeSimFrame.phase === 'green'
+                                    ? '#22c55e'
+                                    : '#facc15'
+                              }
+                              stroke="#0f172a"
+                              strokeWidth="2.5"
+                            />
+                            <circle r="4" fill="#0f172a" />
+                          </g>
+                        )}
+
+                        {/* SOURCE MARKER */}
+                        {sourceLoc && (sourceLoc.floor || 'Ground Floor') === floorName && (
+                          <g transform={`translate(${sourceLoc.x}, ${sourceLoc.y})`} filter="url(#greenGlow)">
+                            <circle r="15" fill="none" stroke="#22c55e" strokeWidth="2.5" className="animate-ping" opacity="0.75" />
+                            <circle r="10.5" fill="#15803d" stroke="#ffffff" strokeWidth="2.5" />
+                            <circle r="4" fill="#ffffff" />
+                            <rect x="-20" y="13" width="40" height="13" rx="4" fill="#064e3b" stroke="#22c55e" strokeWidth="1" />
+                            <text y="22.5" textAnchor="middle" fill="#bbf7d0" fontSize="8" fontWeight="800">
+                              START
+                            </text>
+                          </g>
+                        )}
+
+                        {/* DESTINATION MARKER (GREEN ON FIRST FLOOR, BLUE ON GROUND) */}
+                        {destLoc && (destLoc.floor || 'Ground Floor') === floorName && (
+                          <g transform={`translate(${destLoc.x}, ${destLoc.y - 10})`} filter={isGroundFloor ? 'url(#blueGlow)' : 'url(#greenGlow)'}>
+                            <path
+                              d="M 0 12 C -6 4, -8 0, -8 -6 A 8 8 0 0 1 8 -6 C 8 0, 6 4, 0 12 Z"
+                              fill={isGroundFloor ? '#2563eb' : '#16a34a'}
+                              stroke="#ffffff"
+                              strokeWidth="2.5"
+                            />
+                            <circle cx="0" cy="-6" r="3" fill="#ffffff" />
+                            <rect
+                              x="-18"
+                              y="14"
+                              width="36"
+                              height="13"
+                              rx="4"
+                              fill={isGroundFloor ? '#1e3a8a' : '#064e3b'}
+                              stroke={isGroundFloor ? '#60a5fa' : '#4ade80'}
+                              strokeWidth="1"
+                            />
+                            <text y="23.5" textAnchor="middle" fill={isGroundFloor ? '#dbeafe' : '#dcfce7'} fontSize="8" fontWeight="800">
+                              END
+                            </text>
+                          </g>
+                        )}
+                      </svg>
+                    </div>
                   );
                 })}
-
-                {/* ========================================================= */}
-                {/* 3. DIJKSTRA CURVED SHORTEST PATH + TURN MARKERS + PINS    */}
-                {/* ========================================================= */}
-                {activeRoute && curvedRoute.d && (
-                  <g>
-                    {/* High-contrast under-stroke for clear visibility on light scan & dark CAD */}
-                    <path
-                      d={curvedRoute.d}
-                      fill="none"
-                      stroke={showBlueprintScan ? '#0f172a' : '#ca8a04'}
-                      strokeWidth="6.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      opacity={showBlueprintScan ? '0.55' : '0.5'}
-                    />
-
-                    {/* Primary Yellow/Amber Shortest Path Curve */}
-                    <path
-                      d={curvedRoute.d}
-                      fill="none"
-                      stroke="#facc15"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      filter="url(#routeGlow)"
-                    />
-
-                    {/* Marching Walk Flow Dashes */}
-                    <path
-                      d={curvedRoute.d}
-                      fill="none"
-                      stroke="#ffffff"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeDasharray="6 8"
-                      className="animate-pulse"
-                    />
-
-                    {/* Subtle Corner Turn Dots */}
-                    {curvedRoute.turns.map((t, idx) => (
-                      <circle
-                        key={`turn-${idx}`}
-                        cx={t.x}
-                        cy={t.y}
-                        r="3.5"
-                        fill="#facc15"
-                        stroke="#0f172a"
-                        strokeWidth="1.5"
-                      />
-                    ))}
-
-                    {/* Simulation Walker Icon */}
-                    {isSimulating && activeRoute.points[simStepIndex] && (
-                      <g transform={`translate(${activeRoute.points[simStepIndex].x}, ${activeRoute.points[simStepIndex].y})`}>
-                        <circle r="11" fill="#facc15" stroke="#0f172a" strokeWidth="2.5" />
-                        <circle r="4" fill="#0f172a" />
-                      </g>
-                    )}
-                  </g>
-                )}
-
-                {/* SOURCE MARKER (GREEN) */}
-                {sourceLoc && (
-                  <g transform={`translate(${sourceLoc.x}, ${sourceLoc.y})`} filter="url(#greenGlow)">
-                    <circle r="15" fill="none" stroke="#22c55e" strokeWidth="2.5" className="animate-ping" opacity="0.75" />
-                    <circle r="10.5" fill="#15803d" stroke="#ffffff" strokeWidth="2.5" />
-                    <circle r="4" fill="#ffffff" />
-                    <rect x="-20" y="13" width="40" height="13" rx="4" fill="#064e3b" stroke="#22c55e" strokeWidth="1" />
-                    <text y="22.5" textAnchor="middle" fill="#bbf7d0" fontSize="8" fontWeight="800">
-                      START
-                    </text>
-                  </g>
-                )}
-
-                {/* DESTINATION MARKER (BLUE PIN) */}
-                {destLoc && (
-                  <g transform={`translate(${destLoc.x}, ${destLoc.y - 10})`} filter="url(#blueGlow)">
-                    <path
-                      d="M 0 12 C -6 4, -8 0, -8 -6 A 8 8 0 0 1 8 -6 C 8 0, 6 4, 0 12 Z"
-                      fill="#2563eb"
-                      stroke="#ffffff"
-                      strokeWidth="2.5"
-                    />
-                    <circle cx="0" cy="-6" r="3" fill="#ffffff" />
-                    <rect x="-18" y="14" width="36" height="13" rx="4" fill="#1e3a8a" stroke="#60a5fa" strokeWidth="1" />
-                    <text y="23.5" textAnchor="middle" fill="#dbeafe" fontSize="8" fontWeight="800">
-                      END
-                    </text>
-                  </g>
-                )}
-              </svg>
+              </div>
             </div>
           </div>
         </div>
