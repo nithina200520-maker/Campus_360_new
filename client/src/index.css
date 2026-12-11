@@ -1050,11 +1050,11 @@ html, body { color-scheme: light !important; color: #2b2238 !important; backgrou
   box-shadow: 0 8px 24px rgba(59,38,88,.08) !important;
 }
 
-/* Light blue tint for cards and boxed panels in the white-and-purple theme. */
+/* Light purple tint for cards and boxed panels in the white-and-purple theme. */
 #root [class*="rounded-3xl"][class*="bg-[#"],
 #root [class*="rounded-2xl"][class*="bg-[#"],
 #root [class*="rounded-xl"][class*="bg-[#"] {
-  background-color: #dce8f7 !important;
+  background: linear-gradient(135deg, #f0d8ff 0%, #dfbff6 55%, #cf9af0 100%) !important;
 }
 #root .gov-institution-strip > div,
 #root .gov-tour-card,
@@ -1064,7 +1064,7 @@ html, body { color-scheme: light !important; color: #2b2238 !important; backgrou
 #root .glass-panel,
 #root .campus-notifications-popover,
 #root .campus-notification-item {
-  background-color: #dce8f7 !important;
+  background: linear-gradient(135deg, #f0d8ff 0%, #dfbff6 55%, #cf9af0 100%) !important;
 }
 #root .gov-tour-heading { background: #f3ebfa !important; }
 #root input, #root select, #root textarea { background-color: #fff !important; }

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Compass, Box, UtensilsCrossed, Bell, User, LogOut, Shield, ChevronRight, ArrowLeft, LayoutDashboard, Briefcase, X, Check, CheckCircle2, MapPin, Trash2, GraduationCap, Menu, Moon, Sun } from 'lucide-react';
+import { Compass, Box, UtensilsCrossed, Bell, User, LogOut, Shield, ChevronRight, ArrowLeft, LayoutDashboard, Briefcase, X, Check, CheckCircle2, MapPin, Trash2, GraduationCap, Menu } from 'lucide-react';
 import { formatSystemDateTime, formatSystemTime } from '../utils/dateTime';
 import { fetchModuleNotifications, markNotificationsRead, parseNotificationPayload } from '../utils/notifications';
 
@@ -484,31 +484,6 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, visua
 
         {/* Right side user / login action */}
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="campus-theme-toggle" role="group" aria-label="Choose appearance">
-            <button
-              type="button"
-              className={`campus-theme-option ${visualTheme === 'dark' ? 'is-active' : ''}`}
-              onClick={() => onVisualThemeChange('dark')}
-              aria-label="Dark appearance"
-              aria-pressed={visualTheme === 'dark'}
-              title="Dark appearance"
-            >
-              <Moon className="h-4 w-4" aria-hidden="true" />
-              <span className="sr-only">Dark</span>
-            </button>
-            <button
-              type="button"
-              className={`campus-theme-option ${visualTheme === 'bright' ? 'is-active' : ''}`}
-              onClick={() => onVisualThemeChange('bright')}
-              aria-label="Bright appearance"
-              aria-pressed={visualTheme === 'bright'}
-              title="Bright appearance"
-            >
-              <Sun className="h-4 w-4" aria-hidden="true" />
-              <span className="sr-only">Bright</span>
-            </button>
-          </div>
-
           <div className="relative">
             <button
               onClick={() => {

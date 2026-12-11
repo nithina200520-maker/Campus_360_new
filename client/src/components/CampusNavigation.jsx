@@ -108,7 +108,7 @@ export const BLUEPRINT_LOCATIONS = [
     description: 'Lecture Hall 108 with smartboard and audio-visual podium',
     room_number: '108',
     x: 420, y: 89, width: 78, height: 40, rx: 381, ry: 69,
-    door: { x: 459, y: 92 },
+    door: { x: 459, y: 95 },
     photo: '/images/navigation/room_101.jpg',
     corridorNode: 'c_n_108',
   },
@@ -136,7 +136,7 @@ export const BLUEPRINT_LOCATIONS = [
     description: 'Lecture Hall 109, North-East Corner Wing',
     room_number: '109',
     x: 520, y: 89, width: 87, height: 40, rx: 477, ry: 69,
-    door: { x: 477, y: 92 },
+    door: { x: 477, y: 95 },
     photo: '/images/navigation/room_101.jpg',
     corridorNode: 'c_n_108',
   },
@@ -194,9 +194,9 @@ export const BLUEPRINT_LOCATIONS = [
     description: 'Upper West Open Courtyard and assembly area',
     room_number: 'Ground',
     x: 214, y: 242, width: 128, height: 103, rx: 150, ry: 190,
-    door: { x: 278, y: 242 },
+    door: { x: 292, y: 307 },
     photo: '/images/navigation/kabaddi_ground.jpg',
-    corridorNode: 'c_c_gap',
+    corridorNode: 'c_um_cent',
   },
   {
     id: 'gf-ground-ne',
@@ -208,9 +208,9 @@ export const BLUEPRINT_LOCATIONS = [
     description: 'Upper East Open Courtyard and garden area',
     room_number: 'Ground',
     x: 355, y: 242, width: 97, height: 103, rx: 306, ry: 190,
-    door: { x: 306, y: 242 },
+    door: { x: 388, y: 307 },
     photo: '/images/navigation/kabaddi_ground.jpg',
-    corridorNode: 'c_c_gap',
+    corridorNode: 'c_um_stpe',
   },
   {
     id: 'gf-110',
@@ -295,9 +295,9 @@ export const BLUEPRINT_LOCATIONS = [
     room_number: 'Stairs',
     isStaircase: true,
     x: 294, y: 368, width: 173, height: 95, rx: 208, ry: 320,
-    door: { x: 292, y: 320 },
+    door: { x: 292, y: 307 },
     photo: '/images/navigation/lab_near_steps.jpg',
-    corridorNode: 'c_c_stair',
+    corridorNode: 'c_um_cent',
   },
   {
     id: 'gf-boys-washroom',
@@ -666,82 +666,83 @@ export const BLUEPRINT_LOCATIONS = [
 // 2. CORRIDOR NAVIGATION GRAPH (EXACT WALKWAYS, TURNS, CURVES & ENDPOINTS)
 // =========================================================================
 export const CORRIDOR_GRAPH_NODES = {
-  // Bottom Corridor (y = 804) & Main Entrance
-  'c_w_bot':      { x: 109, y: 804, name: 'South-West Corridor Corner (LAB 1 / AIDS HOD)' },
-  'c_s_aids':     { x: 112, y: 804, name: 'Bottom Corridor (AIDS HOD Door)' },
-  'c_s_curr':     { x: 208, y: 804, name: 'Bottom Corridor (Current Room)' },
-  'c_s_entr':     { x: 291, y: 804, name: 'Main Entrance Foyer Junction' },
-  'c_s_step':     { x: 376, y: 804, name: 'Bottom Corridor (Entrance Steps)' },
-  'c_e_bot':      { x: 472, y: 804, name: 'South-East Corridor End (Principal Chamber / Office)' },
+  // Bottom Corridor (y = 790, centered on dashed walkway) & Main Entrance
+  'c_w_bot':      { x: 111, y: 790, name: 'South-West Corridor Corner (LAB 1 / AIDS HOD)' },
+  'c_s_aids':     { x: 115, y: 790, name: 'Bottom Corridor (AIDS HOD Door)' },
+  'c_s_curr':     { x: 220, y: 790, name: 'Bottom Corridor (Current Room)' },
+  'c_s_entr':     { x: 291, y: 790, name: 'Main Entrance Foyer Junction' },
+  'c_s_step':     { x: 376, y: 790, name: 'Bottom Corridor (Entrance Steps)' },
+  'c_e_bot':      { x: 469, y: 790, name: 'South-East Corridor End (Principal Chamber / Office)' },
   'd_entrance':   { x: 291, y: 888, name: 'Main Entrance Gate' },
 
-  // West Vertical Corridor (x = 109, running y = 307 to y = 804)
-  'c_w_store':    { x: 109, y: 775, name: 'West Corridor (Store Room)' },
-  'c_w_lab1':     { x: 109, y: 742, name: 'West Corridor (LAB 1 Door)' },
-  'c_w_lab2':     { x: 109, y: 625, name: 'West Corridor (LAB 2 & CSE Staff)' },
-  'c_w_mid':      { x: 109, y: 584, name: 'West Corridor / Mid Corridor Junction' },
-  'c_w_101':      { x: 109, y: 545, name: 'West Corridor (Classrooms 101 & 102)' },
-  'c_w_chstaff':  { x: 109, y: 446, name: 'West Corridor (Chemistry Staff)' },
-  'c_w_lwr_stair':{ x: 109, y: 423, name: 'West Corridor / Lower Staircase Corridor' },
-  'c_w_chlb':     { x: 109, y: 372, name: 'West Corridor (Chemistry Lab)' },
-  'c_w_wash':     { x: 109, y: 345, name: 'West Corridor (Girls Washroom)' },
-  'c_w_upper':    { x: 109, y: 307, name: 'Upper-West Corridor Bend' },
+  // Lower West Vertical Corridor (x = 111, running y = 591 to y = 790)
+  'c_w_store':    { x: 111, y: 775, name: 'West Corridor (Store Room)' },
+  'c_w_lab1':     { x: 111, y: 730, name: 'West Corridor (LAB 1 Door)' },
+  'c_w_lab2':     { x: 111, y: 695, name: 'West Corridor (LAB 2 & CSE Staff)' },
+  'c_w_mid_s':    { x: 111, y: 591, name: 'Lower-West / Mid Corridor Turn' },
+  'c_w_mid_e':    { x: 111, y: 574, name: 'Mid Corridor West Step' },
 
-  // CAED / Room 103 Offset Passage (x = 76 turning East onto y = 307)
-  'c_caed_turn':  { x: 76,  y: 307, name: 'CAED Corner Turn' },
+  // Upper West Vertical Corridor (x = 107, running y = 310 to y = 574)
+  'c_w_mid':      { x: 107, y: 574, name: 'West Corridor / Mid Corridor Junction' },
+  'c_w_mid_n':    { x: 107, y: 566, name: 'Upper-West / Mid Corridor Bend' },
+  'c_w_101':      { x: 107, y: 540, name: 'West Corridor (Classrooms 101 & 102)' },
+  'c_w_chstaff':  { x: 107, y: 446, name: 'West Corridor (Chemistry Staff)' },
+  'c_w_chlb':     { x: 107, y: 435, name: 'West Corridor (Chemistry Lab)' },
+  'c_w_lwr_stair':{ x: 107, y: 417, name: 'West Corridor / Lower Staircase Corridor' },
+  'c_w_upper':    { x: 107, y: 310, name: 'Upper-West Corridor Bend' },
+
+  // CAED / Room 103 Offset Passage (x = 76 turning East onto y = 310)
+  'c_caed_turn':  { x: 76,  y: 310, name: 'CAED Corner Turn' },
   'c_103_door':   { x: 76,  y: 278, name: 'CAED / Room 103 Passage (Room 103)' },
-  'c_caed_door':  { x: 76,  y: 215, name: 'CAED / Room 103 Passage (CAED Lab)' },
-  'c_n_caed':     { x: 76,  y: 172, name: 'Top Corridor / CAED Junction' },
+  'c_caed_door':  { x: 76,  y: 265, name: 'CAED / Room 103 Passage (CAED Lab)' },
+  'c_n_caed':     { x: 76,  y: 171, name: 'Top Corridor / CAED Junction' },
 
-  // East Vertical Corridor (x = 472, running y = 172 to y = 804)
-  'c_e_office':   { x: 472, y: 795, name: 'East Corridor (Office Door)' },
-  'c_e_welf':     { x: 472, y: 742, name: 'East Corridor (Student Welfare)' },
-  'c_e_cseh':     { x: 472, y: 682, name: 'East Corridor (CSE HOD Room)' },
-  'c_e_ech':      { x: 472, y: 622, name: 'East Corridor (E&C HOD Room)' },
-  'c_e_mid':      { x: 472, y: 584, name: 'East Corridor / Mid Corridor End (Seminar Hall)' },
-  'c_e_lab3':     { x: 472, y: 545, name: 'East Corridor (LAB 3)' },
-  'c_e_lwr_stair':{ x: 472, y: 423, name: 'East Corridor / Lower Staircase Corridor' },
-  'c_e_plce':     { x: 472, y: 368, name: 'East Corridor (Placement Office & Boys Washroom)' },
-  'c_e_upper':    { x: 472, y: 307, name: 'Upper-East Corridor Junction' },
-  'c_e_105_end':  { x: 504, y: 307, name: 'Classroom 105 Alcove End' },
-  'c_e_104':      { x: 470, y: 275, name: 'East Wing (Classrooms 104 & 105)' },
-  'c_e_110':      { x: 470, y: 215, name: 'East Wing (Classroom 110 & Staff Room)' },
+  // East Vertical Corridor (x = 469, running y = 95 to y = 790)
+  'c_e_office':   { x: 469, y: 775, name: 'East Corridor (Office Door)' },
+  'c_e_welf':     { x: 469, y: 742, name: 'East Corridor (Student Welfare)' },
+  'c_e_cseh':     { x: 469, y: 682, name: 'East Corridor (CSE HOD Room)' },
+  'c_e_ech':      { x: 469, y: 622, name: 'East Corridor (E&C HOD Room)' },
+  'c_e_mid':      { x: 469, y: 566, name: 'East Corridor / Mid Corridor End (Seminar Hall)' },
+  'c_e_lab3':     { x: 469, y: 545, name: 'East Corridor (LAB 3)' },
+  'c_e_plce':     { x: 469, y: 435, name: 'East Corridor (Placement Office Door)' },
+  'c_e_lwr_stair':{ x: 469, y: 417, name: 'East Corridor / Lower Staircase Corridor' },
+  'c_e_upper':    { x: 469, y: 310, name: 'Upper-East Corridor Junction' },
+  'c_e_104':      { x: 469, y: 266, name: 'East Wing (Classrooms 104 & 105)' },
+  'c_e_110':      { x: 469, y: 215, name: 'East Wing (Classroom 110 & Staff Room)' },
 
-  // Upper-Mid & Lower-Staircase Corridors (y = 307 & y = 423)
-  'c_um_stpw':    { x: 201, y: 307, name: 'Central Stairs North-West Landing' },
-  'c_um_cent':    { x: 292, y: 307, name: 'Upper-Mid Central Junction' },
-  'c_um_stpe':    { x: 388, y: 307, name: 'Central Stairs North-East Landing' },
-  'c_c_gap':      { x: 292, y: 242, name: 'Upper Courtyard Passage' },
-  'c_c_stair':    { x: 292, y: 365, name: 'Central Grand Staircase' },
-  'c_stair_bot_w':{ x: 201, y: 423, name: 'Central Stairs South-West Landing' },
-  'c_stair_bot_c':{ x: 292, y: 423, name: 'Central Stairs South Landing' },
-  'c_stair_bot_e':{ x: 388, y: 423, name: 'Central Stairs South-East Landing' },
+  // Upper-Mid & Lower-Staircase Corridors (y = 310 & y = 417)
+  'c_um_stpw':    { x: 199, y: 310, name: 'Central Stairs North-West Landing' },
+  'c_um_cent':    { x: 292, y: 310, name: 'Upper-Mid Central Junction' },
+  'c_um_stpe':    { x: 389, y: 310, name: 'Central Stairs North-East Landing' },
+  'c_stair_bot_w':{ x: 199, y: 417, name: 'Central Stairs South-West Landing' },
+  'c_stair_bot_e':{ x: 389, y: 417, name: 'Central Stairs South-East Landing' },
 
-  // Central Vertical Washroom Corridors (the real middle walkways beside the washrooms)
-  'c_c_wash_g':   { x: 201, y: 360, name: 'Central Corridor (Girls Washroom, Right Side)' },
-  'c_c_wash_b':   { x: 388, y: 368, name: 'Central Corridor (Boys Washroom, Left Side)' },
+  // Central Vertical Washroom Corridors (middle walkways beside washrooms)
+  'c_c_wash_g':   { x: 199, y: 355, name: 'Central Corridor (Girls Washroom, Right Side)' },
+  'c_c_wash_b':   { x: 389, y: 355, name: 'Central Corridor (Boys Washroom, Left Side)' },
 
-  // Mid Corridor (y = 584)
-  'c_mid_w_end':  { x: 25,  y: 584, name: 'Mid Corridor West Gate' },
-  'c_m_stpw':     { x: 197, y: 584, name: 'Mid Corridor (West Steps)' },
-  'c_m_cent':     { x: 292, y: 584, name: 'Mid Corridor Center (Middle Courtyard)' },
-  'c_m_stpe':     { x: 309, y: 584, name: 'Mid Corridor (East Steps)' },
+  // Mid Corridor (dotted stair-bypass S-bend: y = 591 west, jog at x = 259, y = 566 east)
+  'c_mid_w_end':  { x: 25,  y: 574, name: 'Mid Corridor West Gate' },
+  'c_m_stpw':     { x: 197, y: 591, name: 'Mid Corridor (West Steps)' },
+  'c_m_jog_s':    { x: 259, y: 591, name: 'Mid Corridor Center Jog South' },
+  'c_m_cent':     { x: 259, y: 566, name: 'Mid Corridor Center (Middle Courtyard)' },
+  'c_m_stpe':     { x: 309, y: 566, name: 'Mid Corridor (East Steps)' },
 
-  // Top Corridor (y = 172) & North Room Pockets
-  'c_n_west_end': { x: 25,  y: 172, name: 'Top Corridor West End' },
-  'c_n_libr':     { x: 72,  y: 172, name: 'Top Corridor (Library Block)' },
-  'c_n_banw':     { x: 176, y: 172, name: 'Top Corridor (Banana Ground West)' },
-  'c_n_cent':     { x: 292, y: 172, name: 'Top Central Junction' },
-  'c_n_bane':     { x: 328, y: 172, name: 'Top Corridor (Banana Ground East)' },
-  'c_n_106':      { x: 420, y: 172, name: 'Top Corridor (East Stairs)' },
-  'c_n_east_junc':{ x: 469, y: 172, name: 'Top-East Corridor Junction' },
-  'c_n_east_end': { x: 554, y: 172, name: 'Top Corridor East End' },
-  'c_n_106_pocket':{ x: 469, y: 140, name: 'North Wing (Classrooms 106 & 107)' },
-  'c_n_108':      { x: 469, y: 92,  name: 'North Wing End (Classrooms 108 & 109)' },
+  // Top Corridor (y = 171) & North Room Pockets
+  'c_n_west_end': { x: 25,  y: 171, name: 'Top Corridor West End' },
+  'c_n_libr':     { x: 72,  y: 171, name: 'Top Corridor (Library Block)' },
+  'c_n_banw':     { x: 176, y: 171, name: 'Top Corridor (Banana Ground West)' },
+  'c_n_cent':     { x: 292, y: 171, name: 'Top Central Junction' },
+  'c_n_bane':     { x: 328, y: 171, name: 'Top Corridor (Banana Ground East)' },
+  'c_n_106':      { x: 400, y: 171, name: 'Top Corridor (East Stairs)' },
+  'c_n_east_junc':{ x: 469, y: 171, name: 'Top-East Corridor Junction' },
+  'c_n_east_end': { x: 554, y: 171, name: 'Top Corridor East End' },
+  'c_n_106_pocket':{ x: 469, y: 132, name: 'North Wing (Classrooms 106 & 107)' },
+  'c_n_108':      { x: 469, y: 95,  name: 'North Wing End (Classrooms 108 & 109)' },
 };
 
 export const CORRIDOR_EDGES = [
-  // Bottom Corridor (y = 804) & Entrance
+  // Bottom Corridor (y = 790) & Entrance
   ['c_w_bot', 'c_s_aids'],
   ['c_s_aids', 'c_s_curr'],
   ['c_s_curr', 'c_s_entr'],
@@ -749,38 +750,36 @@ export const CORRIDOR_EDGES = [
   ['c_s_entr', 'c_s_step'],
   ['c_s_step', 'c_e_bot'],
 
-  // West Vertical Corridor (x = 109)
+  // West Vertical Corridor (x = 111 lower, x = 107 upper)
   ['c_w_bot', 'c_w_store'],
   ['c_w_store', 'c_w_lab1'],
   ['c_w_lab1', 'c_w_lab2'],
-  ['c_w_lab2', 'c_w_mid'],
-  ['c_w_mid', 'c_w_101'],
+  ['c_w_lab2', 'c_w_mid_s'],
+  ['c_w_mid_s', 'c_w_mid_e'],
+  ['c_w_mid_e', 'c_w_mid'],
+  ['c_w_mid', 'c_w_mid_n'],
+  ['c_w_mid_n', 'c_w_101'],
   ['c_w_101', 'c_w_chstaff'],
-  ['c_w_chstaff', 'c_w_lwr_stair'],
-  ['c_w_lwr_stair', 'c_w_chlb'],
-  ['c_w_chlb', 'c_w_wash'],
-  ['c_w_wash', 'c_w_upper'],
+  ['c_w_chstaff', 'c_w_chlb'],
+  ['c_w_chlb', 'c_w_lwr_stair'],
 
-  // CAED / 103 L-Curve Turn (x = 76 -> y = 307 -> x = 109)
+  // CAED / 103 L-Curve Turn (x = 76 -> y = 310 -> x = 107)
   ['c_w_upper', 'c_caed_turn'],
   ['c_caed_turn', 'c_103_door'],
   ['c_103_door', 'c_caed_door'],
   ['c_caed_door', 'c_n_caed'],
 
-  // Upper-Mid Corridor (y = 307)
+  // Upper-Mid Corridor (y = 310) & Center Courtyard Passage (x = 292)
   ['c_w_upper', 'c_um_stpw'],
   ['c_um_stpw', 'c_um_cent'],
   ['c_um_cent', 'c_um_stpe'],
+  ['c_um_cent', 'c_n_cent'],
   ['c_um_stpe', 'c_e_upper'],
-  ['c_e_upper', 'c_e_105_end'],
 
-  // Upper Courtyard Passage & Central Staircase Tier
-  ['c_um_cent', 'c_c_gap'],
-  ['c_c_gap', 'c_n_cent'],
-  ['c_um_cent', 'c_c_stair'],
+  // Lower approach to the marked washroom bypass (y = 417)
   ['c_w_lwr_stair', 'c_stair_bot_w'],
-  ['c_stair_bot_w', 'c_stair_bot_c'],
-  ['c_stair_bot_c', 'c_stair_bot_e'],
+  // The south side of the stair block is not a through corridor. Washroom
+  // routes must go up the marked side passages and across the upper landing.
   ['c_stair_bot_e', 'c_e_lwr_stair'],
 
   // Central Vertical Washroom Corridors (middle walkways)
@@ -789,29 +788,29 @@ export const CORRIDOR_EDGES = [
   ['c_um_stpe', 'c_c_wash_b'],
   ['c_c_wash_b', 'c_stair_bot_e'],
 
-  // East Vertical Corridor (x = 472)
+  // East Vertical Corridor (x = 469, continuous y = 171 to y = 790)
   ['c_e_bot', 'c_e_office'],
   ['c_e_office', 'c_e_welf'],
   ['c_e_welf', 'c_e_cseh'],
   ['c_e_cseh', 'c_e_ech'],
   ['c_e_ech', 'c_e_mid'],
   ['c_e_mid', 'c_e_lab3'],
-  ['c_e_lab3', 'c_e_lwr_stair'],
-  ['c_e_lwr_stair', 'c_e_plce'],
-  ['c_e_lwr_stair', 'c_stair_bot_e'],
-  ['c_e_plce', 'c_e_upper'],
-  ['c_e_upper', 'c_e_104'],
+  ['c_e_lab3', 'c_e_plce'],
+  ['c_e_plce', 'c_e_lwr_stair'],
+  // East upper wing (Room 104/105/110/Staff) closes at a dead-end wall on its south side
+  // and must be entered from Top Corridor (c_n_east_junc) via the central dotted passage.
   ['c_e_104', 'c_e_110'],
   ['c_e_110', 'c_n_east_junc'],
 
-  // Mid Horizontal Corridor (y = 584)
+  // Mid Horizontal Corridor (dotted stair-bypass along y = 591 -> x = 259 -> y = 566)
   ['c_mid_w_end', 'c_w_mid'],
-  ['c_w_mid', 'c_m_stpw'],
-  ['c_m_stpw', 'c_m_cent'],
+  ['c_w_mid_s', 'c_m_stpw'],
+  ['c_m_stpw', 'c_m_jog_s'],
+  ['c_m_jog_s', 'c_m_cent'],
   ['c_m_cent', 'c_m_stpe'],
   ['c_m_stpe', 'c_e_mid'],
 
-  // Top Horizontal Corridor (y = 172) & North Room Spur
+  // Top Horizontal Corridor (y = 171) & North Room Spur
   ['c_n_west_end', 'c_n_libr'],
   ['c_n_libr', 'c_n_caed'],
   ['c_n_caed', 'c_n_banw'],
@@ -835,24 +834,8 @@ export function findShortestCorridorRoute(startNodeKey, endNodeKey) {
   }
 
   const adj = {};
-  const entranceLibraryRoute =
-    (startNodeKey === 'd_entrance' && endNodeKey === 'c_n_libr') ||
-    (startNodeKey === 'c_n_libr' && endNodeKey === 'd_entrance');
-  // Keep this route on clear corridor strips: go below the washroom row, up
-  // the girls' washroom's right-side passage, then west along the upper hall.
-  const blockedEntranceLibraryEdges = new Set([
-    'c_w_bot|c_w_store', 'c_w_store|c_w_lab1', 'c_w_lab1|c_w_lab2',
-    'c_w_lab2|c_w_mid', 'c_w_mid|c_w_101', 'c_w_101|c_w_chstaff',
-    'c_w_chstaff|c_w_lwr_stair', 'c_w_lwr_stair|c_w_chlb',
-    'c_w_chlb|c_w_wash', 'c_w_wash|c_w_upper',
-    'c_w_lwr_stair|c_stair_bot_w', 'c_e_plce|c_e_upper',
-    'c_um_cent|c_c_gap', 'c_um_stpe|c_e_upper',
-    'c_um_stpe|c_c_wash_b',
-  ]);
   for (const [u, v] of CORRIDOR_EDGES) {
     if (!CORRIDOR_GRAPH_NODES[u] || !CORRIDOR_GRAPH_NODES[v]) continue;
-    const edgeKey = [u, v].sort().join('|');
-    if (entranceLibraryRoute && blockedEntranceLibraryEdges.has(edgeKey)) continue;
     if (!adj[u]) adj[u] = [];
     if (!adj[v]) adj[v] = [];
     const d = Math.hypot(
@@ -1188,9 +1171,8 @@ export default function CampusNavigation({
       setRouteError('Source and Destination are the same location.');
       setActiveRoute({
         pathKeys: [s.corridorNode],
-        // The route line belongs on the walkable floor plan. Keep the marker
-        // at the doorway instead of drawing a line through the room interior.
-        points: [{ ...s.door, name: `${s.name} Door` }],
+        // Even a same-location route must stay on the mapped corridor node.
+        points: [{ ...CORRIDOR_GRAPH_NODES[s.corridorNode], key: s.corridorNode }],
         distanceMeters: 0,
         stepsCount: 0,
         etaMinutes: 0,
@@ -1207,15 +1189,11 @@ export default function CampusNavigation({
       return;
     }
 
-    const fullPoints = [
-      { x: s.door.x, y: s.door.y, name: `${s.name} Door` },
-      ...route.points,
-      { x: d.door.x, y: d.door.y, name: `${d.name} Door` },
-    ];
-
     setActiveRoute({
       ...route,
-      points: fullPoints,
+      // Draw only the connected corridor waypoints. Straight door connectors
+      // can cross walls when the door is offset from its mapped corridor node.
+      points: route.points,
     });
 
     setIsSimulating(false);
