@@ -19,7 +19,6 @@ import {
   Repeat,
   Sparkles,
   GraduationCap,
-  Layers,
   ArrowUpRight,
   ArrowDownRight,
 } from 'lucide-react';
@@ -52,12 +51,12 @@ export const BLUEPRINT_LOCATIONS = [
   {
     id: 'gf-banana-w',
     node_code: 'GF_BANANA_W',
-    name: 'Banana Ground (West)',
+    name: 'Banana Garden (West)',
     building: 'Campus Grounds',
     floor: 'Ground Floor',
     category: 'Sports Ground',
-    description: 'North-West open recreational courtyard and banana plantation quadrangle',
-    room_number: 'Banana Ground',
+    description: 'North-West open recreational courtyard and banana garden quadrangle',
+    room_number: 'Banana Garden',
     x: 184, y: 112, width: 122, height: 85, rx: 123, ry: 69,
     door: { x: 176, y: 154 },
     photo: '/images/navigation/kabaddi_ground.jpg',
@@ -66,12 +65,12 @@ export const BLUEPRINT_LOCATIONS = [
   {
     id: 'gf-banana-e',
     node_code: 'GF_BANANA_E',
-    name: 'Banana Ground (East)',
+    name: 'Banana Garden (East)',
     building: 'Campus Grounds',
     floor: 'Ground Floor',
     category: 'Sports Ground',
     description: 'North-East open garden courtyard and recreational green lawn',
-    room_number: 'Banana Ground',
+    room_number: 'Banana Garden',
     x: 325, y: 112, width: 111, height: 85, rx: 269, ry: 69,
     door: { x: 328, y: 154 },
     photo: '/images/navigation/kabaddi_ground.jpg',
@@ -252,12 +251,12 @@ export const BLUEPRINT_LOCATIONS = [
   {
     id: 'gf-staff-room',
     node_code: 'GF_STAFF_ROOM',
-    name: 'Staff Room',
+    name: 'Maths Staff Room',
     building: 'Main Engineering Block',
     floor: 'Ground Floor',
     category: 'Office',
-    description: 'Faculty Staff Room, North-East Wing',
-    room_number: 'Staff Room',
+    description: 'Maths Faculty Staff Room, North-East Wing',
+    room_number: 'Maths Staff Room',
     x: 522, y: 215, width: 83, height: 50, rx: 481, ry: 190,
     door: { x: 481, y: 204 },
     photo: '/images/navigation/chemistry_staff.jpg',
@@ -417,12 +416,12 @@ export const BLUEPRINT_LOCATIONS = [
   {
     id: 'gf-lab-3',
     node_code: 'GF_LAB_3',
-    name: 'LAB 3',
+    name: 'CSE LAB 3',
     building: 'Main Engineering Block',
     floor: 'Ground Floor',
     category: 'Laboratory',
-    description: 'Advanced Systems, Simulation and Networking Laboratory 3',
-    room_number: 'LAB 3',
+    description: 'Computer Science Advanced Systems, Simulation and Networking Laboratory 3',
+    room_number: 'CSE LAB 3',
     x: 430, y: 495, width: 63, height: 128, rx: 399, ry: 431,
     door: { x: 462, y: 545 },
     photo: '/images/navigation/computer_lab_2.jpg',
@@ -479,12 +478,12 @@ export const BLUEPRINT_LOCATIONS = [
   {
     id: 'gf-lab-2',
     node_code: 'GF_LAB_2',
-    name: 'LAB 2',
+    name: 'CSE LAB 2',
     building: 'Main Engineering Block',
     floor: 'Ground Floor',
     category: 'Laboratory',
-    description: 'Computer Programming, Data Structures & Object Oriented Programming Lab 2',
-    room_number: 'LAB 2',
+    description: 'Computer Science Programming, Data Structures & OOP Lab 2',
+    room_number: 'CSE LAB 2',
     x: 59, y: 666, width: 72, height: 115, rx: 23, ry: 609,
     door: { x: 95, y: 625 },
     photo: '/images/navigation/computer_lab_2.jpg',
@@ -493,12 +492,12 @@ export const BLUEPRINT_LOCATIONS = [
   {
     id: 'gf-lab-1',
     node_code: 'GF_LAB_1',
-    name: 'LAB 1',
+    name: 'CSE LAB 1',
     building: 'Main Engineering Block',
     floor: 'Ground Floor',
     category: 'Laboratory',
     description: 'Computer Science Fundamental Computing & Hardware Laboratory 1',
-    room_number: 'LAB 1',
+    room_number: 'CSE LAB 1',
     x: 59, y: 806, width: 72, height: 164, rx: 23, ry: 724,
     door: { x: 95, y: 742 },
     photo: '/images/navigation/computer_lab_1.jpg',
@@ -688,7 +687,7 @@ export const ALL_BLUEPRINT_LOCATIONS = [
 // =========================================================================
 export const CORRIDOR_GRAPH_NODES = {
   // Bottom Corridor (y = 790, centered on dashed walkway) & Main Entrance
-  'c_w_bot':      { x: 111, y: 790, name: 'South-West Corridor Corner (LAB 1 / AIDS HOD)' },
+  'c_w_bot':      { x: 111, y: 790, name: 'South-West Corridor Corner (CSE LAB 1 / AIDS HOD)' },
   'c_s_aids':     { x: 115, y: 790, name: 'Bottom Corridor (AIDS HOD Door)' },
   'c_s_curr':     { x: 220, y: 790, name: 'Bottom Corridor (Current Room)' },
   'c_s_entr':     { x: 291, y: 790, name: 'Main Entrance Foyer Junction' },
@@ -698,8 +697,8 @@ export const CORRIDOR_GRAPH_NODES = {
 
   // Lower West Vertical Corridor (x = 111, running y = 591 to y = 790)
   'c_w_store':    { x: 111, y: 775, name: 'West Corridor (Store Room)' },
-  'c_w_lab1':     { x: 111, y: 730, name: 'West Corridor (LAB 1 Door)' },
-  'c_w_lab2':     { x: 111, y: 695, name: 'West Corridor (LAB 2 & CSE Staff)' },
+  'c_w_lab1':     { x: 111, y: 730, name: 'West Corridor (CSE LAB 1 Door)' },
+  'c_w_lab2':     { x: 111, y: 695, name: 'West Corridor (CSE LAB 2 & CSE Staff)' },
   'c_w_mid_s':    { x: 111, y: 591, name: 'Lower-West / Mid Corridor Turn' },
   'c_w_mid_e':    { x: 111, y: 574, name: 'Mid Corridor West Step' },
 
@@ -724,12 +723,12 @@ export const CORRIDOR_GRAPH_NODES = {
   'c_e_cseh':     { x: 469, y: 682, name: 'East Corridor (CSE HOD Room)' },
   'c_e_ech':      { x: 469, y: 622, name: 'East Corridor (E&C HOD Room)' },
   'c_e_mid':      { x: 469, y: 566, name: 'East Corridor / Mid Corridor End (Seminar Hall)' },
-  'c_e_lab3':     { x: 469, y: 545, name: 'East Corridor (LAB 3)' },
+  'c_e_lab3':     { x: 469, y: 545, name: 'East Corridor (CSE LAB 3)' },
   'c_e_plce':     { x: 469, y: 435, name: 'East Corridor (Placement Office Door)' },
   'c_e_lwr_stair':{ x: 469, y: 417, name: 'East Corridor / Lower Staircase Corridor' },
   'c_e_upper':    { x: 469, y: 310, name: 'Upper-East Corridor Junction' },
   'c_e_104':      { x: 469, y: 266, name: 'East Wing (Classrooms 104 & 105)' },
-  'c_e_110':      { x: 469, y: 215, name: 'East Wing (Classroom 110 & Staff Room)' },
+  'c_e_110':      { x: 469, y: 215, name: 'East Wing (Classroom 110 & Maths Staff Room)' },
 
   // Upper-Mid & Lower-Staircase Corridors (y = 310 & y = 417)
   'c_um_stpw':    { x: 199, y: 310, name: 'Central Stairs North-West Landing' },
@@ -752,10 +751,10 @@ export const CORRIDOR_GRAPH_NODES = {
   // Top Corridor (y = 171) & North Room Pockets
   'c_n_west_end': { x: 25,  y: 171, name: 'Top Corridor West End' },
   'c_n_libr':     { x: 72,  y: 171, name: 'Top Corridor (Library Block)' },
-  'c_n_banw':        { x: 176, y: 171, name: 'Top Corridor (Banana Ground West)' },
+  'c_n_banw':        { x: 176, y: 171, name: 'Top Corridor (Banana Garden West)' },
   'c_n_ground_steps':{ x: 209, y: 171, name: 'Top Corridor (Open Ground NW Steps)' },
   'c_n_cent':        { x: 292, y: 171, name: 'Top Central Junction' },
-  'c_n_bane':     { x: 328, y: 171, name: 'Top Corridor (Banana Ground East)' },
+  'c_n_bane':     { x: 328, y: 171, name: 'Top Corridor (Banana Garden East)' },
   'c_n_106':      { x: 400, y: 171, name: 'Top Corridor (East Stairs)' },
   'c_n_east_junc':{ x: 469, y: 171, name: 'Top-East Corridor Junction' },
   'c_n_east_end': { x: 554, y: 171, name: 'Top Corridor East End' },
@@ -1227,9 +1226,7 @@ export default function CampusNavigation({
   const [activeRoute, setActiveRoute] = useState(null);
   const [routeError, setRouteError] = useState('');
 
-  // Multi-floor View State ('Ground Floor' | 'First Floor' & single vs split both-floors)
-  const [activeFloor, setActiveFloor] = useState('Ground Floor');
-  const [splitFloorView, setSplitFloorView] = useState(false);
+  // Directory floor filter state (viewport floors auto-resolve from Source & Destination)
   const [directoryFloorFilter, setDirectoryFloorFilter] = useState('All');
 
   // Column-wise Search & Filter State
@@ -1349,8 +1346,6 @@ export default function CampusNavigation({
         etaMinutes: '0.0',
         simFrames: [],
       });
-      setActiveFloor(sFloor);
-      setSplitFloorView(false);
       return;
     }
 
@@ -1364,9 +1359,6 @@ export default function CampusNavigation({
     }
 
     setActiveRoute(route);
-    setActiveFloor(sFloor);
-    // Keep view clean and automatically highlight relevant floor (with one-click Split/Next Floor toggle)
-    setSplitFloorView(false);
     setIsSimulating(false);
     setSimStepIndex(0);
   }
@@ -1435,16 +1427,12 @@ export default function CampusNavigation({
             return prev;
           }
           const nextIdx = prev + 1;
-          const nextFrame = simFrames[nextIdx];
-          if (nextFrame?.floor && !splitFloorView) {
-            setActiveFloor(nextFrame.floor);
-          }
           return nextIdx;
         });
       }, 650);
     }
     return () => clearInterval(timer);
-  }, [isSimulating, simFrames, splitFloorView]);
+  }, [isSimulating, simFrames]);
 
   const groundCurvedRoute = useMemo(() => {
     const pts = activeRoute?.groundRoute?.points;
@@ -1458,8 +1446,16 @@ export default function CampusNavigation({
     return buildCurvedRoutePath(pts, 0);
   }, [activeRoute]);
 
-  const curvedRoute = activeFloor === 'First Floor' ? firstCurvedRoute : groundCurvedRoute;
   const totalTurns = groundCurvedRoute.turns.length + firstCurvedRoute.turns.length;
+
+  // Automatically analyze Source & Destination to display only needed floor(s) in one frame:
+  // Ground + Ground -> Ground Floor only; First + First -> First Floor only; Mixed -> Both side-by-side.
+  const visibleFloors = useMemo(() => {
+    const sFloor = sourceLoc?.floor || 'Ground Floor';
+    const dFloor = destLoc?.floor || 'Ground Floor';
+    if (sFloor === dFloor) return [sFloor];
+    return ['Ground Floor', 'First Floor'];
+  }, [sourceLoc, destLoc]);
 
   const handleAdminSave = (e) => {
     e.preventDefault();
@@ -1649,7 +1645,7 @@ export default function CampusNavigation({
                       setShowDestDropdown(true);
                       setShowSourceDropdown(false);
                     }}
-                    placeholder="Search destination (e.g. Library, 106, LAB 3)..."
+                    placeholder="Search destination (e.g. Library, 106, CSE LAB 3)..."
                     className="w-full rounded-xl border border-blue-500/40 bg-[#162248] px-3.5 py-2.5 pr-9 text-xs font-semibold text-white placeholder-slate-400 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-400/20"
                   />
                   <Search className="absolute right-3 top-2.5 h-4 w-4 text-blue-400/70" />
@@ -1751,7 +1747,7 @@ export default function CampusNavigation({
                     className="rounded-lg border border-rose-500/50 bg-gradient-to-r from-amber-500/15 via-rose-500/15 to-emerald-500/15 px-2 py-1.5 text-[10px] font-bold text-white hover:brightness-125 transition cursor-pointer truncate"
                     title="Ground Floor → First Floor (Yellow → Red → Green)"
                   >
-                    LAB 1 → EEE LAB 1 ↑
+                    CSE LAB 1 → EEE LAB 1 ↑
                   </button>
                   <button
                     type="button"
@@ -1759,14 +1755,14 @@ export default function CampusNavigation({
                     className="rounded-lg border border-cyan-500/50 bg-gradient-to-r from-emerald-500/15 via-rose-500/15 to-amber-500/15 px-2 py-1.5 text-[10px] font-bold text-white hover:brightness-125 transition cursor-pointer truncate"
                     title="First Floor → Ground Floor (Green → Red → Yellow)"
                   >
-                    EEE LAB 1 → LAB 1 ↓
+                    EEE LAB 1 → CSE LAB 1 ↓
                   </button>
                   <button
                     type="button"
                     onClick={() => handlePresetTest('GF_ENTRANCE', 'FF_AIDS_LAB')}
                     className="rounded-lg border border-indigo-600/40 bg-indigo-950/40 px-2 py-1.5 text-[10px] font-semibold text-indigo-300 hover:bg-indigo-600 hover:text-white transition cursor-pointer truncate"
                   >
-                    Entrance → AI &amp; DS Lab ↑
+                    Entrance → AIDS Lab ↑
                   </button>
                   <button
                     type="button"
@@ -1847,14 +1843,7 @@ export default function CampusNavigation({
                     {directions.map((step, idx) => (
                       <div
                         key={idx}
-                        onClick={() => {
-                          if (step.floor === 'Ground Floor' || step.floor === 'First Floor') {
-                            setActiveFloor(step.floor);
-                          }
-                        }}
                         className={`flex items-start gap-2.5 rounded-xl border p-2.5 text-xs transition ${
-                          step.floor === 'Ground Floor' || step.floor === 'First Floor' ? 'cursor-pointer hover:brightness-110' : ''
-                        } ${
                           step.color === 'emerald'
                             ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
                             : step.color === 'blue'
@@ -1992,84 +1981,12 @@ export default function CampusNavigation({
           </div>
 
           {/* ================================================================= */}
-          {/* RIGHT COLUMN (COL 8): MULTI-FLOOR CALIBRATED BLUEPRINT VIEWPORT   */}
+          {/* RIGHT COLUMN (COL 8): AUTO SINGLE / MULTI-FLOOR BLUEPRINT FRAME   */}
           {/* ================================================================= */}
-          <div className="lg:col-span-8 space-y-3">
-            {/* FLOOR INDICATOR BAR & TRANSITION BANNER */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-900/80 bg-[#0e1633] px-3.5 py-2.5 shadow-lg">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-indigo-300 mr-1">
-                  <Layers className="h-3.5 w-3.5 text-cyan-400" />
-                  Floor Blueprint:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSplitFloorView(false);
-                    setActiveFloor('Ground Floor');
-                  }}
-                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-black transition cursor-pointer ${
-                    !splitFloorView && activeFloor === 'Ground Floor'
-                      ? 'border-amber-400 bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20'
-                      : 'border-amber-500/30 bg-[#141e44] text-amber-300 hover:bg-amber-500/20'
-                  }`}
-                >
-                  <span className="h-2.5 w-2.5 rounded-full bg-yellow-400 ring-1 ring-slate-900"></span>
-                  Ground Floor
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSplitFloorView(false);
-                    setActiveFloor('First Floor');
-                  }}
-                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-black transition cursor-pointer ${
-                    !splitFloorView && activeFloor === 'First Floor'
-                      ? 'border-emerald-400 bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
-                      : 'border-emerald-500/30 bg-[#141e44] text-emerald-300 hover:bg-emerald-500/20'
-                  }`}
-                >
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 ring-1 ring-slate-900"></span>
-                  First Floor
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSplitFloorView((s) => !s)}
-                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-black transition cursor-pointer ${
-                    splitFloorView
-                      ? 'border-cyan-400 bg-cyan-400 text-slate-950 shadow-md'
-                      : 'border-indigo-700/60 bg-[#141e44] text-cyan-300 hover:bg-cyan-500/20'
-                  }`}
-                  title="Show Ground Floor and First Floor blueprints side-by-side"
-                >
-                  Both Floors
-                </button>
-              </div>
-
-              {activeRoute?.transition && (
-                <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                  <span className="rounded-lg border border-rose-500/50 bg-rose-500/20 px-2 py-1 font-black text-rose-200 animate-pulse">
-                    🔴 {activeRoute.transition.shortInstruction}
-                  </span>
-                  <span className="rounded-lg border border-indigo-700/60 bg-[#141e44] px-2 py-1 font-bold text-slate-200">
-                    Stairs: <strong className="text-rose-300">{activeRoute.transition.name}</strong> ({activeRoute.direction})
-                  </span>
-                  {!splitFloorView && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveFloor(activeFloor === 'Ground Floor' ? 'First Floor' : 'Ground Floor')}
-                      className="rounded-lg bg-cyan-400 px-2.5 py-1 text-[11px] font-black text-slate-950 hover:bg-cyan-300 transition cursor-pointer"
-                    >
-                      Switch to {activeFloor === 'Ground Floor' ? 'First Floor (🟢)' : 'Ground Floor (🟡)'} →
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
+          <div className="lg:col-span-8">
             <div
               className={`relative overflow-hidden rounded-2xl border border-indigo-900/90 shadow-2xl transition-all ${
-                showBlueprintScan ? 'bg-slate-100' : 'bg-[#060a1c]'
+                showBlueprintScan ? (visibleFloors.length > 1 ? 'bg-[#080e24]' : 'bg-slate-100') : 'bg-[#060a1c]'
               } ${isFullscreen ? 'fixed inset-3 z-50' : 'h-[720px] sm:h-[860px]'}`}
               ref={containerRef}
               onMouseDown={handleMouseDown}
@@ -2145,9 +2062,9 @@ export default function CampusNavigation({
                 <span>Click any room on the blueprint to inspect photo or set Source / Destination • Drag to Pan • Scroll to Zoom</span>
               </div>
 
-              {/* FLOOR BLUEPRINT CANVAS (Single Active Floor OR Both Floors Side-by-Side) */}
-              <div className={`h-full w-full ${splitFloorView ? 'grid grid-cols-1 sm:grid-cols-2 gap-1 bg-[#080e24]' : ''}`}>
-                {(splitFloorView ? ['Ground Floor', 'First Floor'] : [activeFloor]).map((floorName) => {
+              {/* FLOOR BLUEPRINT CANVAS (Auto-switches between 1 floor or 2 floors in one frame) */}
+              <div className={`h-full w-full ${visibleFloors.length > 1 ? 'grid grid-cols-1 sm:grid-cols-2 gap-1 bg-[#080e24]' : ''}`}>
+                {visibleFloors.map((floorName) => {
                   const isGroundFloor = floorName === 'Ground Floor';
                   const floorSlug = isGroundFloor ? 'gf' : 'ff';
                   const floorImage = isGroundFloor ? '/images/navigation/ground%20floor.jpeg' : '/images/navigation/1st%20floor.jpeg';
