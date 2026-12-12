@@ -437,6 +437,7 @@ def test_public_registration_cannot_promote_to_admin_role(client):
         'role': 'main_admin',
         'admin_scope': 'lost_found',
     })
+
     assert response.status_code == 201
     user = User.query.filter_by(email='unprivileged@example.edu').one()
     assert user.role == 'student'

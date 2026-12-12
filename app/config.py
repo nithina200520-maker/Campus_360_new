@@ -128,6 +128,25 @@ class Config:
     # Auto-refund a captured payment when the order later proves unfulfillable.
     PAYMENT_AUTO_REFUND_ON_UNFULFILLABLE = os.getenv("PAYMENT_AUTO_REFUND_ON_UNFULFILLABLE", "True").lower() in ("true", "1", "t")
 
+    # --- Free Email OTP Configuration (Gmail SMTP / Standard SMTP) ---
+    # Leave SMTP_USER / SMTP_PASSWORD empty to fail closed until configured in .env.
+    SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com").strip() or "smtp.gmail.com"
+    SMTP_PORT = int(os.getenv("SMTP_PORT", 587))
+    SMTP_USE_TLS = os.getenv("SMTP_USE_TLS", "True").lower() in ("true", "1", "t")
+    SMTP_USE_SSL = os.getenv("SMTP_USE_SSL", "False").lower() in ("true", "1", "t")
+    SMTP_USER = os.getenv("SMTP_USER", "").strip()
+    SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "").strip()
+    SMTP_FROM_NAME = os.getenv("SMTP_FROM_NAME", "Campus 360").strip() or "Campus 360"
+    SMTP_TIMEOUT_SECS = int(os.getenv("SMTP_TIMEOUT_SECS", 15))
+
+    # OTP security timings and rate limits
+    OTP_EXPIRY_SECONDS = min(120, max(30, int(os.getenv("OTP_EXPIRY_SECONDS", 120))))
+    OTP_RESEND_COOLDOWN_SECONDS = min(60, max(30, int(os.getenv("OTP_RESEND_COOLDOWN_SECONDS", 45))))
+    OTP_MAX_ATTEMPTS = int(os.getenv("OTP_MAX_ATTEMPTS", 5))
+    OTP_EMAIL_MAX_REQUESTS_15M = int(os.getenv("OTP_EMAIL_MAX_REQUESTS_15M", 5))
+    OTP_EMAIL_MAX_REQUESTS_24H = int(os.getenv("OTP_EMAIL_MAX_REQUESTS_24H", 15))
+    OTP_IP_MAX_REQUESTS_15M = int(os.getenv("OTP_IP_MAX_REQUESTS_15M", 15))
+
 class DevelopmentConfig(Config):
     DEBUG = True
     ALLOW_QUICK_SWITCH = os.getenv("ENABLE_QUICK_SWITCH", "True").lower() in ("true", "1", "t")

@@ -4,7 +4,7 @@ import re
 from datetime import timedelta
 from flask import Flask, render_template, request
 from app.config import config_by_name, Config
-from app.database import db, init_db_connection
+from app.database import db, init_db_connection, ensure_sms_otp_schema
 from app.utils.auth_helpers import get_current_user
 
 # Timestamps are stored as naive UTC; campus users are in India (IST = UTC+5:30).
@@ -46,6 +46,7 @@ def create_app(config_name="default"):
 
     # Initialize Database
     init_db_connection(app)
+    ensure_sms_otp_schema(app)
 
     # Phase 4: Jinja helper to parse a stored JSON string (match factor breakdown)
     @app.template_filter('from_json')
@@ -172,13 +173,22 @@ def create_app(config_name="default"):
             response.headers['Expires'] = '0'
         return response
 
-    # Register Error Handlers
+    # Register Error Handlers (return JSON cleanly for /api/* requests)
     @app.errorhandler(403)
     def forbidden_error(error):
+        if request.path.startswith('/api/'):
+            from flask import jsonify
+            return jsonify(success=False, message='Forbidden: access denied.'), 403
         return render_template('errors/403.html', user=get_current_user()), 403
 
     @app.errorhandler(404)
     def not_found_error(error):
+        if request.path.startswith('/api/'):
+            from flask import jsonify
+            return jsonify(
+                success=False,
+                message=f"API endpoint not found on Flask auth server: {request.path}"
+            ), 404
         return render_template('errors/404.html', user=get_current_user()), 404
 
     @app.errorhandler(500)
@@ -201,6 +211,9 @@ def create_app(config_name="default"):
         except Exception as e:
             db.session.rollback()
             print(f"[ERROR LOGGING AUDIT] {e}", flush=True)
+        if request.path.startswith('/api/'):
+            from flask import jsonify
+            return jsonify(success=False, message='Internal server error in Flask auth service.'), 500
         return render_template('errors/500.html', user=get_current_user()), 500
 
     return app

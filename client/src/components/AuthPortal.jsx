@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   GraduationCap, 
   Briefcase, 
@@ -10,7 +10,6 @@ import {
   User, 
   Mail, 
   Key, 
-  Phone,
   Building,
   Layers,
   ArrowRight, 
@@ -20,8 +19,183 @@ import {
   UserPlus,
   HelpCircle,
   X,
-  Send
+  Clock
 } from 'lucide-react';
+
+function OtpDigitBoxes({ value = '', onChange, disabled = false, autoFocus = false, idPrefix = 'otp' }) {
+  const inputRefs = useRef([]);
+  const digits = Array.from({ length: 6 }, (_, idx) => (value[idx] || ''));
+
+  const focusBox = (idx) => {
+    const el = inputRefs.current[idx];
+    if (el) {
+      el.focus();
+      el.select();
+    }
+  };
+
+  const handleDigitChange = (idx, raw) => {
+    const onlyDigits = String(raw || '').replace(/\D/g, '');
+    if (!onlyDigits) {
+      const next = digits.map((d, i) => (i === idx ? '' : d)).join('');
+      onChange(next);
+      return;
+    }
+
+    const nextArr = [...digits];
+    let cursor = idx;
+    for (const ch of onlyDigits) {
+      if (cursor >= 6) break;
+      nextArr[cursor] = ch;
+      cursor += 1;
+    }
+    onChange(nextArr.join(''));
+    focusBox(Math.min(5, cursor));
+  };
+
+  const handleKeyDown = (idx, e) => {
+    if (e.key === 'Backspace') {
+      e.preventDefault();
+      if (digits[idx]) {
+        const next = digits.map((d, i) => (i === idx ? '' : d)).join('');
+        onChange(next);
+      } else if (idx > 0) {
+        const next = digits.map((d, i) => (i === idx - 1 ? '' : d)).join('');
+        onChange(next);
+        focusBox(idx - 1);
+      }
+    } else if (e.key === 'ArrowLeft' && idx > 0) {
+      e.preventDefault();
+      focusBox(idx - 1);
+    } else if (e.key === 'ArrowRight' && idx < 5) {
+      e.preventDefault();
+      focusBox(idx + 1);
+    }
+  };
+
+  const handlePaste = (idx, e) => {
+    e.preventDefault();
+    const pasted = (e.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+    if (!pasted) return;
+    const nextArr = [...digits];
+    if (pasted.length === 6) {
+      for (let i = 0; i < 6; i += 1) nextArr[i] = pasted[i];
+      onChange(nextArr.join(''));
+      focusBox(5);
+      return;
+    }
+    let cursor = idx;
+    for (const ch of pasted) {
+      if (cursor >= 6) break;
+      nextArr[cursor] = ch;
+      cursor += 1;
+    }
+    onChange(nextArr.join(''));
+    focusBox(Math.min(5, cursor));
+  };
+
+  return (
+    <div className="grid grid-cols-6 gap-2" role="group" aria-label="6-digit Email OTP">
+      {digits.map((digit, idx) => (
+        <input
+          key={`${idPrefix}-${idx}`}
+          ref={(el) => { inputRefs.current[idx] = el; }}
+          type="text"
+          inputMode="numeric"
+          maxLength={6}
+          autoFocus={autoFocus && idx === 0}
+          autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+          aria-label={`OTP digit ${idx + 1}`}
+          disabled={disabled}
+          value={digit}
+          onChange={(e) => handleDigitChange(idx, e.target.value)}
+          onKeyDown={(e) => handleKeyDown(idx, e)}
+          onPaste={(e) => handlePaste(idx, e)}
+          className="h-11 w-full rounded-xl border-2 border-cyan-500/40 bg-[#060e20] text-center font-mono text-base font-extrabold text-white focus:border-cyan-300 focus:outline-none disabled:opacity-60"
+        />
+      ))}
+    </div>
+  );
+}
+
+const EMAIL_REGEX = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
+
+const COMMON_EMAIL_DOMAIN_TYPOS = {
+  'gmial.com': 'gmail.com',
+  'gmal.com': 'gmail.com',
+  'gamil.com': 'gmail.com',
+  'gnail.com': 'gmail.com',
+  'gmaill.com': 'gmail.com',
+  'gmail.co': 'gmail.com',
+  'gmail.cm': 'gmail.com',
+  'yaho.com': 'yahoo.com',
+  'yahooo.com': 'yahoo.com',
+  'yhoo.com': 'yahoo.com',
+  'outlok.com': 'outlook.com',
+  'outloo.com': 'outlook.com',
+  'hotmial.com': 'hotmail.com',
+  'hotmal.com': 'hotmail.com',
+};
+
+function validateEmailClient(rawEmail) {
+  const cleaned = String(rawEmail || '').trim().toLowerCase();
+  if (!cleaned) {
+    return { valid: false, normalized: '', message: 'Email address is required.' };
+  }
+  if (cleaned.length > 120) {
+    return { valid: false, normalized: cleaned, message: 'Email address must be 120 characters or fewer.' };
+  }
+  if (/\s/.test(cleaned) || cleaned.includes('..') || cleaned.startsWith('.') || cleaned.includes('@.') || cleaned.includes('.@')) {
+    return { valid: false, normalized: cleaned, message: 'Please enter a valid email address.' };
+  }
+  if (!EMAIL_REGEX.test(cleaned)) {
+    return { valid: false, normalized: cleaned, message: 'Enter a valid email address (e.g. name@gmail.com).' };
+  }
+  const [localPart, domain] = cleaned.split('@');
+  if (COMMON_EMAIL_DOMAIN_TYPOS[domain]) {
+    const suggestedDomain = COMMON_EMAIL_DOMAIN_TYPOS[domain];
+    return {
+      valid: false,
+      normalized: cleaned,
+      suggestedEmail: `${localPart}@${suggestedDomain}`,
+      suggestedDomain,
+      message: `Invalid email domain '@${domain}'. Did you mean '@${suggestedDomain}'?`,
+    };
+  }
+  const tld = domain.split('.').pop() || '';
+  if (!/^[a-z]{2,24}$/.test(tld)) {
+    return { valid: false, normalized: cleaned, message: 'Use a valid email domain extension (e.g. .com, .edu, .in).' };
+  }
+  return { valid: true, normalized: cleaned, message: 'Valid email confirmed' };
+}
+
+function EmailValidationFeedback({ email, onApplySuggestion }) {
+  if (!String(email || '').trim()) return null;
+  const check = validateEmailClient(email);
+  if (check.valid) {
+    return (
+      <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-medium text-emerald-300">
+        <CheckCircle className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+        <span>{check.message}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-rose-300">
+      <AlertCircle className="w-3.5 h-3.5 text-rose-400 flex-shrink-0" />
+      <span>{check.message}</span>
+      {check.suggestedEmail && onApplySuggestion && (
+        <button
+          type="button"
+          onClick={() => onApplySuggestion(check.suggestedEmail)}
+          className="px-1.5 py-0.5 rounded bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/30 cursor-pointer text-[10px]"
+        >
+          Use @{check.suggestedDomain}
+        </button>
+      )}
+    </div>
+  );
+}
 
 export default function AuthPortal({
   initialTab,
@@ -67,14 +241,26 @@ export default function AuthPortal({
   const [rememberMe, setRememberMe] = useState(() => {
     return localStorage.getItem('campus360_remember') === 'true';
   });
+
+  // Forgot Password Free Email OTP State
   const [showForgotModal, setShowForgotModal] = useState(false);
-  const [forgotIdentifier, setForgotIdentifier] = useState('');
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotChallengeId, setForgotChallengeId] = useState('');
+  const [forgotMaskedEmail, setForgotMaskedEmail] = useState('');
+  const [forgotExpiresAtMs, setForgotExpiresAtMs] = useState(0);
+  const [forgotSecondsLeft, setForgotSecondsLeft] = useState(0);
+  const [forgotResendAtMs, setForgotResendAtMs] = useState(0);
+  const [forgotResendCooldownLeft, setForgotResendCooldownLeft] = useState(0);
   const [forgotMessage, setForgotMessage] = useState('');
   const [forgotError, setForgotError] = useState('');
+  const [forgotEmailConfigHint, setForgotEmailConfigHint] = useState(null);
   const [forgotOtp, setForgotOtp] = useState('');
+  const [forgotResetToken, setForgotResetToken] = useState('');
   const [forgotNewPassword, setForgotNewPassword] = useState('');
   const [forgotConfirmPassword, setForgotConfirmPassword] = useState('');
-  const [forgotStep, setForgotStep] = useState('request');
+  const [showForgotNewPw, setShowForgotNewPw] = useState(false);
+  const [showForgotConfirmPw, setShowForgotConfirmPw] = useState(false);
+  const [forgotStep, setForgotStep] = useState('request'); // 'request' | 'verify' | 'new_password' | 'done'
   const [forgotLoading, setForgotLoading] = useState(false);
 
   // UI Feedback
@@ -122,6 +308,26 @@ export default function AuthPortal({
       });
     return () => { active = false; };
   }, []);
+
+  // Countdown tick for Forgot Password OTP (120s validity + 45s resend cooldown)
+  useEffect(() => {
+    if (!showForgotModal || forgotStep !== 'verify') return undefined;
+    const syncTimers = () => {
+      const now = Date.now();
+      setForgotSecondsLeft(Math.max(0, Math.ceil((forgotExpiresAtMs - now) / 1000)));
+      setForgotResendCooldownLeft(Math.max(0, Math.ceil((forgotResendAtMs - now) / 1000)));
+    };
+    syncTimers();
+    const timerId = window.setInterval(syncTimers, 1000);
+    return () => window.clearInterval(timerId);
+  }, [showForgotModal, forgotStep, forgotExpiresAtMs, forgotResendAtMs]);
+
+  const formatCountdown = (secs) => {
+    const safe = Math.max(0, Number(secs) || 0);
+    const m = Math.floor(safe / 60);
+    const s = safe % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  };
 
   // Update values when switching roles - keep inputs clean without demo credentials
   const handleRoleSelect = (role) => {
@@ -191,7 +397,33 @@ export default function AuthPortal({
     }
   };
 
-  // Handle Registration
+  const postAuthJsonWithFallback = async (primaryEndpoint, directEndpoint, payload) => {
+    let res = null;
+    let data = {};
+    try {
+      res = await fetch(primaryEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      data = await parseJsonResponse(res);
+    } catch {
+      res = null;
+    }
+
+    const expressUnavailable = !res || res.status >= 502 || (res.status === 500 && !data?.message);
+    if (expressUnavailable && directEndpoint) {
+      res = await fetch(directEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      data = await parseJsonResponse(res);
+    }
+    return { res, data };
+  };
+
+  // Handle Student & Faculty Registration (valid email confirmation -> direct signup -> Login)
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
     setErrorMessage('');
@@ -199,6 +431,12 @@ export default function AuthPortal({
 
     if (selectedRole !== 'student' && selectedRole !== 'faculty') {
       setErrorMessage('Only student and faculty accounts can be registered here.');
+      return;
+    }
+
+    const emailCheck = validateEmailClient(email);
+    if (!emailCheck.valid) {
+      setErrorMessage(emailCheck.message);
       return;
     }
 
@@ -212,7 +450,7 @@ export default function AuthPortal({
       return;
     }
 
-    if (!fullName.trim() || !identifier.trim() || !email.trim() || !department) {
+    if (!fullName.trim() || !identifier.trim() || !department) {
       setErrorMessage('Please complete all required registration fields.');
       return;
     }
@@ -231,8 +469,9 @@ export default function AuthPortal({
 
     try {
       const payload = {
+        role: selectedRole,
         fullName: fullName.trim(),
-        email: email.trim().toLowerCase(),
+        email: emailCheck.normalized,
         phoneNumber: phone.trim(),
         department,
         universityUSN: selectedRole === 'student' ? identifier.trim().toUpperCase() : undefined,
@@ -243,19 +482,18 @@ export default function AuthPortal({
         confirmPassword
       };
 
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...payload,
-          role: selectedRole
-        })
-      });
+      const directEndpoint = selectedRole === 'student'
+        ? '/api/students/register'
+        : '/api/faculty/register';
 
-      const data = await parseJsonResponse(res);
+      const { res, data } = await postAuthJsonWithFallback(
+        '/api/auth/register',
+        directEndpoint,
+        payload
+      );
 
-      if (!res.ok || !data.success) {
-        setErrorMessage(data.message || 'Registration failed. Please check your details.');
+      if (!res || !res.ok || !data.success) {
+        setErrorMessage(data?.message || 'Registration failed. Please verify your details and try again.');
         return;
       }
 
@@ -266,9 +504,11 @@ export default function AuthPortal({
       setPhone('');
       setPassword('');
       setConfirmPassword('');
-      setSuccessMessage(data.message || 'Registration complete. Please log in.');
+      setSuccessMessage(
+        data.message || `Registration complete! Sign in below using ${emailCheck.normalized} and your password.`
+      );
     } catch {
-      setErrorMessage('Could not reach the registration service. Please try again.');
+      setErrorMessage('Could not reach the registration service. Please ensure "python run.py" is running and try again.');
     } finally {
       setLoading(false);
     }
@@ -438,46 +678,148 @@ export default function AuthPortal({
     }
   };
 
-  // Handle Forgot Password Submit
+  const applyForgotOtpChallenge = (data) => {
+    const now = Date.now();
+    const expirySecs = Math.min(120, Math.max(30, Number(data.expiresInSeconds || 120)));
+    const cooldownSecs = Math.min(60, Math.max(30, Number(data.resendCooldownSeconds || 45)));
+    setForgotChallengeId(data.challengeId || '');
+    setForgotMaskedEmail(data.maskedEmail || '');
+    setForgotExpiresAtMs(now + expirySecs * 1000);
+    setForgotSecondsLeft(expirySecs);
+    setForgotResendAtMs(now + cooldownSecs * 1000);
+    setForgotResendCooldownLeft(cooldownSecs);
+    setForgotOtp('');
+    setForgotResetToken('');
+    setForgotMessage(data.message || 'Verification OTP sent to your email inbox.');
+    setForgotStep('verify');
+  };
+
+  // Handle Forgot Password Step 1: Verify Registered Email -> Send Free Email OTP
   const handleForgotSubmit = async (e) => {
     e.preventDefault();
-    if (!forgotIdentifier) return;
+    const emailCheck = validateEmailClient(forgotEmail);
+    if (!emailCheck.valid) {
+      setForgotError(emailCheck.message);
+      return;
+    }
     setForgotLoading(true);
     setForgotMessage('');
     setForgotError('');
+    setForgotEmailConfigHint(null);
 
     try {
-      const res = await fetch('/api/auth/forgot-password', {
+      const res = await fetch('/api/auth/forgot-password/request-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: forgotIdentifier.trim(), role: selectedRole })
+        body: JSON.stringify({
+          email: emailCheck.normalized,
+        })
       });
       const data = await parseJsonResponse(res);
-      if (!res.ok || !data.success) {
-        setForgotError(data.message || 'Could not locate an active account for that identifier.');
+      if (!res.ok || !data.success || !data.challengeId) {
+        if (data?.errorCode === 'EMAIL_GATEWAY_NOT_CONFIGURED') {
+          setForgotEmailConfigHint(data.missingVars || []);
+        }
+        setForgotError(data.message || 'No active Student or Faculty account is registered with that email address.');
         return;
       }
-      setForgotMessage(data.message || 'Reset OTP generated.');
-      if (data.resetOtp) setForgotOtp(data.resetOtp);
-      setForgotStep('reset');
+      applyForgotOtpChallenge(data);
     } catch {
-      setForgotError('Could not reach the password reset service. Please try again.');
+      setForgotError('Could not reach the password reset service. Please ensure "python run.py" is running and try again.');
     } finally {
       setForgotLoading(false);
     }
   };
 
+  // Forgot Password Step 2: Verify Email OTP on Backend -> Issue Single-Use Reset Token
+  const handleForgotVerifyOtp = async (e) => {
+    e.preventDefault();
+    setForgotError('');
+    const cleanOtp = forgotOtp.replace(/\D/g, '');
+    if (cleanOtp.length !== 6) {
+      setForgotError('Please enter the 6-digit OTP received in your email inbox.');
+      return;
+    }
+    if (forgotSecondsLeft <= 0) {
+      setForgotError('OTP has expired (120 seconds limit). Please click Resend OTP.');
+      return;
+    }
+
+    setForgotLoading(true);
+    try {
+      const res = await fetch('/api/auth/forgot-password/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          challengeId: forgotChallengeId,
+          otp: cleanOtp,
+        })
+      });
+      const data = await parseJsonResponse(res);
+      if (!res.ok || !data.success || !data.resetToken) {
+        setForgotError(data.message || 'OTP verification failed.');
+        return;
+      }
+      setForgotResetToken(data.resetToken);
+      setForgotMessage(data.message || 'OTP verified! Please enter and confirm your new password.');
+      setForgotNewPassword('');
+      setForgotConfirmPassword('');
+      setForgotStep('new_password');
+    } catch {
+      setForgotError('Could not verify OTP. Please try again.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  // Forgot Password Step 2B: Resend OTP
+  const handleForgotResendOtp = async () => {
+    if (!forgotChallengeId || forgotResendCooldownLeft > 0 || forgotLoading) return;
+    setForgotError('');
+    setForgotLoading(true);
+    try {
+      const res = await fetch('/api/auth/forgot-password/resend-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ challengeId: forgotChallengeId })
+      });
+      const data = await parseJsonResponse(res);
+      if (!res.ok || !data.success || !data.challengeId) {
+        if (data?.retryAfterSeconds) {
+          setForgotResendAtMs(Date.now() + Number(data.retryAfterSeconds) * 1000);
+        }
+        setForgotError(data.message || 'Could not resend OTP right now.');
+        return;
+      }
+      applyForgotOtpChallenge(data);
+    } catch {
+      setForgotError('Could not resend OTP. Please try again.');
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  // Forgot Password Step 3: Set New Password (Authorized Only After Verified OTP)
   const handleResetPasswordSubmit = async (e) => {
     e.preventDefault();
     setForgotError('');
+    if (forgotNewPassword.length < 8 || !/[A-Za-z]/.test(forgotNewPassword) || !/\d/.test(forgotNewPassword)) {
+      setForgotError('New Password must be at least 8 characters with letters and numbers.');
+      return;
+    }
+    if (forgotNewPassword !== forgotConfirmPassword) {
+      setForgotError('New Password and Confirm New Password must match.');
+      return;
+    }
+
     setForgotLoading(true);
     try {
       const res = await fetch('/api/auth/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          identifier: forgotIdentifier.trim(),
-          otp: forgotOtp.trim(),
+          challengeId: forgotChallengeId,
+          resetToken: forgotResetToken,
           newPassword: forgotNewPassword,
           confirmPassword: forgotConfirmPassword,
         })
@@ -487,10 +829,12 @@ export default function AuthPortal({
         setForgotError(data.message || 'Failed to update password.');
         return;
       }
-      setForgotMessage(data.message || 'Password updated successfully!');
+      setForgotMessage(data.message || 'Password Reset Successful!');
+      setForgotResetToken('');
+      setForgotOtp('');
       setForgotStep('done');
-      setIdentifier(forgotIdentifier.trim());
-      setPassword(forgotNewPassword);
+      setIdentifier(forgotEmail.trim().toLowerCase());
+      setPassword('');
     } catch {
       setForgotError('Could not reach the password reset service. Please try again.');
     } finally {
@@ -715,9 +1059,9 @@ export default function AuthPortal({
 
         {/* Feedback Banners */}
         {errorMessage && (
-          <div className="p-3.5 rounded-xl bg-red-950/70 border border-red-500/60 text-red-200 text-xs flex items-center gap-2 mb-4 text-left animate-shake shadow-lg">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span>{errorMessage}</span>
+          <div className="p-3.5 rounded-xl bg-red-950/70 border border-red-500/60 text-red-200 text-xs flex items-start gap-2 mb-4 text-left animate-shake shadow-lg">
+            <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+            <div>{errorMessage}</div>
           </div>
         )}
 
@@ -761,8 +1105,15 @@ export default function AuthPortal({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="personal.email@gmail.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#060e20] border border-cyan-500/30 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-cyan-300"
+                      className={`w-full px-3.5 py-2.5 rounded-xl bg-[#060e20] border text-white placeholder-slate-500 text-xs focus:outline-none ${
+                        !email.trim()
+                          ? 'border-cyan-500/30 focus:border-cyan-300'
+                          : validateEmailClient(email).valid
+                          ? 'border-emerald-400/60 focus:border-emerald-300'
+                          : 'border-rose-400/60 focus:border-rose-300'
+                      }`}
                     />
+                    <EmailValidationFeedback email={email} onApplySuggestion={setEmail} />
                   </div>
                 </div>
 
@@ -785,7 +1136,7 @@ export default function AuthPortal({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">Phone Number</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">Phone Number (Optional)</label>
                     <input
                       type="tel"
                       value={phone}
@@ -856,8 +1207,15 @@ export default function AuthPortal({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="faculty@gechassan.ac.in"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#060e20] border border-cyan-500/30 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-cyan-300"
+                      className={`w-full px-3.5 py-2.5 rounded-xl bg-[#060e20] border text-white placeholder-slate-500 text-xs focus:outline-none ${
+                        !email.trim()
+                          ? 'border-cyan-500/30 focus:border-cyan-300'
+                          : validateEmailClient(email).valid
+                          ? 'border-emerald-400/60 focus:border-emerald-300'
+                          : 'border-rose-400/60 focus:border-rose-300'
+                      }`}
                     />
+                    <EmailValidationFeedback email={email} onApplySuggestion={setEmail} />
                   </div>
                 </div>
 
@@ -880,7 +1238,7 @@ export default function AuthPortal({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">Phone Number</label>
+                    <label className="block text-[11px] font-semibold text-slate-300 mb-1">Phone Number (Optional)</label>
                     <input
                       type="tel"
                       value={phone}
@@ -1310,12 +1668,18 @@ export default function AuthPortal({
               <button
                 type="button"
                 onClick={() => {
-                  setForgotIdentifier(identifier);
+                  setForgotEmail(identifier.includes('@') ? identifier : '');
+                  setForgotChallengeId('');
+                  setForgotMaskedEmail('');
                   setForgotMessage('');
                   setForgotError('');
+                  setForgotEmailConfigHint(null);
                   setForgotOtp('');
+                  setForgotResetToken('');
                   setForgotNewPassword('');
                   setForgotConfirmPassword('');
+                  setShowForgotNewPw(false);
+                  setShowForgotConfirmPw(false);
                   setForgotStep('request');
                   setShowForgotModal(true);
                 }}
@@ -1401,113 +1765,245 @@ export default function AuthPortal({
             </div>
 
             {forgotError && (
-              <div className="p-3 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-200 text-xs mb-3">
-                {forgotError}
+              <div className="p-3 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-200 text-xs mb-3 space-y-1">
+                <div>{forgotError}</div>
+                {forgotEmailConfigHint && forgotEmailConfigHint.length > 0 && (
+                  <div className="text-[11px] text-amber-200/90 pt-1">
+                    Required backend <code className="px-1 py-0.5 rounded bg-black/30">.env</code> settings: {forgotEmailConfigHint.join(', ')}
+                  </div>
+                )}
               </div>
             )}
 
             {forgotStep === 'done' ? (
-              <div className="p-3.5 rounded-xl bg-emerald-950/70 border border-emerald-400/60 text-emerald-200 text-xs space-y-2 mb-4">
+              <div className="p-4 rounded-xl bg-emerald-950/70 border border-emerald-400/60 text-emerald-200 text-xs space-y-3 mb-2">
+                <div className="flex items-center gap-2 font-bold text-emerald-300 text-sm">
+                  <CheckCircle className="w-4 h-4" />
+                  <span>Password Reset Successful</span>
+                </div>
                 <p>{forgotMessage}</p>
-                <div className="pt-2 text-center">
+                <div className="pt-1 text-center">
                   <button
                     type="button"
                     onClick={() => setShowForgotModal(false)}
-                    className="px-4 py-2 rounded-xl bg-cyan-500 text-white font-bold text-xs shadow-lg hover:bg-cyan-400"
+                    className="px-5 py-2 rounded-xl bg-cyan-500 text-white font-bold text-xs shadow-lg hover:bg-cyan-400 cursor-pointer"
                   >
                     Back to Login
                   </button>
                 </div>
               </div>
-            ) : forgotStep === 'reset' ? (
+            ) : forgotStep === 'new_password' ? (
               <form onSubmit={handleResetPasswordSubmit} className="space-y-3">
-                {forgotMessage && (
-                  <div className="p-3 rounded-xl bg-cyan-950/80 border border-cyan-400/60 text-cyan-200 text-xs">
-                    {forgotMessage}
+                <div className="p-3 rounded-xl bg-emerald-950/70 border border-emerald-400/50 text-emerald-200 text-xs flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                  <span>{forgotMessage || `OTP Verified (${forgotMaskedEmail}). Set your new password below.`}</span>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">New Password *</label>
+                  <div className="relative">
+                    <input
+                      type={showForgotNewPw ? 'text' : 'password'}
+                      required
+                      autoComplete="new-password"
+                      value={forgotNewPassword}
+                      onChange={(e) => setForgotNewPassword(e.target.value)}
+                      placeholder="At least 8 characters"
+                      className="w-full pl-3.5 pr-9 py-2 rounded-xl bg-[#060e20] border border-cyan-500/30 text-white text-xs focus:outline-none focus:border-cyan-300"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowForgotNewPw(!showForgotNewPw)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    >
+                      {showForgotNewPw ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
                   </div>
-                )}
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">Reset OTP Code</label>
-                  <input
-                    type="text"
-                    required
-                    value={forgotOtp}
-                    onChange={(e) => setForgotOtp(e.target.value)}
-                    placeholder="6-digit OTP"
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#060e20] border border-cyan-500/30 text-white text-xs focus:outline-none focus:border-cyan-300"
-                  />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">New Password (min 8 chars, letters + numbers)</label>
-                  <input
-                    type="password"
-                    required
-                    value={forgotNewPassword}
-                    onChange={(e) => setForgotNewPassword(e.target.value)}
-                    placeholder="Enter new password"
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#060e20] border border-cyan-500/30 text-white text-xs focus:outline-none focus:border-cyan-300"
-                  />
+                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">Confirm New Password *</label>
+                  <div className="relative">
+                    <input
+                      type={showForgotConfirmPw ? 'text' : 'password'}
+                      required
+                      autoComplete="new-password"
+                      value={forgotConfirmPassword}
+                      onChange={(e) => setForgotConfirmPassword(e.target.value)}
+                      placeholder="Re-enter new password"
+                      className="w-full pl-3.5 pr-9 py-2 rounded-xl bg-[#060e20] border border-cyan-500/30 text-white text-xs focus:outline-none focus:border-cyan-300"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowForgotConfirmPw(!showForgotConfirmPw)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    >
+                      {showForgotConfirmPw ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">Confirm New Password</label>
-                  <input
-                    type="password"
-                    required
-                    value={forgotConfirmPassword}
-                    onChange={(e) => setForgotConfirmPassword(e.target.value)}
-                    placeholder="Re-enter new password"
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#060e20] border border-cyan-500/30 text-white text-xs focus:outline-none focus:border-cyan-300"
-                  />
-                </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => { setForgotStep('request'); setForgotError(''); }}
-                    className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs hover:bg-slate-700"
-                  >
-                    Back
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={forgotLoading}
-                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 text-white font-bold text-xs shadow-lg hover:opacity-90 disabled:opacity-50"
-                  >
-                    {forgotLoading ? 'Updating...' : 'Update Password'}
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <form onSubmit={handleForgotSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                    Enter your registered USN, Faculty ID, or Email
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={forgotIdentifier}
-                    onChange={(e) => setForgotIdentifier(e.target.value)}
-                    placeholder="e.g. 4HG22CS045 or EMP-CS001"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#060e20] border border-cyan-500/30 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-cyan-300"
-                  />
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-cyan-500/20 bg-[#060e20]/80 px-3 py-2 text-[11px]">
+                  <span className={`inline-flex items-center gap-1.5 ${forgotNewPassword.length >= 8 ? 'text-emerald-300' : forgotNewPassword ? 'text-red-300' : 'text-slate-400'}`}>
+                    {renderPasswordIndicator(forgotNewPassword.length >= 8, forgotNewPassword.length > 0)}
+                    8+ chars
+                  </span>
+                  <span className={`inline-flex items-center gap-1.5 ${(/[A-Za-z]/.test(forgotNewPassword) && /\d/.test(forgotNewPassword)) ? 'text-emerald-300' : forgotNewPassword ? 'text-red-300' : 'text-slate-400'}`}>
+                    {renderPasswordIndicator(/[A-Za-z]/.test(forgotNewPassword) && /\d/.test(forgotNewPassword), forgotNewPassword.length > 0)}
+                    Letters &amp; numbers
+                  </span>
+                  <span className={`inline-flex items-center gap-1.5 ${(forgotConfirmPassword.length > 0 && forgotNewPassword === forgotConfirmPassword) ? 'text-emerald-300' : forgotConfirmPassword.length > 0 ? 'text-red-300' : 'text-slate-400'}`}>
+                    {renderPasswordIndicator(forgotConfirmPassword.length > 0 && forgotNewPassword === forgotConfirmPassword, forgotConfirmPassword.length > 0)}
+                    Match
+                  </span>
                 </div>
 
                 <div className="flex justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setShowForgotModal(false)}
-                    className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs hover:bg-slate-700"
+                    className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs hover:bg-slate-700 cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    disabled={forgotLoading}
-                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 text-white font-bold text-xs shadow-lg hover:opacity-90 disabled:opacity-50"
+                    disabled={
+                      forgotLoading
+                      || forgotNewPassword.length < 8
+                      || !/[A-Za-z]/.test(forgotNewPassword)
+                      || !/\d/.test(forgotNewPassword)
+                      || forgotNewPassword !== forgotConfirmPassword
+                    }
+                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 text-white font-bold text-xs shadow-lg hover:opacity-90 disabled:opacity-50 cursor-pointer"
                   >
-                    {forgotLoading ? 'Verifying...' : 'Request Reset OTP'}
+                    {forgotLoading ? 'Updating...' : 'Reset Password'}
                   </button>
                 </div>
+              </form>
+            ) : (
+              <form onSubmit={forgotStep === 'verify' ? handleForgotVerifyOtp : handleForgotSubmit} className="space-y-3.5">
+                <p className="text-[11px] text-slate-300 leading-relaxed">
+                  Enter your Registered Email Address. A free 6-digit verification OTP will be sent to your email inbox.
+                </p>
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[11px] font-semibold text-slate-300">
+                      Registered Email Address *
+                    </label>
+                    {forgotStep === 'verify' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForgotStep('request');
+                          setForgotOtp('');
+                          setForgotError('');
+                        }}
+                        className="text-[10px] font-semibold text-cyan-400 hover:underline cursor-pointer"
+                      >
+                        Change Email
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="email"
+                    required
+                    readOnly={forgotStep === 'verify'}
+                    value={forgotEmail}
+                    onChange={(e) => setForgotEmail(e.target.value)}
+                    placeholder="e.g. student@gmail.com"
+                    className={`w-full px-3.5 py-2.5 rounded-xl bg-[#060e20] border text-white placeholder-slate-500 text-xs focus:outline-none ${
+                      !forgotEmail.trim()
+                        ? 'border-cyan-500/30 focus:border-cyan-300'
+                        : validateEmailClient(forgotEmail).valid
+                        ? 'border-emerald-400/60 focus:border-emerald-300'
+                        : 'border-rose-400/60 focus:border-rose-300'
+                    }`}
+                  />
+                  {forgotStep === 'request' && (
+                    <EmailValidationFeedback email={forgotEmail} onApplySuggestion={setForgotEmail} />
+                  )}
+                </div>
+
+                {forgotStep === 'verify' && (
+                  <div className="pt-2 border-t border-cyan-500/25 space-y-3 animate-fade-in">
+                    <div className="p-3 rounded-xl bg-cyan-950/60 border border-cyan-400/50 text-cyan-100 text-xs space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-cyan-200">
+                          OTP sent to <span className="font-mono">{forgotMaskedEmail || forgotEmail}</span>
+                        </span>
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold font-mono ${
+                          forgotSecondsLeft > 20
+                            ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40'
+                            : forgotSecondsLeft > 0
+                            ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40'
+                            : 'bg-rose-500/20 text-rose-200 border border-rose-400/40'
+                        }`}>
+                          <Clock className="w-3 h-3" />
+                          {forgotSecondsLeft > 0 ? formatCountdown(forgotSecondsLeft) : 'EXPIRED'}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-slate-300">
+                        Check your email inbox (or Spam folder). Valid for 2 minutes.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-2">
+                        Enter 6-Digit Email OTP *
+                      </label>
+                      <OtpDigitBoxes
+                        value={forgotOtp}
+                        onChange={setForgotOtp}
+                        disabled={forgotLoading}
+                        autoFocus
+                        idPrefix="forgot-otp"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {forgotStep === 'verify' ? (
+                  <div className="flex items-center justify-between gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowForgotModal(false)}
+                      className="px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs hover:bg-slate-700 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={forgotLoading || forgotResendCooldownLeft > 0}
+                      onClick={handleForgotResendOtp}
+                      className="px-3.5 py-2 rounded-xl bg-cyan-950/80 border border-cyan-500/40 text-cyan-300 text-xs font-semibold hover:bg-cyan-900/60 disabled:opacity-50 cursor-pointer"
+                    >
+                      {forgotResendCooldownLeft > 0 ? `Resend (${forgotResendCooldownLeft}s)` : 'Resend OTP'}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={forgotLoading || forgotOtp.length !== 6 || forgotSecondsLeft <= 0}
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 text-white font-bold text-xs shadow-lg hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                    >
+                      {forgotLoading ? 'Verifying...' : 'Verify OTP'}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowForgotModal(false)}
+                      className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs hover:bg-slate-700 cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={forgotLoading}
+                      className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 text-white font-bold text-xs shadow-lg hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                    >
+                      {forgotLoading ? 'Sending Email...' : 'Send Email OTP'}
+                    </button>
+                  </div>
+                )}
               </form>
             )}
           </div>

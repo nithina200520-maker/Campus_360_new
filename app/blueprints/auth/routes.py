@@ -9,42 +9,18 @@ from app.models import User, AuditLog
 from app.database import db
 from app.utils.auth_helpers import login_user, logout_user, login_required, get_current_user
 from app.admin_registry import active_admin_modules
-
-DEPARTMENT_CHOICES = (
-    'Computer Science & Engineering',
-    'Information Science & Engineering',
-    'Electronics & Communication Engineering',
-    'Electrical & Electronics Engineering',
-    'Mechanical Engineering',
-    'Civil Engineering',
-    'Other',
+from app.utils.email_otp_service import get_email_gateway_status
+from app.utils.otp_auth_service import (
+    DEPARTMENT_CHOICES,
+    SEMESTER_CHOICES,
+    DESIGNATION_CHOICES,
+    validate_password_strength,
+    register_account,
+    request_forgot_password_otp,
+    resend_forgot_password_otp,
+    verify_forgot_password_otp,
+    complete_password_reset,
 )
-SEMESTER_CHOICES = tuple(f'{number}{suffix} Semester' for number, suffix in (
-    ('1st', ''), ('2nd', ''), ('3rd', ''), ('4th', ''),
-    ('5th', ''), ('6th', ''), ('7th', ''), ('8th', ''),
-))
-DESIGNATION_CHOICES = (
-    'Assistant Professor',
-    'Associate Professor',
-    'Professor',
-    'Head of Department (HOD)',
-    'Lecturer',
-    'Senior Assistant Professor',
-    'Visiting Faculty',
-    'Other',
-)
-
-def validate_password_strength(password: str) -> tuple[bool, str]:
-    """Enforces minimum 8 characters, with letters and numbers."""
-    if len(password.encode('utf-8')) > 72:
-        return False, "Password must be no more than 72 UTF-8 bytes."
-    if len(password) < 8:
-        return False, "Password must be at least 8 characters long."
-    if not re.search(r"[A-Za-z]", password):
-        return False, "Password must contain at least one alphabetical letter."
-    if not re.search(r"\d", password):
-        return False, "Password must contain at least one numeric digit."
-    return True, ""
 
 
 def _api_error(message, status):
@@ -58,6 +34,7 @@ def _api_user_data(user, role):
         'fullName': user.full_name,
         'email': user.email,
         'phone': user.phone,
+        'phoneVerified': bool(user.phone_verified),
         'role': role,
         'department': user.department,
         'semester': user.semester,
@@ -69,87 +46,14 @@ def _api_user_data(user, role):
     }
 
 
-def _api_register(role):
+def _json_body():
     data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        return _api_error('A JSON registration request is required.', 400)
+    return data if isinstance(data, dict) else {}
 
-    full_name = str(data.get('fullName', '')).strip()
-    email = str(data.get('email', '')).strip().lower()
-    department = str(data.get('department', '')).strip()
-    phone = str(data.get('phoneNumber', data.get('phone', ''))).strip()
-    password = data.get('password', '')
-    confirm_password = data.get('confirmPassword', '')
 
-    identifier = str(
-        data.get('universityUSN', data.get('usn', '')) if role == 'student'
-        else data.get('employeeId', '')
-    ).strip().upper()
-    semester = str(data.get('currentSemester', data.get('semester', ''))).strip()
-    designation = str(data.get('academicDesignation', data.get('designation', ''))).strip()
-
-    if not isinstance(password, str) or not isinstance(confirm_password, str):
-        return _api_error('Password and confirmation must be strings.', 400)
-    if not full_name or not email or not department or not identifier or not password or not confirm_password:
-        return _api_error('Please complete all required registration fields.', 400)
-    if len(full_name) > 120 or len(email) > 120 or len(identifier) > 50 or len(phone) > 20:
-        return _api_error('One or more fields exceed the allowed length.', 400)
-    if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email):
-        return _api_error('Please provide a valid email address.', 400)
-    if department not in DEPARTMENT_CHOICES:
-        return _api_error('Please select a valid department or branch.', 400)
-    if role == 'student' and semester not in SEMESTER_CHOICES:
-        return _api_error('Please select a valid current semester.', 400)
-    if role == 'faculty' and designation not in DESIGNATION_CHOICES:
-        return _api_error('Please select a valid academic designation.', 400)
-    if password != confirm_password:
-        return _api_error('Password and Confirm Password must match.', 400)
-    is_valid, message = validate_password_strength(password)
-    if not is_valid:
-        return _api_error(message, 400)
-
-    account_role = 'student' if role == 'student' else 'teacher'
-    if User.query.filter(func.lower(User.email) == email).first():
-        return _api_error('An account with this email address is already registered.', 409)
-    if User.query.filter(
-        User.role == account_role,
-        func.lower(User.usn_or_emp_id) == identifier.lower(),
-    ).first():
-        label = 'University USN' if role == 'student' else 'Employee ID'
-        return _api_error(f'This {label} is already registered.', 409)
-
-    user = User(
-        full_name=full_name,
-        email=email,
-        role=account_role,
-        department=department,
-        phone=phone or None,
-        usn_or_emp_id=identifier,
-        semester=semester if role == 'student' else None,
-        designation=designation if role == 'faculty' else None,
-        is_verified=role == 'student',
-        is_active=True,
-    )
-    user.set_password(password)
-    db.session.add(user)
-    try:
-        db.session.commit()
-    except IntegrityError:
-        db.session.rollback()
-        return _api_error('An account with this email or institutional ID is already registered.', 409)
-
-    AuditLog.log(
-        action='USER_REGISTERED' if role == 'student' else 'TEACHER_REGISTERED_PENDING_VERIFICATION',
-        module='AUTH',
-        user_id=user.id,
-        details=f'New {role.upper()} account registered: {full_name} ({email})',
-        ip_address=request.remote_addr,
-    )
-    return jsonify(
-        success=True,
-        message='Registration successful. Please sign in with your institutional ID or email.',
-        user=_api_user_data(user, role),
-    ), 201
+def _api_register(role):
+    body, status = register_account(role, request.get_json(silent=True), request.remote_addr, _api_user_data)
+    return jsonify(body), status
 
 
 def _api_login(role):
@@ -222,6 +126,69 @@ def api_faculty_register():
 @api_auth_bp.route('/faculty/login', methods=['POST'])
 def api_faculty_login():
     return _api_login('faculty')
+
+
+@api_auth_bp.route('/auth/email-status', methods=['GET'])
+def api_auth_email_status():
+    return jsonify(success=True, **get_email_gateway_status()), 200
+
+
+@api_auth_bp.route('/auth/register', methods=['POST'])
+def api_auth_register():
+    data = _json_body()
+    role = str(data.get('role', '')).strip().lower()
+    if role not in ('student', 'faculty'):
+        return _api_error(
+            'Only Student and Faculty accounts can be registered publicly. Admin accounts must be assigned privately.',
+            403,
+        )
+    body, status = register_account(role, data, request.remote_addr, _api_user_data)
+    return jsonify(body), status
+
+
+@api_auth_bp.route('/auth/forgot-password', methods=['POST'])
+@api_auth_bp.route('/auth/forgot-password/request-otp', methods=['POST'])
+def api_auth_forgot_password_request_otp():
+    data = _json_body()
+    body, status = request_forgot_password_otp(
+        data.get('email', ''),
+        request.remote_addr,
+    )
+    return jsonify(body), status
+
+
+@api_auth_bp.route('/auth/forgot-password/verify-otp', methods=['POST'])
+def api_auth_forgot_password_verify_otp():
+    data = _json_body()
+    body, status = verify_forgot_password_otp(
+        data.get('challengeId', ''),
+        data.get('otp', ''),
+        request.remote_addr,
+    )
+    return jsonify(body), status
+
+
+@api_auth_bp.route('/auth/forgot-password/resend-otp', methods=['POST'])
+def api_auth_forgot_password_resend_otp():
+    data = _json_body()
+    body, status = resend_forgot_password_otp(
+        data.get('challengeId', ''),
+        request.remote_addr,
+    )
+    return jsonify(body), status
+
+
+@api_auth_bp.route('/auth/reset-password', methods=['POST'])
+def api_auth_reset_password():
+    data = _json_body()
+    body, status = complete_password_reset(
+        data.get('challengeId', ''),
+        data.get('resetToken', ''),
+        data.get('newPassword', ''),
+        data.get('confirmPassword', ''),
+        request.remote_addr,
+    )
+    return jsonify(body), status
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():

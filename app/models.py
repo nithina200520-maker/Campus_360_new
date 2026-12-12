@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import json
 import secrets
 from datetime import datetime, time, timedelta
@@ -28,6 +30,8 @@ class User(db.Model):
     designation = db.Column(db.String(100), nullable=True) # e.g. Professor, Assistant Professor, HOD
     semester = db.Column(db.String(20), nullable=True) # e.g. 1st Sem, 3rd Sem, 5th Sem, 7th Sem
     purpose_of_visit = db.Column(db.String(150), nullable=True) # For visitors: e.g. Parent Meeting, Campus Tour
+    phone_verified = db.Column(db.Boolean, default=False, nullable=False)
+    phone_verified_at = db.Column(db.DateTime, nullable=True)
     is_verified = db.Column(db.Boolean, default=True, nullable=False) # For teachers: requires Main Admin verification for canteen priority
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     reset_token = db.Column(db.String(100), nullable=True, index=True)
@@ -197,6 +201,7 @@ class User(db.Model):
             "admin_scope": self.admin_scope,
             "department": self.department,
             "phone": self.phone,
+            "phone_verified": bool(self.phone_verified),
             "usn_or_emp_id": self.usn_or_emp_id,
             "designation": self.designation,
             "semester": self.semester,
@@ -1229,3 +1234,87 @@ class CampusFloorPlan(db.Model):
 
     def __repr__(self):
         return f"<CampusFloorPlan {self.building} - {self.floor}>"
+
+
+def hash_otp_secret(secret_value: str, salt: str, app_secret: str) -> str:
+    """Derive a salted PBKDF2-HMAC-SHA256 digest bound to the server secret."""
+    key_material = f"{app_secret}:{secret_value}".encode('utf-8')
+    salt_bytes = salt.encode('utf-8')
+    return hashlib.pbkdf2_hmac('sha256', key_material, salt_bytes, 100_000).hex()
+
+
+class PendingRegistration(db.Model):
+    """
+    Temporary registration staging record held until real SMS OTP verification succeeds.
+    Active User rows are never created prior to OTP confirmation.
+    """
+    __tablename__ = 'pending_registrations'
+
+    id = db.Column(db.Integer, primary_key=True)
+    challenge_token = db.Column(db.String(64), unique=True, nullable=False, index=True)
+    role = db.Column(db.String(20), nullable=False)  # 'student' | 'teacher'
+    full_name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(120), nullable=False, index=True)
+    department = db.Column(db.String(100), nullable=False)
+    phone_e164 = db.Column(db.String(20), nullable=False, index=True)
+    usn_or_emp_id = db.Column(db.String(50), nullable=False, index=True)
+    semester = db.Column(db.String(20), nullable=True)
+    designation = db.Column(db.String(100), nullable=True)
+    password_hash = db.Column(db.String(255), nullable=False)
+    expires_at = db.Column(db.DateTime, nullable=False, index=True)
+    consumed_at = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+
+class OtpVerification(db.Model):
+    """
+    Purpose-separated cryptographic SMS OTP verification challenges.
+    Supports: 'registration_student', 'registration_faculty', and 'password_reset'.
+    """
+    __tablename__ = 'otp_verifications'
+
+    id = db.Column(db.Integer, primary_key=True)
+    challenge_id = db.Column(db.String(64), unique=True, nullable=False, index=True)
+    purpose = db.Column(db.String(32), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=True, index=True)
+    pending_registration_id = db.Column(
+        db.Integer, db.ForeignKey('pending_registrations.id', ondelete='CASCADE'),
+        nullable=True, index=True,
+    )
+    phone_e164 = db.Column(db.String(20), nullable=True, index=True)
+    email = db.Column(db.String(120), nullable=True, index=True)
+
+    otp_hash = db.Column(db.String(128), nullable=False)
+    otp_salt = db.Column(db.String(64), nullable=False)
+
+    expires_at = db.Column(db.DateTime, nullable=False, index=True)
+    resend_available_at = db.Column(db.DateTime, nullable=False)
+    verified_at = db.Column(db.DateTime, nullable=True)
+    reset_grant_hash = db.Column(db.String(128), nullable=True)
+    reset_grant_expires_at = db.Column(db.DateTime, nullable=True)
+    consumed_at = db.Column(db.DateTime, nullable=True)
+    invalidated_at = db.Column(db.DateTime, nullable=True)
+
+    attempt_count = db.Column(db.Integer, default=0, nullable=False)
+    max_attempts = db.Column(db.Integer, default=5, nullable=False)
+
+    provider_name = db.Column(db.String(30), nullable=True)
+    provider_message_id = db.Column(db.String(120), nullable=True, index=True)
+    delivery_status = db.Column(db.String(30), default='pending', nullable=False)
+    delivery_detail = db.Column(db.String(255), nullable=True)
+
+    request_ip = db.Column(db.String(50), nullable=True, index=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False, index=True)
+
+    user = db.relationship('User', foreign_keys=[user_id])
+    pending_registration = db.relationship('PendingRegistration', foreign_keys=[pending_registration_id])
+
+    def verify_otp_code(self, candidate_otp: str, app_secret: str) -> bool:
+        expected = hash_otp_secret(candidate_otp, self.otp_salt, app_secret)
+        return hmac.compare_digest(self.otp_hash, expected)
+
+    def verify_reset_grant(self, candidate_grant: str, app_secret: str) -> bool:
+        if not self.reset_grant_hash or not candidate_grant:
+            return False
+        expected = hash_otp_secret(candidate_grant, self.otp_salt, app_secret)
+        return hmac.compare_digest(self.reset_grant_hash, expected)

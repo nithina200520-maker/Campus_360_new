@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS users (
     designation VARCHAR(100) NULL COMMENT 'e.g. Professor, Assistant Professor, HOD',
     semester VARCHAR(20) NULL COMMENT 'For students: e.g. 1st Sem, 3rd Sem, 5th Sem, 7th Sem',
     purpose_of_visit VARCHAR(150) NULL COMMENT 'For visitors: e.g. Campus Tour, Parent Meeting, Admission Enquiry',
+    phone_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    phone_verified_at DATETIME NULL,
     is_verified BOOLEAN NOT NULL DEFAULT TRUE COMMENT 'Teachers require Main Admin verification for canteen priority',
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     reset_token VARCHAR(100) NULL,
@@ -376,4 +378,60 @@ CREATE TABLE IF NOT EXISTS webhook_events (
     received_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     processed_at DATETIME NULL,
     INDEX idx_webhook_provider_event (provider, event_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ------------------------------------------------------------------------------
+-- 8. REAL SMS OTP VERIFICATION & STAGING TABLES
+-- ------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS pending_registrations (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    challenge_token VARCHAR(64) NOT NULL UNIQUE,
+    role VARCHAR(20) NOT NULL,
+    full_name VARCHAR(120) NOT NULL,
+    email VARCHAR(120) NOT NULL,
+    department VARCHAR(100) NOT NULL,
+    phone_e164 VARCHAR(20) NOT NULL,
+    usn_or_emp_id VARCHAR(50) NOT NULL,
+    semester VARCHAR(20) NULL,
+    designation VARCHAR(100) NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    consumed_at DATETIME NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_pending_reg_email (email),
+    INDEX idx_pending_reg_phone (phone_e164),
+    INDEX idx_pending_reg_expires (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS otp_verifications (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    challenge_id VARCHAR(64) NOT NULL UNIQUE,
+    purpose VARCHAR(32) NOT NULL,
+    user_id INT NULL,
+    pending_registration_id INT NULL,
+    phone_e164 VARCHAR(20) NULL,
+    email VARCHAR(120) NULL,
+    otp_hash VARCHAR(128) NOT NULL,
+    otp_salt VARCHAR(64) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    resend_available_at DATETIME NOT NULL,
+    verified_at DATETIME NULL,
+    reset_grant_hash VARCHAR(128) NULL,
+    reset_grant_expires_at DATETIME NULL,
+    consumed_at DATETIME NULL,
+    invalidated_at DATETIME NULL,
+    attempt_count INT NOT NULL DEFAULT 0,
+    max_attempts INT NOT NULL DEFAULT 5,
+    provider_name VARCHAR(30) NULL,
+    provider_message_id VARCHAR(120) NULL,
+    delivery_status VARCHAR(30) NOT NULL DEFAULT 'pending',
+    delivery_detail VARCHAR(255) NULL,
+    request_ip VARCHAR(50) NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (pending_registration_id) REFERENCES pending_registrations(id) ON DELETE CASCADE,
+    INDEX idx_otp_purpose (purpose),
+    INDEX idx_otp_phone (phone_e164),
+    INDEX idx_otp_msg (provider_message_id),
+    INDEX idx_otp_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

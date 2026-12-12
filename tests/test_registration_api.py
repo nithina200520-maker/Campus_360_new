@@ -1,4 +1,4 @@
-"""Student/faculty JSON registration and login share the Flask SQL account store."""
+"""Student/faculty direct JSON registration (valid email required) and login share the Flask SQL account store."""
 import jwt
 
 from app.models import User
@@ -13,7 +13,7 @@ def student_payload(**overrides):
         "fullName": "API Student",
         "email": "api.student@example.edu",
         "department": DEPARTMENT,
-        "phoneNumber": "9876543210",
+        "phoneNumber": "",
         "universityUSN": "4HG24CS001",
         "currentSemester": "5th Semester",
         "password": PASSWORD,
@@ -39,13 +39,21 @@ def faculty_payload(**overrides):
 
 
 def test_student_registration_and_login_use_bcrypt_and_issue_role_token(client, db, app):
-    registered = client.post("/api/students/register", json=student_payload())
+    created = client.post("/api/students/register", json=student_payload())
 
-    assert registered.status_code == 201
+    assert created.status_code == 201
     user = User.query.filter_by(email="api.student@example.edu").one()
     assert user.role == "student"
+    assert user.phone is None
     assert user.password_hash.startswith(("$2a$", "$2b$", "$2y$"))
     assert user.check_password(PASSWORD)
+
+    # Login works with email AND USN
+    email_login = client.post("/api/students/login", json={
+        "identifier": "api.student@example.edu",
+        "password": PASSWORD,
+    })
+    assert email_login.status_code == 200
 
     response = client.post("/api/students/login", json={
         "identifier": "4HG24CS001",
@@ -73,12 +81,13 @@ def test_student_registration_and_login_use_bcrypt_and_issue_role_token(client, 
 
 
 def test_faculty_registration_and_login_use_employee_id_and_faculty_role(client, db, app):
-    registered = client.post("/api/faculty/register", json=faculty_payload())
+    created = client.post("/api/faculty/register", json=faculty_payload(phoneNumber="9845054321"))
 
-    assert registered.status_code == 201
+    assert created.status_code == 201
     user = User.query.filter_by(email="api.faculty@example.edu").one()
     assert user.role == "teacher"
     assert user.is_verified is False
+    assert user.phone == "9845054321"
     assert user.usn_or_emp_id == "EMP-ISE-001"
 
     response = client.post("/api/faculty/login", json={
@@ -122,7 +131,9 @@ def test_registration_rejects_duplicate_faculty_employee_id(client):
     assert User.query.count() == 1
 
 
-def test_registration_enforces_password_and_role_specific_fields(client):
+def test_registration_enforces_valid_email_password_and_role_specific_fields(client):
+    missing_email = client.post("/api/students/register", json=student_payload(email=""))
+    typo_email = client.post("/api/students/register", json=student_payload(email="student@gmial.com"))
     weak_password = client.post("/api/students/register", json=student_payload(
         password="weakpass",
         confirmPassword="weakpass",
@@ -135,6 +146,9 @@ def test_registration_enforces_password_and_role_specific_fields(client):
         "password": PASSWORD,
     })
 
+    assert missing_email.status_code == 400
+    assert typo_email.status_code == 400
+    assert "gmail.com" in typo_email.get_json()["message"]
     assert weak_password.status_code == 400
     assert missing_designation.status_code == 400
     assert mismatched_login.status_code == 401

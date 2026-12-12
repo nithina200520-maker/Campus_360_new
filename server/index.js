@@ -134,8 +134,44 @@ function forwardSetCookie(upstreamResponse, response) {
 // 1. AUTHENTICATION & REGISTRATION APIs
 // ==========================================
 
-app.post('/api/auth/register', async (req, res) => {
-  const { role, fullName, usn, universityUSN, facultyId, employeeId, email, phone, phoneNumber, department, semester, currentSemester, academicDesignation, designation, password, confirmPassword } = req.body;
+async function forwardSharedAuthJson(req, res, endpoint) {
+  try {
+    const response = await fetch(`${SHARED_AUTH_API_URL}${endpoint}`, {
+      method: req.method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(req.headers['x-forwarded-for'] ? { 'X-Forwarded-For': req.headers['x-forwarded-for'] } : {}),
+      },
+      ...(req.method !== 'GET' ? { body: JSON.stringify(req.body || {}) } : {}),
+    });
+    const responseText = await response.text();
+    let data;
+    try {
+      data = responseText ? JSON.parse(responseText) : {};
+    } catch {
+      console.error(`Shared auth service returned a non-JSON response (${response.status}) for ${endpoint}.`);
+      const needsRestart = response.status === 404;
+      return res.status(needsRestart ? 503 : 502).json({
+        success: false,
+        message: needsRestart
+          ? 'The Flask Auth service is running an older session without Email OTP routes. Please stop (Ctrl+C) and re-run "python run.py" in your terminal.'
+          : 'Authentication service returned an unexpected response. Please check the Flask console and restart "python run.py".',
+      });
+    }
+    return res.status(response.status).json(data);
+  } catch (err) {
+    console.error(`Shared auth service unavailable for ${endpoint}:`, err.message);
+    return res.status(503).json({
+      success: false,
+      message: 'Shared authentication service is unavailable. Please ensure python run.py is running.',
+    });
+  }
+}
+
+app.get('/api/auth/email-status', (req, res) => forwardSharedAuthJson(req, res, '/api/auth/email-status'));
+
+app.post('/api/auth/register', (req, res) => {
+  const { role, fullName, usn, universityUSN, facultyId, employeeId, email, phone, phoneNumber, department, semester, currentSemester, academicDesignation, designation, password, confirmPassword } = req.body || {};
   if (role !== 'student' && role !== 'faculty') {
     return res.status(403).json({
       success: false,
@@ -144,10 +180,10 @@ app.post('/api/auth/register', async (req, res) => {
   }
 
   const endpoint = role === 'student' ? '/api/students/register' : '/api/faculty/register';
-  const payload = {
+  req.body = {
     fullName,
     email,
-    phoneNumber: phoneNumber || phone,
+    phoneNumber: phoneNumber || phone || '',
     department,
     password,
     confirmPassword,
@@ -155,32 +191,7 @@ app.post('/api/auth/register', async (req, res) => {
       ? { universityUSN: universityUSN || usn, currentSemester: currentSemester || semester }
       : { employeeId: employeeId || facultyId, academicDesignation: academicDesignation || designation }),
   };
-
-  try {
-    const response = await fetch(`${SHARED_AUTH_API_URL}${endpoint}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const responseText = await response.text();
-    let data;
-    try {
-      data = responseText ? JSON.parse(responseText) : {};
-    } catch {
-      console.error(`Shared registration service returned a non-JSON response (${response.status}).`);
-      return res.status(502).json({
-        success: false,
-        message: 'Registration service returned an unexpected response. Restart the Flask auth service and try again.',
-      });
-    }
-    return res.status(response.status).json(data);
-  } catch (err) {
-    console.error('Shared registration service unavailable:', err.message);
-    return res.status(503).json({
-      success: false,
-      message: 'Shared registration service is unavailable. Please try again shortly.',
-    });
-  }
+  return forwardSharedAuthJson(req, res, endpoint);
 });
 
 async function forwardCampusAdminApi(req, res, endpoint) {
@@ -458,149 +469,27 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 /**
- * Forgot Password Endpoint
- * Generates a time-limited reset code in SQLite users table for Student / Faculty / Admin
+ * Password Recovery with Real Email OTP (proxied strictly to shared Flask SQL/OTP service)
  */
-function resolveSqliteDbPath() {
-  const candidateDbPaths = [
-    path.resolve(__dirname, '..', 'instance', 'smart_campus_360.db'),
-    path.resolve(process.cwd(), 'instance', 'smart_campus_360.db'),
-  ];
-  return candidateDbPaths.find((p) => fs.existsSync(p)) || null;
-}
+app.post('/api/auth/forgot-password', (req, res) => (
+  forwardSharedAuthJson(req, res, '/api/auth/forgot-password/request-otp')
+));
 
-app.post('/api/auth/forgot-password', async (req, res) => {
-  try {
-    const { identifier, role } = req.body || {};
-    const cleanId = String(identifier || '').trim();
-    if (!cleanId) {
-      return res.status(400).json({ success: false, message: 'Please provide your registered USN, Faculty ID, or Email.' });
-    }
+app.post('/api/auth/forgot-password/request-otp', (req, res) => (
+  forwardSharedAuthJson(req, res, '/api/auth/forgot-password/request-otp')
+));
 
-    const dbPath = resolveSqliteDbPath();
-    if (dbPath) {
-      const db = new DatabaseSync(dbPath);
-      try {
-        const accountRole = role === 'student' ? 'student' : (role === 'faculty' ? 'teacher' : null);
-        const row = accountRole
-          ? db.prepare(`
-              SELECT id, full_name, email, role, usn_or_emp_id, is_active
-              FROM users
-              WHERE (role = ? OR role = 'main_admin')
-                AND (LOWER(email) = LOWER(?) OR LOWER(usn_or_emp_id) = LOWER(?))
-              LIMIT 1
-            `).get(accountRole, cleanId, cleanId)
-          : db.prepare(`
-              SELECT id, full_name, email, role, usn_or_emp_id, is_active
-              FROM users
-              WHERE LOWER(email) = LOWER(?) OR LOWER(usn_or_emp_id) = LOWER(?)
-              LIMIT 1
-            `).get(cleanId, cleanId);
+app.post('/api/auth/forgot-password/verify-otp', (req, res) => (
+  forwardSharedAuthJson(req, res, '/api/auth/forgot-password/verify-otp')
+));
 
-        if (row) {
-          if (row.is_active === 0 || row.is_active === false) {
-            return res.status(403).json({
-              success: false,
-              message: 'This account has been deactivated. Please contact the Main Admin.'
-            });
-          }
-          const otp = String(crypto.randomInt(100000, 1000000));
-          const expiryIso = new Date(Date.now() + 30 * 60 * 1000).toISOString().replace('T', ' ').slice(0, 19);
-          db.prepare('UPDATE users SET reset_token = ?, reset_token_expiry = ? WHERE id = ?').run(otp, expiryIso, row.id);
-          return res.json({
-            success: true,
-            email: row.email,
-            message: `Reset OTP generated for ${row.full_name} (${row.email}). Enter OTP ${otp} below along with your new password (valid for 30 minutes).`,
-            resetOtp: otp,
-          });
-        }
-      } finally {
-        db.close();
-      }
-    }
+app.post('/api/auth/forgot-password/resend-otp', (req, res) => (
+  forwardSharedAuthJson(req, res, '/api/auth/forgot-password/resend-otp')
+));
 
-    const cleanLower = cleanId.toLowerCase();
-    const user = mockData.users.find(u =>
-      u.usn_or_id.toLowerCase() === cleanLower || u.email.toLowerCase() === cleanLower
-    ) || mockData.authorizedRecords.find(r => r.id.toLowerCase() === cleanLower || r.email?.toLowerCase() === cleanLower);
-
-    if (user) {
-      const email = user.email || `${cleanLower}@gechassan.ac.in`;
-      return res.json({
-        success: true,
-        email,
-        message: `Password reset verification token dispatched to ${email}. For development testing, your instant OTP is: 360360`,
-        resetOtp: '360360'
-      });
-    }
-
-    return res.status(404).json({
-      success: false,
-      message: `No active institutional record found for "${identifier}". Please register first or verify your USN/Faculty ID.`
-    });
-  } catch (err) {
-    console.error('Forgot password error:', err);
-    return res.status(500).json({ success: false, message: 'Server error processing password recovery.' });
-  }
-});
-
-app.post('/api/auth/reset-password', async (req, res) => {
-  try {
-    const { identifier, otp, newPassword, confirmPassword } = req.body || {};
-    const cleanId = String(identifier || '').trim();
-    const cleanOtp = String(otp || '').trim();
-    if (!cleanId || !cleanOtp || !newPassword || !confirmPassword) {
-      return res.status(400).json({ success: false, message: 'Please enter your ID/email, OTP code, and new password.' });
-    }
-    if (newPassword !== confirmPassword) {
-      return res.status(400).json({ success: false, message: 'New password and confirmation do not match.' });
-    }
-    if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
-      return res.status(400).json({ success: false, message: 'Password must be at least 8 characters with letters and numbers.' });
-    }
-
-    const dbPath = resolveSqliteDbPath();
-    if (!dbPath) {
-      return res.status(500).json({ success: false, message: 'User database is unavailable.' });
-    }
-    const db = new DatabaseSync(dbPath);
-    try {
-      const row = db.prepare(`
-        SELECT id, email, reset_token, reset_token_expiry
-        FROM users
-        WHERE LOWER(email) = LOWER(?) OR LOWER(usn_or_emp_id) = LOWER(?)
-        LIMIT 1
-      `).get(cleanId, cleanId);
-
-      if (!row || !row.reset_token || String(row.reset_token) !== cleanOtp) {
-        return res.status(400).json({ success: false, message: 'Invalid reset OTP code. Please request a fresh OTP.' });
-      }
-      if (row.reset_token_expiry) {
-        const expMs = Date.parse(String(row.reset_token_expiry).replace(' ', 'T') + 'Z');
-        if (Number.isFinite(expMs) && Date.now() > expMs) {
-          return res.status(400).json({ success: false, message: 'This reset OTP has expired. Please request a new one.' });
-        }
-      }
-
-      const hash = await bcrypt.hash(newPassword, 12);
-      db.prepare(`
-        UPDATE users
-        SET password_hash = ?, reset_token = NULL, reset_token_expiry = NULL, updated_at = datetime('now')
-        WHERE id = ?
-      `).run(hash, row.id);
-
-      return res.json({
-        success: true,
-        message: 'Password updated successfully! You can now sign in with your new password.'
-      });
-    } finally {
-      db.close();
-    }
-  } catch (err) {
-    console.error('Reset password error:', err);
-    return res.status(500).json({ success: false, message: 'Server error resetting password.' });
-  }
-});
+app.post('/api/auth/reset-password', (req, res) => (
+  forwardSharedAuthJson(req, res, '/api/auth/reset-password')
+));
 
 /**
  * Current user profile endpoint

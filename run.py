@@ -150,7 +150,7 @@ def main():
     print(f"  [*] Starting Shared Auth Service (Flask on port {flask_port})...")
     flask_cmd = [
         sys.executable, "-c",
-        f"from app import create_app; app = create_app(); app.run(host='0.0.0.0', port={flask_port}, threaded=True, debug=False)"
+        f"from app import create_app; app = create_app(); app.run(host='0.0.0.0', port={flask_port}, threaded=True, debug=False, use_reloader=True)"
     ]
     flask_proc = subprocess.Popen(
         flask_cmd,
