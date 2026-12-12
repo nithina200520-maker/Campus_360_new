@@ -1148,37 +1148,63 @@ html, body { color-scheme: light !important; color: #2b2238 !important; backgrou
     content: '';
     pointer-events: none;
   }
-  #root .gov-hero-copy { z-index: 2; display: flex; flex-direction: column; justify-content: center; width: 100%; height: 100%; padding: 3rem 2rem 5.5rem 2.7rem; }
+  #root .gov-hero-copy { z-index: 2; display: flex; flex-direction: column; justify-content: center; width: 100%; height: 100%; padding: 2.2rem .5rem 3.8rem 2.35rem; }
   #root .gov-hero .gov-eyebrow { color: #d5c4f7 !important; }
-  #root .gov-hero h1 { color: #fff !important; font-size: clamp(3.2rem,6vw,5.7rem); }
-  #root .gov-hero h1 .gov-hero-brand-text { color: #a874ff !important; background: linear-gradient(100deg,#b17bff,#4bb8ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-  #root .gov-hero-description { max-width: 38rem; color: #e4dced !important; font-size: clamp(.9rem,1.2vw,1.05rem); }
-  #root .gov-hero-actions { display: flex; gap: .9rem; margin-top: 1.35rem; }
-  #root .gov-hero-actions .gov-button { min-height: 42px; border-radius: 999px; }
-  #root .gov-hero-actions .gov-button--primary { color: #fff !important; border: 0; background: linear-gradient(100deg,#8c2dff,#345cff) !important; box-shadow: 0 0 22px rgba(121,75,255,.38); }
-  #root .gov-hero-actions .gov-button--outline { color: #fff !important; border-color: rgba(211,185,255,.55) !important; border-radius: 999px; background: rgba(30,17,51,.64) !important; }
+  #root .gov-hero-lockup { position: relative; width: 100%; max-width: 38rem; }
+  #root .gov-hero h1 { position: relative; z-index: 2; display: grid; gap: .06em; color: #fff !important; font-size: clamp(2.1rem, 3.28vw, 3.7rem); font-weight: 800; line-height: 1.03; letter-spacing: -.015em; white-space: normal; }
+  #root .gov-hero h1 > span { white-space: nowrap; }
+  #root .gov-hero h1 .gov-hero-college-line { color: #fff !important; -webkit-text-fill-color: #fff !important; }
+  #root .gov-hero h1 .gov-hero-college-place { color: #ffd524 !important; -webkit-text-fill-color: #ffd524 !important; text-shadow: 0 0 18px rgba(255,213,36,.35); }
+  #root .gov-hero-mascot { position: absolute; z-index: 1; right: clamp(1.4rem, 3vw, 2.8rem); top: 4%; width: clamp(102px, 11vw, 152px); pointer-events: none; animation: campus-mascot-float 3.4s ease-in-out infinite; }
+  #root .gov-hero-mascot::before { position: absolute; inset: 8% 4%; z-index: -1; border-radius: 50%; background: radial-gradient(circle, rgba(96, 240, 255, .44) 0%, rgba(139, 92, 246, .24) 48%, transparent 74%); filter: blur(12px); content: ''; animation: campus-mascot-aura 3.2s ease-in-out infinite; pointer-events: none; }
+  #root .gov-hero-mascot::after { position: absolute; inset: 0; z-index: 2; background: linear-gradient(115deg, transparent 34%, rgba(255, 255, 255, .62) 50%, transparent 66%); background-size: 230% 100%; -webkit-mask-image: url('/images/navigation/hero_robot_toggle.png'); -webkit-mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-image: url('/images/navigation/hero_robot_toggle.png'); mask-size: 100% 100%; mask-repeat: no-repeat; mix-blend-mode: screen; content: ''; animation: campus-mascot-gleam 3.6s ease-in-out infinite; pointer-events: none; }
+  #root .gov-hero-mascot img { display: block; width: 100%; height: auto; animation: campus-mascot-glow 3.4s ease-in-out infinite; }
+  #root .gov-hero-description { max-width: 34rem; color: #f0eafe !important; font-size: clamp(.72rem, .86vw, .82rem); }
+  #root .gov-hero-tagline { margin-top: .5rem; font-style: italic; font-weight: 500; letter-spacing: .03em; }
+  #root .gov-hero-tagline span { margin: 0 .32rem; opacity: .9; }
+  #root .gov-hero-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: .95rem; }
+  #root .gov-hero-actions .gov-button { min-height: 34px; padding: .38rem .85rem; gap: .38rem; font-size: .68rem; border-radius: 999px; }
+  #root .gov-hero-actions .gov-button svg { width: 14px; height: 14px; }
+  #root .gov-hero-actions .gov-button--primary { color: #fff !important; border: 0; background: linear-gradient(100deg,#8c2dff,#345cff) !important; box-shadow: 0 0 24px rgba(121,75,255,.45); }
+  #root .gov-hero-actions .gov-button--outline { color: #fff !important; border: 1px solid rgba(188,144,255,.68) !important; border-radius: 999px; background: rgba(24,10,46,.72) !important; }
   #root .gov-hero > .gov-tour-card { position: absolute; z-index: 0; inset: 0; width: auto; height: auto; min-height: 0; overflow: hidden; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
   #root .gov-tour-heading, #root .gov-tour-compass, #root .gov-tour-location, #root .gov-tour-expand, #root .gov-tour-controls { display: none !important; }
   #root .gov-tour-image { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; border: 0; background: transparent; }
   #root .gov-tour-image img { width: 100%; height: 100%; object-fit: cover; object-position: center 48%; }
   #root .gov-tour-image::after { background: linear-gradient(0deg,rgba(13,8,24,.2),transparent 55%); }
-  #root .gov-hero-features { position: absolute; right: 2rem; bottom: 4rem; left: 2.7rem; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .5rem; }
-  #root .gov-hero-features > div { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: .32rem; color: #b778ff; text-align: center; }
-  #root .gov-hero-features strong { color: #fff; font-size: .7rem; white-space: nowrap; }
-  #root .gov-hero-features small { color: #d7cce5; font-size: .58rem; }
+  #root .gov-hero-features { position: static; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .45rem; width: 100%; max-width: 35.5rem; margin-top: 1.25rem; }
+  #root .gov-hero-features > div { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: .2rem; color: #b778ff; text-align: center; }
+  #root .gov-hero-features svg { width: 17px; height: 17px; }
+  #root .gov-hero-features strong { color: #fff; font-size: .62rem; letter-spacing: .03em; white-space: nowrap; }
+  #root .gov-hero-features small { color: #d7cce5; font-size: .53rem; white-space: nowrap; }
   #root .gov-hero-caption { position: absolute; z-index: 3; right: 0; bottom: 0; left: 0; display: flex; min-height: 2.8rem; align-items: center; justify-content: space-between; padding: .5rem 2rem; color: #e7dfef; background: rgba(18,9,31,.72); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; }
   #root .gov-hero-caption i { display: inline-block; width: 9px; height: 16px; margin-left: .45rem; border: 1px solid currentColor; border-radius: 8px; vertical-align: middle; }
 }
 @media (max-width: 720px) {
-  #root .gov-hero-features { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .55rem; margin-top: 1rem; text-align: center; }
-  #root .gov-hero-features > div { display: flex; flex-direction: column; align-items: center; gap: .2rem; color: #c084fc; }
-  #root .gov-hero-features strong { color: #fff; font-size: .65rem; }
-  #root .gov-hero-features small { color: #ded3ec; font-size: .58rem; }
+  #root .gov-hero-lockup { position: relative; width: 100%; }
+  #root .gov-hero h1 { position: relative; z-index: 2; display: grid; gap: .05em; font-size: clamp(1.55rem, 6.2vw, 2.5rem); line-height: 1.03; letter-spacing: -.01em; white-space: normal; }
+  #root .gov-hero h1 > span { white-space: nowrap; }
+  #root .gov-hero h1 .gov-hero-college-line { color: #fff !important; -webkit-text-fill-color: #fff !important; }
+  #root .gov-hero h1 .gov-hero-college-place { color: #ffd524 !important; -webkit-text-fill-color: #ffd524 !important; }
+  #root .gov-hero-mascot { position: absolute; z-index: 1; right: clamp(.75rem, 4vw, 1.8rem); top: 4%; width: clamp(68px, 19vw, 102px); pointer-events: none; animation: campus-mascot-float 3.4s ease-in-out infinite; }
+  #root .gov-hero-mascot::before { position: absolute; inset: 8% 4%; z-index: -1; border-radius: 50%; background: radial-gradient(circle, rgba(96, 240, 255, .42) 0%, rgba(139, 92, 246, .22) 48%, transparent 74%); filter: blur(10px); content: ''; animation: campus-mascot-aura 3.2s ease-in-out infinite; pointer-events: none; }
+  #root .gov-hero-mascot::after { position: absolute; inset: 0; z-index: 2; background: linear-gradient(115deg, transparent 34%, rgba(255, 255, 255, .58) 50%, transparent 66%); background-size: 230% 100%; -webkit-mask-image: url('/images/navigation/hero_robot_toggle.png'); -webkit-mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-image: url('/images/navigation/hero_robot_toggle.png'); mask-size: 100% 100%; mask-repeat: no-repeat; mix-blend-mode: screen; content: ''; animation: campus-mascot-gleam 3.6s ease-in-out infinite; pointer-events: none; }
+  #root .gov-hero-mascot img { display: block; width: 100%; height: auto; animation: campus-mascot-glow 3.4s ease-in-out infinite; }
+  #root .gov-hero-tagline { margin-top: .45rem; color: #f0eafe !important; font-style: italic; font-size: .72rem; }
+  #root .gov-hero-tagline span { margin: 0 .28rem; }
+  #root .gov-hero-actions { gap: .6rem; margin-top: .85rem; }
+  #root .gov-hero-actions .gov-button { min-height: 34px; padding: .38rem .82rem; gap: .35rem; font-size: .66rem; border-radius: 999px; }
+  #root .gov-hero-actions .gov-button svg { width: 13px; height: 13px; }
+  #root .gov-hero-features { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .4rem; margin-top: .95rem; text-align: center; }
+  #root .gov-hero-features > div { display: flex; flex-direction: column; align-items: center; gap: .16rem; color: #c084fc; }
+  #root .gov-hero-features svg { width: 16px; height: 16px; }
+  #root .gov-hero-features strong { color: #fff; font-size: .58rem; }
+  #root .gov-hero-features small { color: #ded3ec; font-size: .5rem; }
   #root .gov-hero-caption { display: none; }
 }
 @media (min-width: 721px) {
-  #root .gov-hero .gov-eyebrow { color: #f5d36b !important; }
-  #root .gov-hero h1 { white-space: nowrap; font-size: clamp(2.25rem,4.5vw,4.8rem); }
+  #root .gov-hero .gov-eyebrow { color: #ffe45c !important; }
+  #root .gov-hero h1 { white-space: normal; font-size: clamp(2.1rem, 3.28vw, 3.7rem); }
   #root .gov-tour-image img { object-fit: contain; object-position: right center; background: #10051d; }
 }
 #root .gov-hero .gov-eyebrow {
@@ -1222,6 +1248,27 @@ html, body { color-scheme: light !important; color: #2b2238 !important; backgrou
 @keyframes campus-hero-rise {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
+}
+@keyframes campus-mascot-float {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  50% { transform: translateY(-7px) rotate(-1.4deg) scale(1.025); }
+}
+@keyframes campus-mascot-glow {
+  0%, 100% {
+    filter: drop-shadow(0 12px 18px rgba(34, 180, 255, .38)) drop-shadow(0 0 8px rgba(120, 242, 255, .32)) brightness(1);
+  }
+  50% {
+    filter: drop-shadow(0 18px 26px rgba(56, 224, 255, .64)) drop-shadow(0 0 18px rgba(140, 250, 255, .6)) brightness(1.08);
+  }
+}
+@keyframes campus-mascot-aura {
+  0%, 100% { opacity: .55; transform: scale(.94); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+@keyframes campus-mascot-gleam {
+  0%, 55% { background-position: 200% 0; opacity: 0; }
+  65% { opacity: .75; }
+  88%, 100% { background-position: -140% 0; opacity: 0; }
 }
 @keyframes campus-text-glow {
   0%,100% { text-shadow: 0 0 7px rgba(180,130,255,.24); }
@@ -1278,7 +1325,8 @@ html, body { color-scheme: light !important; color: #2b2238 !important; backgrou
 @media (prefers-reduced-motion: reduce) {
   #root .gov-hero .gov-eyebrow, #root .gov-hero h1,
   #root .gov-hero-description, #root .gov-hero-actions .gov-button,
-  #root .gov-hero-actions .gov-button::after {
+  #root .gov-hero-actions .gov-button::after, #root .gov-hero-mascot,
+  #root .gov-hero-mascot img, #root .gov-hero-mascot::before, #root .gov-hero-mascot::after {
     animation: none !important;
     background-position: 0 0;
   }

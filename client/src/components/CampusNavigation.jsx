@@ -1478,7 +1478,7 @@ export default function CampusNavigation({
                 className="flex items-center gap-1.5 rounded-lg border border-indigo-800/60 bg-[#16204c] px-3 py-1.5 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-700 hover:text-white cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Back to Dashboard
+                {currentUser ? 'Back to Dashboard' : 'Back to Home'}
               </button>
             )}
             <div className="flex items-center gap-2">

@@ -465,6 +465,35 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, visua
               ))}
             </>
           )}
+          {!currentUser && currentPage !== 'landing' && (
+            <>
+              <button
+                onClick={() => onLandingStart?.('navigation')}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all ${
+                  currentPage === 'navigation'
+                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 shadow-[0_0_15px_rgba(6,182,212,0.25)]'
+                    : 'text-slate-300 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <Compass className="w-4 h-4 text-cyan-400" />
+                <span>Indoor Navigation</span>
+              </button>
+              <button
+                onClick={() => onLandingStart?.('exams')}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-all"
+              >
+                <GraduationCap className="w-4 h-4 text-cyan-400" />
+                <span>Exam Management</span>
+              </button>
+              <button
+                onClick={() => onLandingStart?.('lost-found')}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-all"
+              >
+                <Box className="w-4 h-4 text-cyan-400" />
+                <span>Lost &amp; Found</span>
+              </button>
+            </>
+          )}
         </nav>
 
         {/* Right side user / login action */}
@@ -663,10 +692,73 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, visua
               <button onClick={() => setCurrentPage('auth-register')} className="gov-header-student"><User className="w-4 h-4" /> Sign Up</button>
             </div>
           )}
+          {!currentUser && currentPage !== 'landing' && !['auth', 'auth-register', 'auth-login', 'main-admin-auth'].includes(currentPage) && (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setCurrentPage('auth-login')}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-xs font-bold text-white shadow-[0_0_15px_rgba(6,182,212,0.3)] hover:brightness-110 transition cursor-pointer"
+              >
+                <User className="w-3.5 h-3.5" /> Login
+              </button>
+              <button
+                onClick={() => setCurrentPage('auth-register')}
+                className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-cyan-500/35 bg-[#0c1830] text-xs font-bold text-cyan-200 hover:border-cyan-400 transition cursor-pointer"
+              >
+                Sign Up
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMobileMenu((prev) => !prev);
+                  setShowNotifications(false);
+                  setShowCollegeLocation(false);
+                }}
+                className="lg:hidden p-2 rounded-xl bg-[#0c1830] border border-cyan-500/20 text-cyan-300 hover:border-cyan-400/50 transition-all cursor-pointer"
+                aria-label="Toggle navigation menu"
+                aria-expanded={showMobileMenu}
+              >
+                {showMobileMenu ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Mobile Navigation Drawer */}
+      {showMobileMenu && !currentUser && currentPage !== 'landing' && (
+        <div className="lg:hidden border-t border-cyan-500/20 bg-[#060d1f] px-4 py-3 space-y-1.5">
+          <button
+            onClick={() => { onLandingStart?.('navigation'); setShowMobileMenu(false); }}
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition ${
+              currentPage === 'navigation' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40' : 'text-slate-300 hover:bg-white/5'
+            }`}
+          >
+            <Compass className="w-4 h-4 text-cyan-400" />
+            <span>Indoor Navigation</span>
+          </button>
+          <button
+            onClick={() => { onLandingStart?.('exams'); setShowMobileMenu(false); }}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/5 transition"
+          >
+            <GraduationCap className="w-4 h-4 text-cyan-400" />
+            <span>Exam Management</span>
+          </button>
+          <button
+            onClick={() => { onLandingStart?.('lost-found'); setShowMobileMenu(false); }}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-300 hover:bg-white/5 transition"
+          >
+            <Box className="w-4 h-4 text-cyan-400" />
+            <span>Lost &amp; Found</span>
+          </button>
+          <button
+            onClick={() => { setCurrentPage('auth-register'); setShowMobileMenu(false); }}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-cyan-200 hover:bg-white/5 transition"
+          >
+            <User className="w-4 h-4 text-cyan-400" />
+            <span>Register / Sign Up</span>
+          </button>
+        </div>
+      )}
       {showMobileMenu && currentUser && (
         <div className="lg:hidden border-t border-cyan-500/20 bg-[#060d1f] px-4 py-3 space-y-1.5">
           <button

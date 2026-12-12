@@ -7,7 +7,9 @@ import {
   Compass,
   GraduationCap,
   MapPin,
-  ShieldCheck,
+  PlayCircle,
+  Power,
+  Settings,
 } from 'lucide-react';
 
 export default function LandingPage({ onGetStarted, onMainAdminLogin, onNavigate, currentUser }) {
@@ -47,22 +49,32 @@ export default function LandingPage({ onGetStarted, onMainAdminLogin, onNavigate
         <div className="gov-hero">
           <div className="gov-hero-copy">
             <p className="gov-eyebrow">Smart Campus Management System</p>
-            <h1 id="gov-hero-title">Campus <span className="gov-hero-brand"><span className="gov-hero-brand-text">360</span><MapPin className="gov-hero-location-icon" aria-hidden="true" /></span></h1>
-            <p className="gov-hero-description">
-              AI-powered Indoor Navigation, Lost &amp; Found, and Exam Management System services.
+            <div className="gov-hero-lockup">
+              <h1 id="gov-hero-title">
+                <span className="gov-hero-college-line">GOVERNMENT</span>
+                <span className="gov-hero-college-line">ENGINEERING</span>
+                <span className="gov-hero-college-line">COLLEGE,</span>
+                <span className="gov-hero-college-place">MOSALEHOSAHALLI</span>
+              </h1>
+              <div className="gov-hero-mascot" aria-hidden="true">
+                <img src="/images/navigation/hero_robot_toggle.png" alt="" />
+              </div>
+            </div>
+            <p className="gov-hero-description gov-hero-tagline">
+              Learn <span>&bull;</span> Innovate <span>&bull;</span> Excel
             </p>
             <div className="gov-hero-actions">
               <button className="gov-button gov-button--primary" onClick={() => openModule('navigation')}>
-                <Compass size={17} /> Start 360° Tour <ArrowRight size={17} />
+                <PlayCircle size={17} /> Start 360° Tour <ArrowRight size={17} />
               </button>
               <button className="gov-button gov-button--outline" onClick={onMainAdminLogin}>
-                <ShieldCheck size={17} /> Main Admin Login
+                <Power size={16} /> Main Admin Login <ArrowRight size={17} />
               </button>
             </div>
             <div className="gov-hero-features" aria-label="Campus 360 features">
-              <div><MapPin size={21} /><strong>INDOOR NAVIGATION</strong><small>360° Tour &amp; Route Map</small></div>
-              <div><Box size={21} /><strong>LOST &amp; FOUND</strong><small>Claims &amp; Reporting</small></div>
-              <div><GraduationCap size={21} /><strong>EXAM SYSTEM</strong><small>Schedules &amp; Hall Seating</small></div>
+              <div><MapPin size={22} /><strong>INDOOR NAVIGATION</strong><small>3D/2D Floor &amp; Route Map</small></div>
+              <div><Box size={22} /><strong>LOST &amp; FOUND</strong><small>Claim &amp; Reporting</small></div>
+              <div><Settings size={22} /><strong>EXAM SYSTEM</strong><small>Schedules &amp; Hall Seating</small></div>
             </div>
           </div>
 

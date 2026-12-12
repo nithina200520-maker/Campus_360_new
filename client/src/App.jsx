@@ -67,7 +67,20 @@ class ErrorBoundary extends React.Component {
 }
 
 export default function App() {
-  const [intendedDestination, setIntendedDestination] = useState(null);
+  const [intendedDestination, setIntendedDestination] = useState(() => {
+    try {
+      return sessionStorage.getItem('campus360_intended_module') || null;
+    } catch {
+      return null;
+    }
+  });
+  const rememberIntendedDestination = (target) => {
+    setIntendedDestination(target || null);
+    try {
+      if (target) sessionStorage.setItem('campus360_intended_module', target);
+      else sessionStorage.removeItem('campus360_intended_module');
+    } catch {}
+  };
   const [visualTheme, setVisualTheme] = useState(() => {
     try {
       return localStorage.getItem('campus360_visual_theme') === 'bright' ? 'bright' : 'dark';
@@ -91,14 +104,16 @@ export default function App() {
       const hash = window.location.hash.replace('#', '');
       
       const protectedPages = [
-        'navigation', 'lost-found', 'exams',
+        'lost-found', 'exams',
         'dashboard', 'faculty-dashboard', 'admin-dashboard', 'module-admin-dashboard'
       ];
 
       if (hash) {
         if (protectedPages.includes(hash) && !hasAuth) {
-          // Without login, no one can access any module directly -> redirect to 2nd slide (auth portal)
-          return 'auth';
+          if (hash === 'lost-found' || hash === 'exams') {
+            try { sessionStorage.setItem('campus360_intended_module', hash); } catch {}
+          }
+          return 'auth-register';
         }
         return hash;
       }
@@ -127,9 +142,29 @@ export default function App() {
 
   const [navParams, setNavParams] = useState(null);
 
+  const protectedTargets = [
+    'dashboard',
+    'faculty-dashboard',
+    'admin-dashboard',
+    'module-admin-dashboard',
+    'lost-found',
+    'exams',
+  ];
+
   // Navigate to a new page with history tracking
-  const navigateTo = (pageId, params = null) => {
+  const navigateTo = (pageId, params = null, { authenticated = false } = {}) => {
     setNavParams(params);
+    if (!authenticated && !currentUser && protectedTargets.includes(pageId)) {
+      if (['lost-found', 'exams'].includes(pageId)) {
+        rememberIntendedDestination(pageId);
+      }
+      if (currentPage !== 'auth-register') {
+        setHistory((prev) => [...prev, 'auth-register']);
+        setCurrentPage('auth-register');
+        window.history.pushState({ page: 'auth-register' }, '', '#auth-register');
+      }
+      return;
+    }
     if (pageId === currentPage) return;
     setHistory((prev) => [...prev, pageId]);
     setCurrentPage(pageId);
@@ -142,10 +177,19 @@ export default function App() {
       const nextHistory = [...history];
       nextHistory.pop(); // remove current page
       const prevPage = nextHistory[nextHistory.length - 1];
+      if (
+        !['auth', 'auth-register', 'auth-login'].includes(prevPage)
+        && ['auth', 'auth-register', 'auth-login'].includes(currentPage)
+      ) {
+        rememberIntendedDestination(null);
+      }
       setHistory(nextHistory);
       setCurrentPage(prevPage);
       window.history.pushState({ page: prevPage }, '', '#' + prevPage);
     } else {
+      if (['auth', 'auth-register', 'auth-login'].includes(currentPage)) {
+        rememberIntendedDestination(null);
+      }
       // Fallback if directly opened via URL / hash: return to role dashboard if on a module, or landing
       const userDashboard = currentUser 
         ? (isMainAdmin(currentUser)
@@ -193,31 +237,42 @@ export default function App() {
     setCurrentUser(user);
     localStorage.setItem('campus360_user', JSON.stringify(user));
 
-    // If the user previously selected a specific module before logging in, take them directly there!
-    if (intendedDestination) {
-      const target = intendedDestination;
-      setIntendedDestination(null);
-      navigateTo(target);
+    // If the user previously selected a protected module (Lost & Found / Exam Management) before registering/logging in, take them directly there
+    const storedTarget = (() => {
+      try {
+        return sessionStorage.getItem('campus360_intended_module');
+      } catch {
+        return null;
+      }
+    })();
+    const pendingTarget = intendedDestination || storedTarget;
+    if (pendingTarget && ['lost-found', 'exams', 'navigation'].includes(pendingTarget)) {
+      rememberIntendedDestination(null);
+      navigateTo(pendingTarget, null, { authenticated: true });
       return;
     }
 
     // STEP 4: Dashboard Redirection based on verified role
     if (isMainAdmin(user)) {
-      navigateTo('admin-dashboard');
+      navigateTo('admin-dashboard', null, { authenticated: true });
     } else if (user.role === 'faculty' || user.role === 'teacher') {
-      navigateTo('faculty-dashboard');
+      navigateTo('faculty-dashboard', null, { authenticated: true });
     } else if (hasModuleAdminAccess(user)) {
-      navigateTo('module-admin-dashboard');
+      navigateTo('module-admin-dashboard', null, { authenticated: true });
     } else {
-      navigateTo('dashboard');
+      navigateTo('dashboard', null, { authenticated: true });
     }
   };
 
   const handleLandingStart = (targetModule = null) => {
-    if (targetModule) {
-      setIntendedDestination(targetModule);
+    // Indoor Navigation is open directly without compulsory login or registration
+    if (targetModule === 'navigation') {
+      rememberIntendedDestination(null);
+      navigateTo('navigation');
+      return;
     }
     if (currentUser) {
+      rememberIntendedDestination(null);
       if (targetModule) {
         navigateTo(targetModule);
         return;
@@ -233,8 +288,9 @@ export default function App() {
       return;
     }
 
-    // STRICT: Guest without login is redirected directly to 2nd slide (Auth Portal)
-    navigateTo('auth');
+    // New users clicking Lost & Found or Exam Management go to the Registration page first
+    rememberIntendedDestination(targetModule);
+    navigateTo('auth-register');
   };
 
   const handleMainAdminLogin = () => {
@@ -268,30 +324,28 @@ export default function App() {
     localStorage.removeItem('campus360_token');
     localStorage.removeItem('campus360_user');
     setCurrentUser(null);
-    setIntendedDestination(null);
+    rememberIntendedDestination(null);
     setLogoutError(logoutFailure);
     navigateTo('landing');
   };
 
   const canGoBack = currentPage !== 'landing';
 
-  // Guard for protected pages: all 3 core modules AND dashboards require verified login
-  const isProtectedPage = currentPage === 'dashboard'
-    || currentPage === 'faculty-dashboard'
-    || currentPage === 'admin-dashboard'
-    || currentPage === 'module-admin-dashboard'
-    || currentPage === 'navigation'
-    || currentPage === 'lost-found'
-    || currentPage === 'exams';
+  // Guard for protected pages: Indoor Navigation is open directly; Lost & Found, Exam Management, and dashboards require login
+  const isProtectedPage = protectedTargets.includes(currentPage);
 
   useEffect(() => {
     if (isProtectedPage && !currentUser) {
-      // Remember requested module if applicable
-      if (['navigation', 'lost-found', 'exams'].includes(currentPage)) {
-        setIntendedDestination(currentPage);
+      if (['lost-found', 'exams'].includes(currentPage)) {
+        rememberIntendedDestination(currentPage);
       }
-      // Without register/login, redirect directly to 2nd slide (Auth Portal)
-      navigateTo('auth');
+      setNavParams(null);
+      setHistory((prev) => {
+        const cleaned = prev.filter((p, idx) => !(idx === prev.length - 1 && protectedTargets.includes(p)));
+        return cleaned[cleaned.length - 1] === 'auth-register' ? cleaned : [...cleaned, 'auth-register'];
+      });
+      setCurrentPage('auth-register');
+      window.history.replaceState({ page: 'auth-register' }, '', '#auth-register');
     } else if (currentPage === 'module-admin-dashboard' && !hasModuleAdminAccess(currentUser)) {
       navigateTo(currentUser?.role === 'faculty' || currentUser?.role === 'teacher' ? 'faculty-dashboard' : 'dashboard');
     } else if (currentUser?.role === 'faculty' && currentPage === 'dashboard' && !hasModuleAdminAccess(currentUser)) {
@@ -316,7 +370,12 @@ export default function App() {
       {/* Top Navbar with integrated Back button */}
       <Navbar 
         currentPage={currentPage}
-        setCurrentPage={navigateTo}
+        setCurrentPage={(pageId, params) => {
+          if ((currentPage === 'landing' || currentPage === 'navigation') && (pageId === 'auth-login' || pageId === 'auth-register')) {
+            rememberIntendedDestination(null);
+          }
+          navigateTo(pageId, params);
+        }}
         currentUser={currentUser}
         visualTheme={visualTheme}
         onVisualThemeChange={setVisualTheme}
@@ -334,7 +393,7 @@ export default function App() {
             Your browser session was cleared, but the server could not confirm logout: {logoutError}
           </div>
         )}
-        {/* LANDING PAGE: Clicking "Get Started" or any module card requires register/login (shows 2nd slide) */}
+        {/* LANDING PAGE: Indoor Navigation opens directly; Lost & Found and Exam Management route guests through Registration -> Login */}
         {currentPage === 'landing' && (
           <LandingPage 
             currentUser={currentUser}
@@ -348,6 +407,7 @@ export default function App() {
         {(currentPage === 'auth' || currentPage === 'auth-register' || currentPage === 'auth-login') && (
           <AuthPortal 
             initialMode={currentPage === 'auth-login' ? 'login' : currentPage === 'auth-register' ? 'register' : 'welcome'}
+            intendedModule={intendedDestination}
             onAuthSuccess={handleAuthSuccess}
             onBack={goBack}
           />
@@ -414,7 +474,7 @@ export default function App() {
         )}
 
         {/* LOST & FOUND */}
-        {currentPage === 'lost-found' && (
+        {currentPage === 'lost-found' && currentUser && (
           <LostFound 
             currentUser={currentUser}
             onBack={goBack}
@@ -422,7 +482,7 @@ export default function App() {
         )}
 
         {/* EXAM SYSTEM / EXAM UPDATES */}
-        {currentPage === 'exams' && (
+        {currentPage === 'exams' && currentUser && (
           <ExamSystem 
             currentUser={currentUser}
             onNavigate={(pageId, params) => navigateTo(pageId, params)}

@@ -200,6 +200,7 @@ function EmailValidationFeedback({ email, onApplySuggestion }) {
 export default function AuthPortal({
   initialTab,
   initialMode = 'register',
+  intendedModule = null,
   mainAdminOnly = false,
   onAuthSuccess,
   onBack,
@@ -211,6 +212,16 @@ export default function AuthPortal({
     if (initialMode === 'login') return 'login';
     return 'register';
   });
+
+  useEffect(() => {
+    if (mainAdminOnly) {
+      setActiveTab('login');
+    } else if (initialMode === 'login') {
+      setActiveTab('login');
+    } else if (initialMode === 'register') {
+      setActiveTab('register');
+    }
+  }, [initialMode, mainAdminOnly]);
 
   // Common Selected Role: 'student', 'faculty', 'admin' (persists across tab switches)
   const [selectedRole, setSelectedRole] = useState(mainAdminOnly ? 'admin' : 'student');
@@ -888,6 +899,17 @@ export default function AuthPortal({
           <div className="text-[10px] text-slate-400 mt-0.5">
             Government Engineering College, Mosalehosahalli, Hassan
           </div>
+          {intendedModule && !mainAdminOnly && (
+            <div className="mt-3 inline-flex items-center justify-center gap-2 rounded-xl border border-cyan-400/35 bg-cyan-950/35 px-3 py-1.5 text-[11px] font-medium text-cyan-200">
+              <Sparkles className="w-3.5 h-3.5 text-cyan-300 flex-shrink-0" />
+              <span>
+                Register &amp; login to access{' '}
+                <strong className="text-white">
+                  {intendedModule === 'lost-found' ? 'Lost & Found' : 'Exam Management System'}
+                </strong>
+              </span>
+            </div>
+          )}
         </div>
 
         {/* 2. Two Separate Tabs: LOGIN & REGISTER (On the same page) */}
