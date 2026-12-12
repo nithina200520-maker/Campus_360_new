@@ -7,7 +7,6 @@ import FacultyDashboard from './components/FacultyDashboard';
 import AdminDashboard from './components/AdminDashboard';
 import CampusNavigation from './components/CampusNavigation';
 import LostFound from './components/LostFound';
-import SmartCanteen from './components/SmartCanteen';
 import ExamSystem from './components/ExamSystem';
 import ThreeCanvasBackground from './components/ThreeCanvasBackground';
 import ModuleAdminDashboard from './components/ModuleAdminDashboard';
@@ -92,7 +91,7 @@ export default function App() {
       const hash = window.location.hash.replace('#', '');
       
       const protectedPages = [
-        'navigation', 'lost-found', 'canteen', 'exams',
+        'navigation', 'lost-found', 'exams',
         'dashboard', 'faculty-dashboard', 'admin-dashboard', 'module-admin-dashboard'
       ];
 
@@ -276,20 +275,19 @@ export default function App() {
 
   const canGoBack = currentPage !== 'landing';
 
-  // Guard for protected pages: all 4 modules AND dashboards require verified login
+  // Guard for protected pages: all 3 core modules AND dashboards require verified login
   const isProtectedPage = currentPage === 'dashboard'
     || currentPage === 'faculty-dashboard'
     || currentPage === 'admin-dashboard'
     || currentPage === 'module-admin-dashboard'
     || currentPage === 'navigation'
     || currentPage === 'lost-found'
-    || currentPage === 'canteen'
     || currentPage === 'exams';
 
   useEffect(() => {
     if (isProtectedPage && !currentUser) {
       // Remember requested module if applicable
-      if (['navigation', 'lost-found', 'canteen', 'exams'].includes(currentPage)) {
+      if (['navigation', 'lost-found', 'exams'].includes(currentPage)) {
         setIntendedDestination(currentPage);
       }
       // Without register/login, redirect directly to 2nd slide (Auth Portal)
@@ -418,14 +416,6 @@ export default function App() {
         {/* LOST & FOUND */}
         {currentPage === 'lost-found' && (
           <LostFound 
-            currentUser={currentUser}
-            onBack={goBack}
-          />
-        )}
-
-        {/* SMART CANTEEN */}
-        {currentPage === 'canteen' && (
-          <SmartCanteen 
             currentUser={currentUser}
             onBack={goBack}
           />

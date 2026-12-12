@@ -227,9 +227,9 @@ def login():
             # Flash role-specific welcome message
             if user.role == 'teacher':
                 if user.is_verified:
-                    flash(f"Welcome Dr./Prof. {user.full_name}! Faculty status verified - Teacher-First Priority is ACTIVE.", "success")
+                    flash(f"Welcome Dr./Prof. {user.full_name}! Verified Faculty account signed in.", "success")
                 else:
-                    flash(f"Welcome {user.full_name}! Your teacher account is awaiting Main Admin verification for canteen priority.", "warning")
+                    flash(f"Welcome {user.full_name}! Your teacher account is awaiting Main Admin verification.", "warning")
             else:
                 flash(f"Welcome back, {user.full_name}! Signed in as [{user.role.replace('_', ' ').title()}].", "success")
 
@@ -240,8 +240,6 @@ def login():
             # Role-based landing redirects
             if user.role == 'main_admin':
                 return redirect(url_for('admin.dashboard'))
-            elif user.role == 'canteen_admin' or user.admin_scope == 'canteen':
-                return redirect(url_for('canteen_admin.dashboard'))
             elif user.admin_scope == 'lost_found':
                 return redirect(url_for('admin.manage_lost_found'))
             elif user.admin_scope == 'navigation':
@@ -264,7 +262,7 @@ def login():
 def register():
     """
     Role-specific registration for Students, Teachers, and Visitors.
-    Security: Never allows public registration to create Main Admin or Canteen Admin accounts.
+    Security: Never allows public registration to create Main Admin accounts.
     Teacher verification: Teacher accounts default to is_verified=False pending Main Admin approval.
     """
     if session.get('user_id'):
@@ -286,8 +284,8 @@ def register():
 
         # Administrative access must be explicitly assigned by Main Admin.
         admin_roles = {
-            'admin', 'main_admin', 'canteen_admin', 'lost_found_admin',
-            'navigation_admin', 'lost_found', 'navigation', 'canteen'
+            'admin', 'main_admin', 'lost_found_admin',
+            'navigation_admin', 'lost_found', 'navigation',
         }
         if role in admin_roles:
             AuditLog.log(
@@ -515,7 +513,7 @@ def profile():
 THEME_CHOICES = ('light', 'dark')
 ACCENT_CHOICES = ('cyan', 'violet', 'emerald', 'amber')
 MOTION_CHOICES = ('full', 'calm')
-NOTIF_MODULES = ('lost_found', 'canteen', 'exam', 'other')
+NOTIF_MODULES = ('lost_found', 'exam', 'other')
 
 @auth_bp.route('/settings', methods=['GET', 'POST'])
 @login_required
@@ -588,12 +586,11 @@ def settings():
 @login_required
 def export_data():
     """GDPR-style download of everything the portal holds about the signed-in user."""
-    from app.models import LostFoundItem, LostFoundClaim, LostFoundMatch, Notification, CanteenOrder
+    from app.models import LostFoundItem, LostFoundClaim, LostFoundMatch, Notification
     user = get_current_user()
 
     reports = LostFoundItem.query.filter_by(user_id=user.id).order_by(LostFoundItem.id.desc()).all()
     claims = LostFoundClaim.query.filter_by(claimant_id=user.id).all()
-    orders = CanteenOrder.query.filter_by(user_id=user.id).order_by(CanteenOrder.id.desc()).all()
     notes = Notification.query.filter_by(user_id=user.id).order_by(Notification.created_at.desc()).all()
     my_ids = [r.id for r in reports]
     matches = LostFoundMatch.query.filter(
@@ -629,10 +626,6 @@ def export_data():
             {'id': m.id, 'lost_item_id': m.lost_item_id, 'found_item_id': m.found_item_id,
              'status': m.status, 'similarity': m.similarity_score, 'composite': m.composite_score}
             for m in matches],
-        'canteen_orders': [
-            {'id': o.id, 'order_code': getattr(o, 'order_code', None), 'status': o.status,
-             'total': getattr(o, 'total_amount', None), 'created_at_utc': iso(o.created_at)}
-            for o in orders],
         'notifications': [
             {'id': n.id, 'category': n.category, 'title': n.title, 'message': n.message,
              'is_read': n.is_read, 'created_at_utc': iso(n.created_at)}
@@ -677,8 +670,6 @@ def quick_switch(role):
             return redirect(next_url)
         if role == 'main_admin':
             return redirect(url_for('admin.dashboard'))
-        elif role == 'canteen_admin':
-            return redirect(url_for('canteen_admin.dashboard'))
         return redirect(url_for('main.index'))
     else:
         flash(f"Seed user with role '{role}' not found. Please run init_db.py.", "warning")

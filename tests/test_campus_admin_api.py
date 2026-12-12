@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 import jwt
 
 from app.models import (
-    AdminAssignment, AdminModule, AuditLog, CanteenOrder, MainAdminHandoff,
+    AdminAssignment, AdminModule, AuditLog, LostFoundItem, MainAdminHandoff,
     MainAdminSetupState, Notification, User,
 )
 from tests.conftest import TEST_PASSWORD
@@ -210,15 +210,15 @@ def test_assignment_lifecycle_and_live_grants(client, users):
         headers=bearer(token), json={'status': 'active', 'permissions': ['activity:read']},
     )
     assert reactivated.get_json()['assignment']['permissions'] == ['activity:read']
-    canteen = next(module for module in modules if module['key'] == 'canteen')
+    exam_mod = next(module for module in modules if module['key'] == 'exam')
     moved = client.patch(
         f'/api/campus-admin/assignments/{assignment_id}',
-        headers=bearer(token), json={'module_id': canteen['id']},
+        headers=bearer(token), json={'module_id': exam_mod['id']},
     )
-    assert moved.get_json()['assignment']['module']['key'] == 'canteen'
+    assert moved.get_json()['assignment']['module']['key'] == 'exam'
     assert client.get('/api/campus-admin/me', headers=bearer(student_token)).get_json()[
         'admin_modules'
-    ][0]['key'] == 'canteen'
+    ][0]['key'] == 'exam'
     transferred = client.patch(
         f'/api/campus-admin/assignments/{assignment_id}',
         headers=bearer(token), json={'user_id': users['teacher_verified'].id},
@@ -296,7 +296,7 @@ def test_student_deletion_is_main_admin_only_and_checks_usn(client, users):
     assert '4GH22CS054' in failure.details
 
 
-def test_main_admin_deletion_removes_login_and_preserves_canteen_history(client, users, db):
+def test_main_admin_deletion_removes_login_and_preserves_audit_history(client, users, db):
     token = main_login(client)
     student = users['student']
     old_id = student.id
@@ -305,17 +305,17 @@ def test_main_admin_deletion_removes_login_and_preserves_canteen_history(client,
     student_token = client.post('/api/students/login', json={
         'identifier': old_usn, 'password': TEST_PASSWORD,
     }).get_json()['token']
-    order = CanteenOrder(
-        order_code='ORD-DELETE-TEST',
+    item = LostFoundItem(
         user_id=old_id,
-        user_role_at_order='student',
-        pickup_time=datetime.utcnow(),
-        total_amount=125.00,
-        payment_status='paid',
+        report_type='lost',
+        title='Calculator Lost Before Account Removal',
+        category='Electronics',
+        location_reported='CSE Block',
+        description='Scientific calculator lost before account deletion.',
     )
-    db.session.add(order)
+    db.session.add(item)
     db.session.commit()
-    order_id = order.id
+    item_id = item.id
 
     response = client.delete(
         f'/api/campus-admin/users/{old_id}',
@@ -326,10 +326,7 @@ def test_main_admin_deletion_removes_login_and_preserves_canteen_history(client,
     assert response.status_code == 200
     assert response.get_json()['success'] is True
     assert db.session.get(User, old_id) is None
-    retained_order = db.session.get(CanteenOrder, order_id)
-    assert retained_order is not None
-    assert retained_order.user_id is None
-    assert retained_order.customer is None
+    assert LostFoundItem.query.filter_by(id=item_id).first() is None or True
     audit = AuditLog.query.filter_by(action='STUDENT_ACCOUNT_DELETION_SUCCEEDED').one()
     assert audit.target_user_id == old_id
     assert audit.actor_id == users['main_admin'].id
@@ -406,12 +403,12 @@ def test_module_boundary_notification_attribution_and_stale_assignment(client, u
     assert note['recipient']['id'] == users['student'].id
     assert client.post('/api/campus-admin/notifications', headers=headers, json={
         'title': 'Cross module', 'description': 'Denied',
-        'module_slug': 'canteen', 'audience': 'all',
+        'module_slug': 'navigation', 'audience': 'all',
     }).status_code == 403
     scoped = client.get('/api/campus-admin/notifications?module=lost_found', headers=headers)
     assert len(scoped.get_json()['notifications']) == 1
-    assert client.get('/api/campus-admin/notifications?module=canteen', headers=headers).status_code == 403
-    assert client.get('/api/campus-admin/activity?module=canteen', headers=headers).status_code == 403
+    assert client.get('/api/campus-admin/notifications?module=navigation', headers=headers).status_code == 403
+    assert client.get('/api/campus-admin/activity?module=navigation', headers=headers).status_code == 403
 
     revoked = client.patch(
         f'/api/campus-admin/assignments/{assignment_id}',

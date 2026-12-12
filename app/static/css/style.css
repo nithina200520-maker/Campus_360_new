@@ -395,15 +395,6 @@ main {
   background: #fdf2f4;
 }
 
-/* Canteen Menu & Order Items */
-.food-card-img {
-  height: 160px;
-  width: 100%;
-  object-fit: cover;
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
-}
-
 .price-tag {
   font-size: 1.35rem;
   font-weight: 800;

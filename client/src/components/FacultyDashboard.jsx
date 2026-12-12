@@ -10,7 +10,6 @@ import {
   Building2,
   Briefcase,
   FlaskConical,
-  Utensils,
   Compass,
   Box,
   ArrowRight,
@@ -22,7 +21,6 @@ import {
   Calendar,
   Sparkles,
   ShieldCheck,
-  Coffee,
   CheckCircle2,
   Megaphone,
   LogOut,
@@ -226,13 +224,11 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
     if (modId === 'campus') onNavigate('navigation');
     else if (modId === 'exam') onNavigate('exams');
     else if (modId === 'lost-found') onNavigate('lost-found');
-    else if (modId === 'canteen') onNavigate('canteen');
   };
 
   const stats = [
     { label: "Assigned Labs", count: 2, icon: FlaskConical, color: "text-amber-400", border: "border-amber-500/40" },
     { label: "Classes Today", count: 3, icon: BookOpen, color: "text-cyan-400", border: "border-cyan-500/40" },
-    { label: "Canteen Fast-Track", count: "Active", icon: Utensils, color: "text-green-400", border: "border-green-500/40" },
     { label: "Consultations", count: 4, icon: Calendar, color: "text-blue-400", border: "border-blue-500/40" },
   ];
 
@@ -295,52 +291,33 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
 
               <button
                 onClick={() => onNavigate('navigation')}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
+                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
               >
-                <div className="flex items-center gap-2.5">
-                  <Compass className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform" />
-                  <span>Campus Navigation</span>
-                </div>
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/30 text-amber-300">3D</span>
+                <Compass className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform" />
+                <span>Campus Navigation</span>
               </button>
 
-              {/* Sub-feature directly under Campus Navigation */}
-              <div className="ml-5 pl-3 border-l border-amber-500/30">
-                <button
-                  onClick={() => onNavigate('exams')}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-amber-200/90 hover:text-white hover:bg-amber-500/10 transition-all cursor-pointer group"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
-                    <GraduationCap className="w-3.5 h-3.5 text-amber-400 group-hover:scale-110 transition-transform" />
-                    <span>Exam Management</span>
-                  </div>
-                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/30 text-amber-300">
-                    {isExamAdmin ? 'Admin' : 'Sub'}
-                  </span>
-                </button>
-              </div>
-
               <button
-                onClick={() => onNavigate('canteen')}
+                onClick={() => onNavigate('exams')}
                 className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
               >
                 <div className="flex items-center gap-2.5">
-                  <Coffee className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform" />
-                  <span>Smart Canteen</span>
+                  <GraduationCap className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform" />
+                  <span>Exam Management</span>
                 </div>
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/30 text-amber-300">Priority</span>
+                {isExamAdmin && (
+                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/30 text-amber-300">
+                    Admin
+                  </span>
+                )}
               </button>
 
               <button
                 onClick={() => onNavigate('lost-found')}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
+                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
               >
-                <div className="flex items-center gap-2.5">
-                  <Box className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform" />
-                  <span>Lost &amp; Found Review</span>
-                </div>
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-950 border border-amber-500/30 text-amber-300">Verify</span>
+                <Box className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform" />
+                <span>Lost &amp; Found Review</span>
               </button>
 
               {hasModuleAdmin && (
@@ -436,8 +413,8 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
             </div>
           </div>
 
-          {/* 4 Stat Cards Row */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {/* 3 Stat Cards Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {stats.map((s, idx) => {
               const Icon = s.icon;
               return (
@@ -461,30 +438,30 @@ export default function FacultyDashboard({ currentUser, onNavigate, onLogout, on
             })}
           </div>
 
-          {/* Quick Access Modules (3 Core Modules; Exam Management lives inside Campus Navigation) */}
+          {/* Quick Access Modules (3 Core Modules) */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Tilt3DFacultyCard
-              onClick={() => onNavigate('canteen')}
+              onClick={() => onNavigate('exams')}
               className="group cursor-pointer p-5 rounded-3xl bg-[#09162e]/85 backdrop-blur-md border border-amber-400/50 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_30px_rgba(245,158,11,0.4)] transition-all flex flex-col justify-between text-left"
             >
               <div>
                 <div className="flex justify-between items-start mb-3">
                   <div className="w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-amber-300 group-hover:scale-110 transition-all">
-                    <Coffee className="w-6 h-6 text-amber-300" />
+                    <GraduationCap className="w-6 h-6 text-amber-300" />
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-950/80 border border-amber-400/30 text-amber-300">
-                    Express Dining
+                    Exam Cell
                   </span>
                 </div>
                 <h3 className="text-base font-bold text-white mb-1 group-hover:text-amber-300 transition-colors">
-                  Faculty Priority Dining
+                  Exam Management System
                 </h3>
                 <p className="text-xs text-slate-300 mb-4 leading-relaxed">
-                  Fast-track kitchen queue, staff lounge delivery, and high-tea pre-orders with zero wait times.
+                  Manage exam timetables, seating allocations, invigilation schedules, and branch notices.
                 </p>
               </div>
               <div className="flex items-center justify-between pt-3 border-t border-amber-500/20 text-xs font-bold text-amber-300">
-                <span>Order Priority Meal</span>
+                <span>Open Exam System</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </div>
             </Tilt3DFacultyCard>

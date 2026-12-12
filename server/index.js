@@ -527,7 +527,6 @@ app.get('/api/dashboard/student', authenticateToken, requireRole(['student']), (
     role: 'student',
     profile: req.user,
     stats: mockData.stats,
-    activeBookingsCount: mockData.bookings.filter(b => b.usn_or_id === req.user.usnOrId).length
   });
 });
 
@@ -539,8 +538,6 @@ app.get('/api/dashboard/faculty', authenticateToken, requireRole(['faculty', 'ad
     profile: req.user,
     teachingDepartment: req.user.department || 'Computer Science & Engineering',
     assignedClassrooms: ['Seminar Hall A', 'Lab - 1 (CSE Block)', 'Classroom 201'],
-    canteenPriorityActive: true,
-    activeVouchers: 2
   });
 });
 
@@ -767,52 +764,7 @@ app.post('/api/lost-found/:id/claim', (req, res) => {
 });
 
 // ==========================================
-// 5. SMART CANTEEN APIs
-// ==========================================
-app.get('/api/canteen/menu', (req, res) => {
-  const { category } = req.query;
-  let menu = mockData.canteenMenu;
-  if (category && category !== 'All') {
-    menu = menu.filter(m => m.category.toLowerCase() === category.toLowerCase());
-  }
-  res.json({ success: true, menu });
-});
-
-app.post('/api/canteen/book', (req, res) => {
-  const { items, totalAmount, date, timeSlot, userName, usn } = req.body;
-  const bookingCode = `CAN-${Math.floor(1000 + Math.random() * 9000)}`;
-  const booking = {
-    id: Date.now(),
-    booking_code: bookingCode,
-    user_name: userName || 'Student',
-    usn_or_id: usn || '4HG22CS045',
-    items: items || [],
-    total_amount: totalAmount || 0,
-    booking_date: date || '14 Oct 2026',
-    time_slot: timeSlot || '12:30 PM - 01:00 PM',
-    status: 'confirmed',
-    created_at: new Date().toISOString()
-  };
-  mockData.bookings.unshift(booking);
-  res.json({ success: true, message: 'Canteen slot reserved successfully!', booking });
-});
-
-app.get('/api/canteen/bookings', (req, res) => {
-  res.json({ success: true, bookings: mockData.bookings });
-});
-
-app.post('/api/canteen/refund', (req, res) => {
-  const { bookingCode, reason } = req.body;
-  const booking = mockData.bookings.find(b => b.booking_code === bookingCode);
-  if (booking) {
-    booking.status = 'refund_requested';
-    booking.refund_reason = reason;
-  }
-  res.json({ success: true, message: 'Refund request submitted for verification.' });
-});
-
-// ==========================================
-// 6. ANNOUNCEMENTS & CAMPUS FEEDS
+// 5. ANNOUNCEMENTS & CAMPUS FEEDS
 // ==========================================
 app.get('/api/announcements', (req, res) => {
   res.json({ success: true, announcements: mockData.announcements || [] });

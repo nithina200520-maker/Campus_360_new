@@ -5,11 +5,9 @@ import {
   Building2,
   CheckCircle2,
   Compass,
-  CreditCard,
-  Eye,
+  GraduationCap,
   MapPin,
   ShieldCheck,
-  UtensilsCrossed,
 } from 'lucide-react';
 
 export default function LandingPage({ onGetStarted, onMainAdminLogin, onNavigate, currentUser }) {
@@ -22,24 +20,24 @@ export default function LandingPage({ onGetStarted, onMainAdminLogin, onNavigate
   const services = [
     {
       id: 'navigation',
-      title: 'Campus Navigation & Route Finder',
+      title: 'Indoor Navigation',
       description: 'Explore the campus floor plan and find rooms, labs, offices and exam halls.',
-      action: 'Open campus map',
+      action: 'Open Indoor Navigation',
       Icon: MapPin,
     },
     {
       id: 'lost-found',
-      title: 'Lost & Found Center',
+      title: 'Lost and Found',
       description: 'Report an item, browse listings, and manage your campus claims.',
       action: 'Open Lost & Found',
       Icon: Box,
     },
     {
-      id: 'canteen',
-      title: 'Smart Canteen',
-      description: 'Browse the menu, pre-book meals and check your order status.',
-      action: 'Open Smart Canteen',
-      Icon: UtensilsCrossed,
+      id: 'exams',
+      title: 'Exam Management System',
+      description: 'Check exam schedules, hall seating allocations, and class timetables.',
+      action: 'Open Exam Management',
+      Icon: GraduationCap,
     },
   ];
 
@@ -51,7 +49,7 @@ export default function LandingPage({ onGetStarted, onMainAdminLogin, onNavigate
             <p className="gov-eyebrow">Smart Campus Management System</p>
             <h1 id="gov-hero-title">Campus <span className="gov-hero-brand"><span className="gov-hero-brand-text">360</span><MapPin className="gov-hero-location-icon" aria-hidden="true" /></span></h1>
             <p className="gov-hero-description">
-              AI-powered campus navigation, Lost &amp; Found, and Smart Canteen services.
+              AI-powered Indoor Navigation, Lost &amp; Found, and Exam Management System services.
             </p>
             <div className="gov-hero-actions">
               <button className="gov-button gov-button--primary" onClick={() => openModule('navigation')}>
@@ -62,10 +60,9 @@ export default function LandingPage({ onGetStarted, onMainAdminLogin, onNavigate
               </button>
             </div>
             <div className="gov-hero-features" aria-label="Campus 360 features">
-              <div><Eye size={21} /><strong>360° TOUR</strong><small>Virtual Campus Experience</small></div>
-              <div><MapPin size={21} /><strong>NAVIGATION</strong><small>Route Finder &amp; Map</small></div>
-              <div><CreditCard size={21} /><strong>LOST &amp; FOUND</strong><small>Claims &amp; Reporting</small></div>
-              <div><UtensilsCrossed size={21} /><strong>SMART CANTEEN</strong><small>Menu &amp; Meal Pre-booking</small></div>
+              <div><MapPin size={21} /><strong>INDOOR NAVIGATION</strong><small>360° Tour &amp; Route Map</small></div>
+              <div><Box size={21} /><strong>LOST &amp; FOUND</strong><small>Claims &amp; Reporting</small></div>
+              <div><GraduationCap size={21} /><strong>EXAM SYSTEM</strong><small>Schedules &amp; Hall Seating</small></div>
             </div>
           </div>
 
@@ -103,8 +100,8 @@ export default function LandingPage({ onGetStarted, onMainAdminLogin, onNavigate
                   <img src="/images/navigation/loss%20and%20found.jpeg" alt="Wallet holding lost and found cards" loading="lazy" />
                 </div>
               ) : (
-                <div className="gov-service-preview gov-canteen-preview">
-                  <img src="/images/navigation/smart%20canteen.jpeg" alt="South Indian dosa and idli meal" loading="lazy" />
+                <div className="gov-service-preview gov-exam-preview">
+                  <img src="/images/navigation/exam_management_banner.jpg" alt="Exam Management System banner showing schedule, performance tracking, and results" loading="lazy" />
                 </div>
               )}
               <button type="button" className="gov-service-action" onClick={() => openModule(id)}>

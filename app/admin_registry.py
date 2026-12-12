@@ -6,7 +6,6 @@ from app.models import AdminAssignment, AdminModule
 DEFAULT_ADMIN_MODULES = (
     ('lost_found', 'Lost & Found', 'Lost and found reports, claims, and returns'),
     ('navigation', 'Campus Navigation', 'Campus map and navigation content'),
-    ('canteen', 'Smart Canteen', 'Canteen menu and order operations'),
     ('exam', 'Exam Management System', 'Exam schedules, room allocations, timetables, and notifications'),
 )
 

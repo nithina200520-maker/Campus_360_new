@@ -6,10 +6,8 @@ from app import create_app
 from app.database import db
 from app.models import (
     User, NavigationNode, NavigationEdge, CampusFloorPlan,
-    CanteenCategory, CanteenItem, CanteenOrder, CanteenOrderItem,
     LostFoundItem, LostFoundMatch, AuditLog
 )
-from app.utils.qr_generator import generate_order_qr
 from app.utils.image_matcher import extract_image_features
 
 def seed_database():
@@ -24,15 +22,8 @@ def seed_database():
             print("Database already contains data. Skipping initial seeding.")
             return
 
-        print("Seeding baseline user accounts across all 5 roles...")
+        print("Seeding baseline user accounts...")
         users = [
-            User(
-                full_name="Canteen Supervisor",
-                email="canteen@gechassan.ac.in",
-                role="canteen_admin",
-                department="Campus Canteen Services",
-                phone="+91 98450 22002"
-            ),
             User(
                 full_name="Sneha Patil (Student)",
                 email="student@gechassan.ac.in",
@@ -58,7 +49,6 @@ def seed_database():
 
         passwords = {
             "admin@gechassan.ac.in": "Admin@123",
-            "canteen@gechassan.ac.in": "Canteen@123",
             "teacher@gechassan.ac.in": "Teacher@123",
             "student@gechassan.ac.in": "Student@123",
             "visitor@gechassan.ac.in": "Visitor@123"
@@ -295,86 +285,6 @@ def seed_database():
             db.session.add(CampusFloorPlan(**spec))
         db.session.commit()
         print("Phase 3 sample classrooms, HOD offices, corridors, staircases and floor plans seeded.")
-
-        print("Seeding Canteen menu categories and items...")
-        cat_bf = CanteenCategory(name="South Indian Breakfast", display_order=1)
-        cat_lunch = CanteenCategory(name="Lunch & Meals", display_order=2)
-        cat_bev = CanteenCategory(name="Beverages", display_order=3)
-        cat_snack = CanteenCategory(name="Snacks & Quick Bites", display_order=4)
-
-        db.session.add_all([cat_bf, cat_lunch, cat_bev, cat_snack])
-        db.session.commit()
-
-        canteen_items = [
-            CanteenItem(
-                category_id=cat_bf.id,
-                name="Crispy Masala Dosa",
-                description="Golden roasted dosa served with potato masala, coconut chutney, and sambar.",
-                price=45.00,
-                stock_quantity=60,
-                preparation_time_mins=8,
-                photo_url="/static/images/food_dosa.jpg"
-            ),
-            CanteenItem(
-                category_id=cat_bf.id,
-                name="Steamed Idli & Medu Vada Combo",
-                description="Two fluffy steamed rice idlis with one crispy medu vada and hot sambar.",
-                price=40.00,
-                stock_quantity=50,
-                preparation_time_mins=5,
-                photo_url="/static/images/food_idli.jpg"
-            ),
-            CanteenItem(
-                category_id=cat_lunch.id,
-                name="South Indian Thali Meal",
-                description="Steamed rice, sambar, rasam, palya (veg curry), curd, papad, and pickle.",
-                price=65.00,
-                stock_quantity=80,
-                preparation_time_mins=10,
-                photo_url="/static/images/food_meals.jpg"
-            ),
-            CanteenItem(
-                category_id=cat_lunch.id,
-                name="Veg Fried Rice with Gobi Manchurian",
-                description="Wok-tossed basmati rice with crunchy vegetables and dry gobi manchurian.",
-                price=70.00,
-                stock_quantity=45,
-                preparation_time_mins=12,
-                photo_url="/static/images/food_friedrice.jpg"
-            ),
-            CanteenItem(
-                category_id=cat_bev.id,
-                name="Authentic Filter Coffee",
-                description="Freshly brewed aromatic South Indian chicory blend with frothy milk.",
-                price=15.00,
-                stock_quantity=100,
-                preparation_time_mins=3,
-                photo_url="/static/images/food_coffee.jpg"
-            ),
-            CanteenItem(
-                category_id=cat_bev.id,
-                name="Fresh Mint Lemon Juice",
-                description="Chilled hydrating lemonade with crushed fresh mint leaves and rock salt.",
-                price=20.00,
-                stock_quantity=70,
-                preparation_time_mins=3,
-                photo_url="/static/images/food_juice.jpg"
-            ),
-            CanteenItem(
-                category_id=cat_snack.id,
-                name="Hot Samosa with Mint Chutney (2 pcs)",
-                description="Crispy golden pastry stuffed with spiced potatoes and green peas.",
-                price=25.00,
-                stock_quantity=60,
-                preparation_time_mins=4,
-                photo_url="/static/images/food_samosa.jpg"
-            )
-        ]
-
-        for item in canteen_items:
-            db.session.add(item)
-        db.session.commit()
-        print("Canteen menu items seeded.")
 
         print("Seeding sample Lost & Found items...")
         admin_user = User.query.filter_by(role='main_admin').first()

@@ -8,8 +8,7 @@ from flask import render_template, request, redirect, url_for, flash, current_ap
 from app.blueprints.admin import admin_bp
 from app.models import (
     User, NavigationNode, NavigationEdge, CampusFloorPlan, LostFoundItem, LostFoundClaim,
-    Notification, CanteenCategory, CanteenItem, CanteenOrder, CanteenOrderItem,
-    Payment, Refund, AuditLog, ExamSchedule, AdminAssignment, AdminModule,
+    Notification, AuditLog, ExamSchedule, AdminAssignment, AdminModule,
 )
 from app.admin_registry import default_permissions_for_module, seed_default_modules
 from app.database import db
@@ -111,7 +110,7 @@ def _save_navigation_photo(file):
 @admin_bp.route('/dashboard')
 @role_required('main_admin')
 def dashboard():
-    """Main Admin master command center controlling all 3 modules."""
+    """Main Admin master command center controlling Navigation, Lost & Found, and Exam Management."""
     user = get_current_user()
 
     total_users = User.query.count()
@@ -120,18 +119,11 @@ def dashboard():
     total_edges = NavigationEdge.query.count()
     total_lf_items = LostFoundItem.query.count()
     open_lf_items = LostFoundItem.query.filter_by(status='open').count()
-    total_orders = CanteenOrder.query.count()
-    total_revenue = db.session.query(db.func.sum(CanteenOrder.total_amount)).filter_by(payment_status='paid').scalar() or 0.0
 
-    # PHASE 8: unified cross-module indicators (all computed live from the DB)
+    # Unified cross-module indicators (all computed live from the DB)
     published_nodes = NavigationNode.query.filter_by(is_published=True).count()
     pending_claims = LostFoundClaim.query.filter_by(status='pending').count()
-    refunds_open = Refund.query.filter(Refund.status.in_(('requested', 'processing', 'failed'))).count()
-    payments_captured = float(db.session.query(db.func.sum(Payment.amount)).filter(
-        Payment.status.in_(('succeeded', 'partially_refunded'))).scalar() or 0.0)
-    low_stock_items = CanteenItem.query.filter(
-        CanteenItem.is_available.is_(True), CanteenItem.stock_quantity <= 5).count()
-    priority_orders = CanteenOrder.query.filter_by(is_priority=True).count()
+    exam_schedules_total = ExamSchedule.query.count()
 
     recent_audits = AuditLog.query.order_by(AuditLog.created_at.desc()).limit(10).all()
     recent_users = User.query.order_by(User.created_at.desc()).limit(6).all()
@@ -144,15 +136,9 @@ def dashboard():
         "total_edges": total_edges,
         "total_lf_items": total_lf_items,
         "open_lf_items": open_lf_items,
-        "total_orders": total_orders,
-        "total_revenue": float(total_revenue),
-        # Phase 8 central control additions
         "published_nodes": published_nodes,
         "pending_claims": pending_claims,
-        "refunds_open": refunds_open,
-        "payments_captured": payments_captured,
-        "low_stock_items": low_stock_items,
-        "priority_orders": priority_orders,
+        "exam_schedules_total": exam_schedules_total,
     }
 
     return render_template(
@@ -281,7 +267,7 @@ def change_user_role(user_id):
     target_user = User.query.get_or_404(user_id)
     new_role = request.form.get('new_role')
     
-    if new_role in ['canteen_admin', 'teacher', 'student', 'visitor'] and target_user.role != 'main_admin':
+    if new_role in ['teacher', 'student', 'visitor'] and target_user.role != 'main_admin':
         old_role = target_user.role
         target_user.role = new_role
         if old_role != new_role:
@@ -315,7 +301,7 @@ def change_user_admin_scope(user_id):
     admin_user = get_current_user()
     target_user = User.query.get_or_404(user_id)
     scope = request.form.get('admin_scope', '').strip().lower()
-    valid_scopes = {'', 'lost_found', 'navigation', 'canteen'}
+    valid_scopes = {'', 'lost_found', 'navigation', 'exam'}
 
     if scope not in valid_scopes:
         flash("Invalid module admin role.", "danger")
@@ -373,58 +359,6 @@ def change_user_admin_scope(user_id):
     )
     flash(f"Module admin access updated for {target_user.full_name}.", "success")
     return redirect(request.referrer or url_for('admin.users_list'))
-
-@admin_bp.route('/create-canteen-admin', methods=['GET', 'POST'])
-@role_required('main_admin')
-def create_canteen_admin():
-    """Main Admin capability to create dedicated Canteen Admin accounts."""
-    admin_user = get_current_user()
-
-    if request.method == 'POST':
-        full_name = request.form.get('full_name', '').strip()
-        email = request.form.get('email', '').strip().lower()
-        password = request.form.get('password', '')
-        department = request.form.get('department', 'Campus Dining & Canteen Operations').strip()
-        phone = request.form.get('phone', '').strip()
-
-        if not full_name or not email or not password:
-            flash("All fields are required to provision a Canteen Admin.", "warning")
-            return render_template('admin/create_canteen_admin.html', user=admin_user)
-
-        if len(password) < 8:
-            flash("Password must be at least 8 characters long.", "warning")
-            return render_template('admin/create_canteen_admin.html', user=admin_user)
-
-        existing = User.query.filter_by(email=email).first()
-        if existing:
-            flash(f"An account with email '{email}' already exists.", "danger")
-            return render_template('admin/create_canteen_admin.html', user=admin_user)
-
-        canteen_admin = User(
-            full_name=full_name,
-            email=email,
-            role='canteen_admin',
-            department=department,
-            phone=phone,
-            is_verified=True,
-            is_active=True
-        )
-        canteen_admin.set_password(password)
-        db.session.add(canteen_admin)
-        db.session.commit()
-
-        AuditLog.log(
-            action='CANTEEN_ADMIN_CREATED',
-            module='ADMIN',
-            user_id=canteen_admin.id,
-            details=f"Main Admin '{admin_user.full_name}' provisioned Canteen Admin '{canteen_admin.email}'.",
-            ip_address=request.remote_addr
-        )
-
-        flash(f"Canteen Admin account successfully created for '{full_name}' ({email})!", "success")
-        return redirect(url_for('admin.users_list'))
-
-    return render_template('admin/create_canteen_admin.html', user=admin_user)
 
 @admin_bp.route('/audit-logs')
 @role_required('main_admin')
@@ -1200,89 +1134,10 @@ def lf_send_notification(user_id):
     flash(f"Notification sent to {target.full_name}.", "success")
     return redirect(url_for('admin.manage_lost_found'))
 
-# ---------------------------------------------------------------------------
-# PHASE 8: CENTRAL MAIN ADMIN DASHBOARD - CANTEEN CONSOLE + REPORTS
-# ---------------------------------------------------------------------------
-
-@admin_bp.route('/canteen')
-@role_required('main_admin')
-def manage_canteen():
-    """Main Admin canteen control center: accounts, menu & stock, orders with
-    teacher-priority visibility, gateway payment records, refund requests and complaints."""
-    user = get_current_user()
-    tab = request.args.get('tab', 'orders')
-
-    # --- Teacher and student orders (with priority + payment state) ---
-    order_query = CanteenOrder.query.order_by(CanteenOrder.created_at.desc())
-    status_f = request.args.get('status')
-    role_f = request.args.get('role')
-    if status_f:
-        order_query = order_query.filter_by(order_status=status_f)
-    if role_f:
-        order_query = order_query.filter_by(user_role_at_order=role_f)
-    orders = order_query.limit(100).all()
-
-    # --- Food items & stock (grouped by category) ---
-    categories = CanteenCategory.query.order_by(CanteenCategory.display_order.asc()).all()
-    items = CanteenItem.query.order_by(CanteenItem.name.asc()).all()
-    low_stock = [i for i in items if i.is_available and int(i.stock_quantity) <= 5]
-
-    # --- Payment records (Phase 7 gateway ledger) ---
-    payments = Payment.query.order_by(Payment.created_at.desc()).limit(100).all()
-
-    # --- Refund requests + complaint trail (all statuses, newest first) ---
-    refunds = Refund.query.order_by(Refund.created_at.desc()).limit(60).all()
-
-    # --- Canteen Admin accounts ---
-    canteen_admins = User.query.filter_by(role='canteen_admin').order_by(User.created_at.desc()).all()
-
-    stats = {
-        'orders_total': CanteenOrder.query.count(),
-        'orders_active': CanteenOrder.query.filter(
-            CanteenOrder.order_status.in_(('pending', 'placed', 'confirmed', 'preparing', 'ready'))).count(),
-        'priority_orders': CanteenOrder.query.filter_by(is_priority=True).count(),
-        'items_total': len(items),
-        'low_stock': len(low_stock),
-        'captured_total': float(db.session.query(db.func.sum(Payment.amount)).filter(
-            Payment.status.in_(('succeeded', 'partially_refunded'))).scalar() or 0.0),
-        'refunded_total': float(db.session.query(db.func.sum(Payment.refunded_amount)).scalar() or 0.0),
-        'refunds_open': Refund.query.filter(Refund.status.in_(('requested', 'processing', 'failed'))).count(),
-        'mismatch_payments': Payment.query.filter_by(confirm_mismatch=True).count(),
-    }
-
-    return render_template('admin/manage_canteen.html', user=user, tab=tab, orders=orders,
-                           categories=categories, items=items, low_stock=low_stock,
-                           payments=payments, refunds=refunds, canteen_admins=canteen_admins,
-                           stats=stats, current_status=status_f, current_role=role_f)
-
-@admin_bp.route('/canteen/item/<int:item_id>/update', methods=['POST'])
-@role_required('main_admin')
-def admin_update_canteen_item(item_id):
-    """Main Admin direct control of menu pricing, stock and availability."""
-    admin = get_current_user()
-    item = CanteenItem.query.get_or_404(item_id)
-
-    old = (float(item.price), int(item.stock_quantity), bool(item.is_available))
-    price = request.form.get('price', type=float)
-    stock = request.form.get('stock_quantity', type=int)
-    if price is not None and price >= 0:
-        item.price = price
-    if stock is not None and stock >= 0:
-        item.stock_quantity = stock
-    item.is_available = bool(request.form.get('is_available'))
-
-    db.session.commit()
-    AuditLog.log(action='CANTEEN_ITEM_UPDATED_BY_MAIN_ADMIN', module='CANTEEN', user_id=admin.id,
-                 details=f"Item '{item.name}': price/stock/availability {old} -> "
-                         f"({float(item.price)}, {int(item.stock_quantity)}, {item.is_available}).",
-                 ip_address=request.remote_addr)
-    flash(f"Menu item '{item.name}' updated.", "success")
-    return redirect(request.referrer or url_for('admin.manage_canteen', tab='items'))
-
 @admin_bp.route('/reports')
 @role_required('main_admin')
 def reports():
-    """PHASE 8 statistics & charts computed live from the database - nothing hardcoded."""
+    """Institutional statistics & charts computed live from the database."""
     user = get_current_user()
     F = db.func
 
@@ -1303,60 +1158,25 @@ def reports():
         'lf_total': count(LostFoundItem.query),
         'lf_open': LostFoundItem.query.filter_by(status='open').count(),
         'lf_returned': LostFoundItem.query.filter_by(status='closed').count(),
-        'orders_total': count(CanteenOrder.query),
-        'orders_priority': CanteenOrder.query.filter_by(is_priority=True).count(),
-        'revenue_net': float(db.session.query(F.sum(CanteenOrder.total_amount)).filter(
-            CanteenOrder.payment_status.in_(('paid', 'partially_refunded'))).scalar() or 0.0)
-            - float(db.session.query(F.sum(Payment.refunded_amount)).scalar() or 0.0),
-        'refunds_succeeded': Refund.query.filter_by(status='succeeded').count(),
-    }
-
-    # ---- 14-day orders + revenue time series ----
-    since = datetime.utcnow().date() - timedelta(days=13)
-    day_keys = [(since + timedelta(days=i)) for i in range(14)]
-    orders_series = {d: 0 for d in day_keys}
-    revenue_series = {d: 0.0 for d in day_keys}
-    rows = db.session.query(
-        CanteenOrder.created_at, CanteenOrder.total_amount, CanteenOrder.payment_status).all()
-    for created, amount, pay_status in rows:
-        if created and created.date() in orders_series:
-            orders_series[created.date()] += 1
-            if pay_status in ('paid', 'partially_refunded'):
-                revenue_series[created.date()] += float(amount or 0)
-    time_series = {
-        'labels': [d.strftime('%d %b') for d in day_keys],
-        'orders': [orders_series[d] for d in day_keys],
-        'revenue': [round(revenue_series[d], 2) for d in day_keys],
+        'exam_total': count(ExamSchedule.query),
+        'exam_published': ExamSchedule.query.filter_by(status='published').count(),
     }
 
     # ---- categorical distributions (real group-bys) ----
-    order_status_counts = dict((s, CanteenOrder.query.filter_by(order_status=s).count())
-                               for s, _ in db.session.query(
-                                   CanteenOrder.order_status, F.count(CanteenOrder.id)
-                               ).group_by(CanteenOrder.order_status).all())
     role_counts = dict((r, User.query.filter_by(role=r).count())
                        for r, in db.session.query(User.role).distinct().all())
     lf_type_counts = {
         'lost': LostFoundItem.query.filter_by(report_type='lost').count(),
         'found': LostFoundItem.query.filter_by(report_type='found').count(),
     }
-    payment_status_counts = dict((st, Payment.query.filter_by(status=st).count())
-                                 for st, in db.session.query(Payment.status).distinct().all())
-
-    # ---- top 5 sold items by real line-item quantity ----
-    top_rows = db.session.query(
-        CanteenOrderItem.item_name, F.sum(CanteenOrderItem.quantity).label('qty')
-    ).join(CanteenOrder, CanteenOrder.id == CanteenOrderItem.order_id
-    ).group_by(CanteenOrderItem.item_name).order_by(sql_text('qty DESC')).limit(5).all()
-    top_items = {'labels': [r[0] for r in top_rows], 'quantities': [int(r[1] or 0) for r in top_rows]}
+    exam_dept_counts = dict((d or 'General', c) for d, c in db.session.query(
+        ExamSchedule.department, F.count(ExamSchedule.id)
+    ).group_by(ExamSchedule.department).all())
 
     charts = {
-        'timeSeries': time_series,
-        'orderStatus': order_status_counts,
         'userRoles': role_counts,
         'lfTypes': lf_type_counts,
-        'paymentStatus': payment_status_counts,
-        'topItems': top_items,
+        'examDepts': exam_dept_counts,
     }
 
     return render_template('admin/reports.html', user=user, kpi=kpi, charts=charts)

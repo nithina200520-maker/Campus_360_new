@@ -5,7 +5,6 @@ from app.models import User, AuditLog
 ADMIN_ROLE_SCOPES = {
     'lost_found_admin': 'lost_found',
     'navigation_admin': 'navigation',
-    'canteen_admin': 'canteen',
 }
 
 def get_current_user():

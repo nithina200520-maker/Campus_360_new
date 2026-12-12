@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Compass, Box, UtensilsCrossed, Bell, User, LogOut, Shield, ChevronRight, ArrowLeft, LayoutDashboard, Briefcase, X, Check, CheckCircle2, MapPin, Trash2, GraduationCap, Menu } from 'lucide-react';
+import { Compass, Box, Bell, User, LogOut, Shield, ChevronRight, ArrowLeft, LayoutDashboard, Briefcase, X, Check, CheckCircle2, MapPin, Trash2, GraduationCap, Menu } from 'lucide-react';
 import { formatSystemDateTime, formatSystemTime } from '../utils/dateTime';
 import { fetchModuleNotifications, markNotificationsRead, parseNotificationPayload } from '../utils/notifications';
 
@@ -265,8 +265,6 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, visua
       setCurrentPage('exams');
     } else if (notif.moduleKey === 'lost-found' || String(notif.linkUrl || '').includes('lost-found')) {
       setCurrentPage('lost-found');
-    } else if (notif.moduleKey === 'canteen' || String(notif.linkUrl || '').includes('canteen')) {
-      setCurrentPage('canteen');
     } else if (notif.moduleKey === 'campus' || String(notif.linkUrl || '').includes('navigation')) {
       setCurrentPage('navigation');
     }
@@ -452,27 +450,14 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, visua
                 <Box className="w-4 h-4 text-cyan-400" />
                 Lost & Found
               </button>
-
-              <button
-                onClick={() => setCurrentPage('canteen')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-medium transition-all ${
-                  currentPage === 'canteen'
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 shadow-[0_0_15px_rgba(6,182,212,0.25)]'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <UtensilsCrossed className="w-4 h-4 text-cyan-400" />
-                Smart Canteen
-              </button>
             </>
           )}
           {!currentUser && currentPage === 'landing' && (
             <>
               {[
-                ['navigation', '360° Campus Tour'],
-                ['navigation', 'Campus Navigation'],
+                ['navigation', 'Indoor Navigation'],
                 ['lost-found', 'Lost & Found'],
-                ['canteen', 'Smart Canteen'],
+                ['exams', 'Exam Management'],
               ].map(([target, label], index) => (
                 <button key={`${target}-${index}`} onClick={() => onLandingStart?.(target)} className="gov-nav-link">
                   {label}
@@ -716,19 +701,15 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, visua
             <span>Campus Navigation</span>
           </button>
 
-          {/* Sub-point right below Campus Navigation */}
-          <div className="ml-5 pl-3 border-l border-cyan-500/30">
-            <button
-              onClick={() => { setCurrentPage('exams'); setShowMobileMenu(false); }}
-              className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
-                currentPage === 'exams' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40' : 'text-cyan-200/90 hover:bg-white/5'
-              }`}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0"></span>
-              <GraduationCap className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Exam Management</span>
-            </button>
-          </div>
+          <button
+            onClick={() => { setCurrentPage('exams'); setShowMobileMenu(false); }}
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition ${
+              currentPage === 'exams' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40' : 'text-slate-300 hover:bg-white/5'
+            }`}
+          >
+            <GraduationCap className="w-4 h-4 text-cyan-400" />
+            <span>Exam Management</span>
+          </button>
 
           <button
             onClick={() => { setCurrentPage('lost-found'); setShowMobileMenu(false); }}
@@ -738,16 +719,6 @@ export default function Navbar({ currentPage, setCurrentPage, currentUser, visua
           >
             <Box className="w-4 h-4 text-cyan-400" />
             <span>Lost &amp; Found</span>
-          </button>
-
-          <button
-            onClick={() => { setCurrentPage('canteen'); setShowMobileMenu(false); }}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition ${
-              currentPage === 'canteen' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40' : 'text-slate-300 hover:bg-white/5'
-            }`}
-          >
-            <UtensilsCrossed className="w-4 h-4 text-cyan-400" />
-            <span>Smart Canteen</span>
           </button>
         </div>
       )}

@@ -806,7 +806,6 @@ export function resolveNotificationModuleKey(originatingModule, category) {
   const cat = String(category || '').trim().toLowerCase();
   if (mod === 'exam' || cat === 'exam') return 'exam';
   if (mod === 'lost_found' || mod === 'lost-found') return 'lost-found';
-  if (mod === 'canteen' || cat === 'canteen') return 'canteen';
   if (mod === 'navigation' || mod === 'campus' || mod === 'campus_navigation' || cat === 'navigation' || cat === 'campus') return 'campus';
   if (['found', 'match', 'claim', 'return', 'admin', 'lost_found'].includes(cat)) return 'lost-found';
   return 'campus';
@@ -815,14 +814,12 @@ export function resolveNotificationModuleKey(originatingModule, category) {
 function defaultLinkForModule(moduleKey) {
   if (moduleKey === 'exam') return '/exams';
   if (moduleKey === 'lost-found') return '/lost-found';
-  if (moduleKey === 'canteen') return '/canteen';
   return '/navigation';
 }
 
 function defaultSenderForModule(moduleKey) {
   if (moduleKey === 'exam') return 'Exam Admin';
   if (moduleKey === 'lost-found') return 'Lost & Found Desk';
-  if (moduleKey === 'canteen') return 'Smart Canteen';
   return 'Campus Admin';
 }
 
@@ -895,7 +892,7 @@ export function getAllUserNotifications({ userId = null, role = 'all', unreadOnl
       .sort((a, b) => (b._sortMs - a._sortMs) || (b.id - a.id))
       .map(({ _sortMs, ...rest }) => rest);
 
-    const moduleKeys = ['campus', 'exam', 'lost-found', 'canteen'];
+    const moduleKeys = ['campus', 'exam', 'lost-found'];
     const moduleSummaries = {};
     for (const key of moduleKeys) {
       const items = allItems.filter((item) => item.moduleKey === key);

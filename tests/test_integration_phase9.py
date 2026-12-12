@@ -1,24 +1,20 @@
 """
-PHASE 9 TEST SUITE - Complete integration of all three modules.
+PHASE 9 TEST SUITE - Complete integration of campus modules.
 
 Proves the platform runs as ONE system: one authentication system, one shared
-backend, one shared database, one Main Admin dashboard, one restricted Canteen
-Admin dashboard, consistent roles/permissions that apply live, consistent
-notification components, a consistent responsive interface, and no duplicated
-implementations. Cross-module workflows are exercised end-to-end for the
-student, teacher and visitor experiences. All canteen payments remain in
-sandbox/test mode: no real money is transferred.
+backend, one shared database, one Main Admin dashboard, consistent roles and
+permissions that apply live, consistent notification components, a consistent
+responsive interface, and no duplicated implementations across Exam Management,
+Lost & Found, and Indoor Navigation.
 """
-import app.blueprints.canteen.routes as canteen_routes
 from app.database import db
 from app.models import (
-    AuditLog, CanteenCategory, CanteenItem, CanteenOrder, LostFoundItem,
-    Notification, NavigationEdge, NavigationNode, Payment, Refund, User,
+    AuditLog, ExamSchedule, LostFoundItem,
+    Notification, NavigationEdge, NavigationNode, User,
 )
 from tests.conftest import login
 
 ADMIN = "admin@gechassan.ac.in"
-CANTEEN_ADMIN = "canteen@gechassan.ac.in"
 STUDENT = "student@gechassan.ac.in"
 TEACHER_PENDING = "pending.teacher@gechassan.ac.in"
 VISITOR = "visitor@gechassan.ac.in"
@@ -38,27 +34,6 @@ def _seed_location(db, code, name, building="Block A", x=10, y=10, **kw):
     return node
 
 
-def _seed_menu(db, stock=50, price=45.00):
-    cat = CanteenCategory.query.first() or CanteenCategory(name="Breakfast", display_order=1)
-    db.session.add(cat)
-    db.session.commit()
-    item = CanteenItem(category_id=cat.id, name="Masala Dosa", description="Tasty dosa",
-                       price=price, stock_quantity=stock, preparation_time_mins=10)
-    db.session.add(item)
-    db.session.commit()
-    return item
-
-
-def _paid_order(client, monkeypatch, item, email=STUDENT, qty=1):
-    _login_as(client, email)
-    monkeypatch.setattr(canteen_routes, "generate_order_qr", lambda order, save_to_disk=True: None)
-    with client.session_transaction() as sess:
-        sess["canteen_cart"] = {str(item.id): qty}
-    resp = client.post("/canteen/checkout", data={"payment_method": "upi_simulation"})
-    assert resp.status_code == 302
-    return CanteenOrder.query.order_by(CanteenOrder.id.desc()).first()
-
-
 # ===================================================== one backend / one DB
 class TestSinglePlatformCore:
 
@@ -67,16 +42,17 @@ class TestSinglePlatformCore:
         bind = db.session.get_bind()
         assert bind is db.engine
         for model in (User, NavigationNode, NavigationEdge, LostFoundItem,
-                      CanteenOrder, CanteenItem, Payment, Refund,
-                      Notification, AuditLog):
+                      ExamSchedule, Notification, AuditLog):
             assert model.query.session.get_bind() is bind
-        for table in ("navigation_nodes", "lost_found_items", "canteen_orders",
-                      "payments", "refunds", "notifications", "audit_logs", "users"):
+        for table in ("navigation_nodes", "lost_found_items", "exam_schedules",
+                      "notifications", "audit_logs", "users"):
             assert table in db.metadata.tables
+        for removed in ("canteen_orders", "canteen_items", "payments", "refunds"):
+            assert removed not in db.metadata.tables
 
     def test_single_backend_app_registers_all_blueprints_once(self, app):
         names = sorted(app.blueprints.keys())
-        assert names == ["admin", "api_auth", "auth", "canteen", "canteen_admin", "lost_found",
+        assert names == ["admin", "api_auth", "auth", "campus_admin", "lost_found",
                          "main", "navigation", "notifications"]
         # No duplicated implementations: every URL path is owned by exactly one
         # endpoint (one page, one handler - across the entire unified platform).
@@ -92,7 +68,7 @@ class TestSinglePlatformCore:
         auth_endpoints = sorted({r.endpoint for r in app.url_map.iter_rules()
                                  if r.endpoint and r.endpoint.split(".")[-1] in
                                  ("login", "logout", "register")})
-        assert auth_endpoints == ["auth.login", "auth.logout", "auth.register"]
+        assert auth_endpoints == ["auth.login", "auth.logout", "auth.register", "campus_admin.logout"]
 
 
 # =========================================== one auth system across modules
@@ -109,14 +85,12 @@ class TestOneAuthSystem:
         assert User.query.filter_by(email="fresher@gechassan.ac.in").one().role == "student"
 
         assert login(client, "fresher@gechassan.ac.in", "Freshpass123").status_code == 302
-        for path in ("/navigation/", "/lost-found/", "/canteen/", "/canteen/cart",
-                     "/canteen/my-orders", "/lost-found/my-reports", "/notifications/",
-                     "/auth/profile"):
+        for path in ("/navigation/", "/lost-found/", "/navigation/exam-finder",
+                     "/lost-found/my-reports", "/notifications/", "/auth/profile"):
             assert client.get(path).status_code == 200, f"single session must open {path}"
 
         client.get("/auth/logout")
-        for path in ("/canteen/my-orders", "/lost-found/my-reports",
-                     "/notifications/", "/auth/profile"):
+        for path in ("/lost-found/my-reports", "/notifications/", "/auth/profile"):
             resp = client.get(path)
             assert resp.status_code == 302 and "/auth/login" in resp.headers["Location"]
 
@@ -167,103 +141,46 @@ class TestStudentCrossModuleJourney:
         assert item.user_id == users["student"].id
         assert "Blue Water Bottle" in client.get("/lost-found/my-reports").get_data(as_text=True)
 
-        # --- canteen order (Module 3) through the same session ---
-        food = _seed_menu(db)
-        monkeypatch.setattr(canteen_routes, "generate_order_qr", lambda order, save_to_disk=True: None)
-        with client.session_transaction() as sess:
-            sess["canteen_cart"] = {str(food.id): 1}
-        assert client.post("/canteen/checkout",
-                           data={"payment_method": "upi_simulation"}).status_code == 302
-        order = CanteenOrder.query.order_by(CanteenOrder.id.desc()).first()
-        assert order.user_id == users["student"].id
-        assert order.payment.status == "succeeded"  # sandbox capture, no real money
-        assert order.pickup_token                    # QR pickup credential exists
-
-        # canteen staff moves the order forward; the student tracks it
-        _login_as(client, CANTEEN_ADMIN)
-        client.post(f"/canteen-admin/orders/{order.id}/status", data={"new_status": "preparing"})
-        client.post(f"/canteen-admin/orders/{order.id}/status", data={"new_status": "ready"})
-
-        _login_as(client, STUDENT)
-        my_orders = client.get("/canteen/my-orders").get_data(as_text=True)
-        assert order.order_code in my_orders
-
-        # QR-based collection: counter scans the pickup payload (one redemption)
-        _login_as(client, CANTEEN_ADMIN)
-        payload = f"SC360-PICKUP:{order.order_code}:{order.pickup_token}"
-        client.post("/canteen-admin/verify-pickup", data={"order_code": payload})
-        db.session.refresh(order)
-        assert order.order_status == "collected"
-        client.post("/canteen-admin/verify-pickup", data={"order_code": payload})
-        db.session.refresh(order)
-        assert order.order_status == "collected"  # duplicate redemption refused
-
-        # --- eligible refund tracking (Phase 7 pipeline, shared session) ---
-        order2 = _paid_order(client, monkeypatch, food, qty=2)
-        order2.order_status = "preparing"
+        # --- shared notifications (Exam & Lost & Found) ---
+        db.session.add(Notification(user_id=users["student"].id, title="Found Bottle Alert",
+                                    message="Report logged", category="match",
+                                    originating_module="lost_found"))
         db.session.commit()
+        filtered = client.get("/notifications/?module=lost_found").get_data(as_text=True)
+        assert "Found Bottle Alert" in filtered
+
+    def test_home_page_reflects_all_three_modules(self, client, app, users, db):
+        _seed_location(db, "NODE_P9_HALL", "Auditorium Hall", building="Block C")
         _login_as(client, STUDENT)
-        client.post(f"/canteen/order/{order2.id}/request-refund",
-                    data={"refund_reason": "Cannot pick up anymore"})
-        _login_as(client, ADMIN)
-        client.post(f"/canteen-admin/orders/{order2.id}/refund",
-                    data={"amount": "90.00", "refund_reason": "Approved full refund"})
-        db.session.refresh(order2)
-        assert order2.order_status == "refunded"
-        refund = Refund.query.filter_by(order_id=order2.id).one()
-        assert refund.status == "succeeded" and refund.refund_reference
-
-        # student sees the refund trail on their own order page
-        _login_as(client, STUDENT)
-        detail_html = client.get(f"/canteen/order/{order2.order_code}").get_data(as_text=True)
-        assert refund.refund_reference in detail_html or "Refund" in detail_html
-
-        # --- relevant notifications, one shared component ---
-        titles = [n.title for n in Notification.query.filter_by(user_id=users["student"].id).all()]
-        assert any("ready" in t.lower() or "pickup" in t.lower() for t in titles)
-        assert any("refund" in t.lower() for t in titles)
-        filtered = client.get("/notifications/?category=canteen").get_data(as_text=True)
-        assert "Order" in filtered
-
-    def test_home_page_reflects_all_three_modules(self, client, app, users, db, monkeypatch):
-        node = _seed_location(db, "NODE_P9_HALL", "Auditorium Hall", building="Block C")
-        food = _seed_menu(db)
-        _paid_order(client, monkeypatch, food)
         client.post("/lost-found/report", data={
-            "report_type": "found", "title": "Keys with Red Tag", "category": "Personal Items",
-            "location_reported": "Auditorium Hall", "description": "Set of keys found"})
+            "report_type": "lost", "title": "Keys with Red Tag", "category": "Personal Items",
+            "location_reported": "Auditorium Hall", "description": "Set of keys found",
+            "contact_phone": "9999999999"})
         client.get("/auth/logout")
         html = client.get("/").get_data(as_text=True)
         # genuine cross-module activity on one landing page
         assert "Auditorium Hall" in html          # navigation data (quick location finder)
         assert "Keys with Red Tag" in html        # lost & found activity feed
-        assert "Order" in html                    # canteen activity feed
+        assert "Exam" in html                     # exam management section present
+        assert "Smart Canteen" not in html
 
 
 # ==================================================== teacher experience
 class TestTeacherExperience:
 
-    def test_navigation_and_lost_found_available_priority_only_when_verified(self, client, app, users, db, monkeypatch):
+    def test_navigation_and_lost_found_available_and_verification_updates_live(self, client, app, users, db):
         assert _login_as(client, TEACHER_PENDING).status_code == 302
         # shared navigation + lost & found features work for teachers
         assert client.get("/navigation/").status_code == 200
         assert client.get("/lost-found/").status_code == 200
+        assert client.get("/canteen/").status_code == 404
 
-        food = _seed_menu(db, stock=100)
-        order = _paid_order(client, monkeypatch, food, email=TEACHER_PENDING)
-        assert order.is_priority is False  # unverified: no configured priority
+        assert users["teacher_pending"].is_verified is False
 
         _login_as(client, ADMIN)
         client.post(f"/admin/users/{users['teacher_pending'].id}/verify-teacher")
         db.session.refresh(users["teacher_pending"])
         assert users["teacher_pending"].is_verified is True
-
-        order2 = _paid_order(client, monkeypatch, food, email=TEACHER_PENDING)
-        assert order2.is_priority is True   # verified: teacher-first priority
-
-        # students in the same queue stay standard
-        order3 = _paid_order(client, monkeypatch, food, email=STUDENT)
-        assert order3.is_priority is False
 
 
 # ==================================================== visitor experience
@@ -276,7 +193,7 @@ class TestVisitorExperience:
         # permitted public features
         assert client.get("/navigation/").status_code == 200
         assert client.get("/lost-found/").status_code == 200
-        assert client.get("/canteen/").status_code == 200
+        assert client.get("/canteen/").status_code == 404
         assert "Visitor Gallery" in client.get("/navigation/").get_data(as_text=True)
 
         # restricted private participation (consistent restrict_visitors component)
@@ -299,23 +216,26 @@ class TestVisitorExperience:
 # ==================================== one dashboard per admin + live roles
 class TestDashboardTopologyAndLiveRoles:
 
-    def test_exactly_one_main_and_one_restricted_canteen_dashboard(self, app):
+    def test_exactly_one_main_dashboard_and_no_canteen_dashboard(self, app):
         dashboards = sorted({r.endpoint for r in app.url_map.iter_rules()
                              if r.rule.rstrip("/").endswith("/dashboard")})
-        assert dashboards == ["admin.dashboard", "canteen_admin.dashboard"]
+        assert dashboards == ["admin.dashboard"]
 
     def test_main_admin_single_hub_reaches_all_modules(self, client, app, users, db):
         assert _login_as(client, ADMIN).status_code == 302
         for path in ("/admin/dashboard", "/admin/navigation/manage", "/admin/lost-found",
-                     "/admin/canteen", "/admin/reports", "/admin/users",
-                     "/canteen-admin/dashboard"):
+                     "/admin/exam-schedule", "/admin/reports", "/admin/users"):
             assert client.get(path).status_code == 200, f"Main Admin hub must cover {path}"
+        assert client.get("/canteen-admin/dashboard").status_code == 404
 
-    def test_canteen_admin_dashboard_stays_restricted(self, client, app, users, db):
-        assert _login_as(client, CANTEEN_ADMIN).status_code == 302
-        assert client.get("/canteen-admin/dashboard").status_code == 200
-        for path in ("/admin/dashboard", "/admin/users", "/admin/canteen", "/admin/reports",
-                     "/admin/navigation/manage"):
+    def test_scoped_admin_dashboard_stays_restricted(self, client, app, users, db):
+        scoped = users["student"]
+        scoped.admin_scope = "navigation"
+        db.session.commit()
+        assert _login_as(client, STUDENT).status_code == 302
+        assert client.get("/admin/navigation/manage").status_code == 200
+        for path in ("/admin/dashboard", "/admin/users", "/admin/lost-found", "/admin/reports",
+                     "/admin/exam-schedule"):
             resp = client.get(path)
             assert resp.status_code == 302 and "/admin" not in resp.headers["Location"]
 
@@ -349,14 +269,13 @@ class TestDashboardTopologyAndLiveRoles:
         student_client = app.test_client()
         assert login(student_client, STUDENT).status_code == 302
         assert student_client.get("/notifications/").status_code == 200
-        assert student_client.get("/canteen/my-orders").status_code == 200
+        assert student_client.get("/lost-found/my-reports").status_code == 200
 
         assert _login_as(client, ADMIN).status_code == 302
         client.post(f"/admin/users/{users['student'].id}/toggle-status")
 
         # the student's existing session is invalidated across all modules
-        for path in ("/notifications/", "/canteen/my-orders", "/lost-found/my-reports",
-                     "/auth/profile"):
+        for path in ("/notifications/", "/lost-found/my-reports", "/auth/profile"):
             resp = student_client.get(path)
             assert resp.status_code == 302 and "/auth/login" in resp.headers["Location"]
 
@@ -373,11 +292,11 @@ class TestConsistentInterface:
 
     def test_shared_navbar_links_all_modules_on_every_base_page(self, client, app, users, db):
         _seed_location(db, "NODE_P9_NAV", "Convocation Hall")
-        for path in ("/about", "/navigation/", "/lost-found/", "/canteen/", "/auth/login"):
+        for path in ("/about", "/navigation/", "/lost-found/", "/auth/login"):
             html = client.get(path).get_data(as_text=True)
             assert 'Campus Navigation' in html, f"{path} must link the navigation module"
             assert 'Lost & Found' in html, f"{path} must link the lost & found module"
-            assert 'Smart Canteen' in html, f"{path} must link the canteen module"
+            assert 'Smart Canteen' not in html
 
     def test_public_map_hides_unpublished_locations_everywhere(self, client, app, users, db):
         hidden = _seed_location(db, "NODE_P9_HIDDEN", "Server Room ST-9")

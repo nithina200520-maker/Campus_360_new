@@ -36,8 +36,6 @@ def create_app(config_name="default"):
         app.config['UPLOAD_FOLDER'],
         app.config['UPLOAD_NAV_DIR'],
         app.config['UPLOAD_LF_DIR'],
-        app.config['UPLOAD_CANTEEN_DIR'],
-        app.config['UPLOAD_QR_DIR'],
         app.config['UPLOAD_EXAM_DIR'],
         Config.BASE_DIR / "instance"
     ]
@@ -85,13 +83,11 @@ def create_app(config_name="default"):
         path = request.path or ''
         if endpoint.startswith('lost_found') or path.startswith('/lost-found'):
             notif_module = 'lost_found'
-        elif endpoint.startswith('canteen') or path.startswith('/canteen'):
-            notif_module = 'canteen'
         elif endpoint == 'navigation.exam_finder' or path.startswith('/navigation/exam-finder'):
             notif_module = 'exam'
         elif endpoint.startswith('notifications'):
             m = request.args.get('module', 'all')
-            notif_module = m if m in ('lost_found', 'canteen', 'exam', 'other') else 'all'
+            notif_module = m if m in ('lost_found', 'exam', 'other') else 'all'
         else:
             notif_module = 'all'
 
@@ -109,7 +105,7 @@ def create_app(config_name="default"):
             # Settings \u203a Alerts: modules the user switched off are never surfaced
             # in the bell or its unread badge (delivery still happens silently, so
             # nothing is lost if the switch is turned back on later).
-            disabled = [m for m in ('lost_found', 'canteen', 'exam', 'other')
+            disabled = [m for m in ('lost_found', 'exam', 'other')
                         if not user.receives_module(m)]
             if disabled:
                 off_cats = set()
@@ -122,7 +118,6 @@ def create_app(config_name="default"):
 
         module_labels = {
             'lost_found': 'Lost & Found',
-            'canteen': 'Smart Canteen',
             'exam': 'Exam Room Finder',
             'other': 'Other',
             'all': 'Notifications',
@@ -146,10 +141,8 @@ def create_app(config_name="default"):
     from app.blueprints.auth import auth_bp, api_auth_bp
     from app.blueprints.main import main_bp
     from app.blueprints.admin import admin_bp
-    from app.blueprints.canteen_admin import canteen_admin_bp
     from app.blueprints.navigation import navigation_bp
     from app.blueprints.lost_found import lost_found_bp
-    from app.blueprints.canteen import canteen_bp
     from app.blueprints.notifications import notifications_bp
     from app.blueprints.campus_admin import campus_admin_bp
 
@@ -157,10 +150,8 @@ def create_app(config_name="default"):
     app.register_blueprint(api_auth_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(admin_bp)
-    app.register_blueprint(canteen_admin_bp)
     app.register_blueprint(navigation_bp)
     app.register_blueprint(lost_found_bp)
-    app.register_blueprint(canteen_bp)
     app.register_blueprint(notifications_bp)
     app.register_blueprint(campus_admin_bp)
 

@@ -78,28 +78,3 @@ CREATE TABLE IF NOT EXISTS lost_found_items (
   claim_reason TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
--- 5. Canteen Items
-CREATE TABLE IF NOT EXISTS canteen_items (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(150) NOT NULL,
-  category ENUM('Breakfast', 'Lunch', 'Snacks', 'Beverages') NOT NULL,
-  price DECIMAL(8, 2) NOT NULL,
-  image_url VARCHAR(255),
-  is_available BOOLEAN DEFAULT TRUE,
-  stock INT DEFAULT 50
-);
-
--- 6. Canteen Bookings
-CREATE TABLE IF NOT EXISTS canteen_bookings (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  booking_code VARCHAR(50) NOT NULL UNIQUE,
-  user_name VARCHAR(120) NOT NULL,
-  usn_or_id VARCHAR(50) NOT NULL,
-  items_json TEXT NOT NULL,
-  total_amount DECIMAL(8, 2) NOT NULL,
-  booking_date DATE NOT NULL,
-  time_slot VARCHAR(50) NOT NULL,
-  status ENUM('confirmed', 'ready', 'collected', 'refund_requested', 'refunded') DEFAULT 'confirmed',
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);

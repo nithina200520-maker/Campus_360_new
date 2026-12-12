@@ -19,12 +19,10 @@ from datetime import date, datetime, timedelta
 
 import pytest
 
-import app.blueprints.canteen.routes as canteen_routes
 from app.database import db
 from app.models import (
-    AuditLog, CanteenCategory, CanteenItem, CanteenOrder, CanteenPickupSlot,
-    LostFoundClaim, LostFoundItem, NavigationEdge, NavigationNode,
-    Notification, Payment, Refund, User,
+    AuditLog, LostFoundClaim, LostFoundItem, NavigationEdge, NavigationNode,
+    Notification, User,
 )
 from tests.conftest import login
 
@@ -35,7 +33,6 @@ def _login_as(client, email):
 
 
 ADMIN = "admin@gechassan.ac.in"
-CANTEEN_ADMIN = "canteen@gechassan.ac.in"
 STUDENT = "student@gechassan.ac.in"
 
 
@@ -168,123 +165,6 @@ class TestLostFoundCentral:
         assert client.get("/admin/lost-found").status_code == 200
 
 
-# ====================================================== canteen (central admin)
-def _seed_menu(db, stock=50, price=45.00):
-    cat = CanteenCategory.query.first() or CanteenCategory(name="Breakfast", display_order=1)
-    db.session.add(cat)
-    db.session.commit()
-    item = CanteenItem(category_id=cat.id, name="Masala Dosa", description="Tasty dosa",
-                       price=price, stock_quantity=stock, preparation_time_mins=10)
-    db.session.add(item)
-    db.session.commit()
-    return item
-
-
-def _paid_order(client, monkeypatch, item, email=STUDENT, qty=2):
-    _login_as(client, email)
-    monkeypatch.setattr(canteen_routes, "generate_order_qr", lambda order, save_to_disk=True: None)
-    with client.session_transaction() as sess:
-        sess["canteen_cart"] = {str(item.id): qty}
-    resp = client.post("/canteen/checkout", data={"payment_method": "upi_simulation"})
-    assert resp.status_code == 302
-    return CanteenOrder.query.order_by(CanteenOrder.id.desc()).first()
-
-
-class TestCanteenCentral:
-
-    def test_console_shows_teacher_and_student_orders_with_priority(self, client, app, users, db, monkeypatch):
-        item = _seed_menu(db)
-        _paid_order(client, monkeypatch, item, email=STUDENT)          # student order
-        _paid_order(client, monkeypatch, item, email="teacher@gechassan.ac.in")  # priority
-        _login_as(client, ADMIN)
-        html = client.get("/admin/canteen").get_data(as_text=True)
-        assert "TEACHER-FIRST" in html
-        assert "Robotics" not in html  # sanity: unrelated module content not leaked
-        orders = CanteenOrder.query.all()
-        assert len(orders) == 2
-        assert sum(1 for o in orders if o.is_priority) == 1
-
-    def test_role_and_status_filters(self, client, app, users, db, monkeypatch):
-        item = _seed_menu(db)
-        _paid_order(client, monkeypatch, item, email=STUDENT)
-        _login_as(client, ADMIN)
-        html = client.get("/admin/canteen?tab=orders&role=teacher").get_data(as_text=True)
-        assert "No orders match this filter" in html
-        html = client.get("/admin/canteen?tab=orders&role=student").get_data(as_text=True)
-        assert "student@gechassan.ac.in" not in html  # email not shown, but the row is
-        assert "Sneha Patil" in html
-
-    def test_main_admin_updates_item_stock_and_availability(self, client, app, users, db):
-        item = _seed_menu(db, stock=40, price=45)
-        _login_as(client, ADMIN)
-        resp = client.post(f"/admin/canteen/item/{item.id}/update",
-                           data={"price": "50", "stock_quantity": "75", "is_available": "on"})
-        assert resp.status_code == 302
-        db.session.refresh(item)
-        assert float(item.price) == 50.0 and item.stock_quantity == 75 and item.is_available
-        audit = AuditLog.query.filter_by(action='CANTEEN_ITEM_UPDATED_BY_MAIN_ADMIN').one()
-        assert audit.user_id == users["main_admin"].id
-
-        # deactivating hides from students - toggling works both ways
-        client.post(f"/admin/canteen/item/{item.id}/update", data={"stock_quantity": "75"})
-        db.session.refresh(item)
-        assert item.is_available is False
-
-    def test_payment_records_tab_lists_gateway_ledger(self, client, app, users, db, monkeypatch):
-        item = _seed_menu(db)
-        order = _paid_order(client, monkeypatch, item, qty=1)  # 2x? qty=1 -> 45
-        payment = order.payment
-        assert payment is not None and payment.status == 'succeeded'
-        _login_as(client, ADMIN)
-        html = client.get("/admin/canteen?tab=payments").get_data(as_text=True)
-        assert payment.intent_id in html
-        assert payment.transaction_reference in html
-        assert "no real money was transferred" in html.lower()
-
-    def test_main_admin_authorises_refund_from_console(self, client, app, users, db, monkeypatch):
-        item = _seed_menu(db)
-        order = _paid_order(client, monkeypatch, item, qty=2)  # ₹90 captured
-        # 1. complaint recorded by the customer
-        client.post(f"/canteen/order/{order.id}/request-refund",
-                    data={"refund_reason": "Order never delivered"})
-        db.session.refresh(order)
-        assert order.order_status == 'refund_requested'
-
-        # 2-5. Main Admin authorises and initiates the gateway refund
-        _login_as(client, ADMIN)
-        resp = client.post(f"/canteen-admin/orders/{order.id}/refund",
-                           data={"amount": "90.00", "refund_reason": "Not delivered - authorised by Main Admin"})
-        assert resp.status_code == 302
-
-        refund = Refund.query.filter_by(order_id=order.id).order_by(Refund.id.desc()).one()
-        assert refund.status == 'succeeded'                 # sandbox confirmed immediately
-        assert refund.authorized_by == users["main_admin"].id  # required authorization recorded
-        assert refund.provider_refund_id                     # gateway refund reference tracked
-        db.session.refresh(order)
-        assert order.order_status == 'refunded'
-        # 8. user notified
-        assert Notification.query.filter(
-            Notification.user_id == order.user_id,
-            Notification.category == 'canteen').count() >= 1
-
-        # console refunds tab now shows the completed case with complaint trail
-        html = client.get("/admin/canteen?tab=refunds").get_data(as_text=True)
-        assert "Refund Requests" in html
-        assert refund.refund_reference in html and "Order never delivered" in html
-
-    def test_canteen_admin_accounts_listed_and_suspension_works(self, client, app, users, db):
-        _login_as(client, ADMIN)
-        html = client.get("/admin/canteen?tab=accounts").get_data(as_text=True)
-        assert CANTEEN_ADMIN in html
-        ca = users["canteen_admin"]
-        client.post(f"/admin/users/{ca.id}/toggle-status")
-        db.session.refresh(ca)
-        assert ca.is_active is False
-        client.post(f"/admin/users/{ca.id}/toggle-status")
-        db.session.refresh(ca)
-        assert ca.is_active is True
-
-
 # ========================================================= user management
 class TestUserManagementCentral:
 
@@ -323,41 +203,35 @@ class TestUserManagementCentral:
 # ================================================================== reports
 class TestReportsRealData:
 
-    def _mk_order(self, db, user, amount, code, payment_status='paid', refunded=None):
-        order = CanteenOrder(order_code=code, user_id=user.id, user_role_at_order=user.role,
-                             is_priority=user.role == 'teacher', total_amount=amount,
-                             pickup_time=datetime.utcnow(), order_status='confirmed',
-                             payment_status=payment_status)
-        db.session.add(order)
-        db.session.commit()
-        if refunded is not None:
-            db.session.add(Payment(order_id=order.id, provider='sandbox',
-                                   intent_id=f"sbx_pi_{code}", amount=amount,
-                                   status='partially_refunded', refunded_amount=refunded))
-            db.session.commit()
-        return order
-
     def test_report_numbers_equal_database_rows(self, client, app, users, db):
-        # exact, verifiable dataset: 2 orders 90 + 45, one refund of 30 recorded
-        self._mk_order(db, users["student"], 90, "ORD-P8R-1", refunded=30)
-        self._mk_order(db, users["teacher_verified"], 45, "ORD-P8R-2")
+        # exact, verifiable dataset from remaining campus modules
+        db.session.add(NavigationNode(node_code="NODE_P8R_1", name="Report Hall",
+                                      building="Main Block", floor="Ground Floor",
+                                      category="Classroom", x_coord=10, y_coord=10, is_published=True))
+        db.session.add(LostFoundItem(user_id=users["student"].id, report_type="lost",
+                                     title="Lost Umbrella", category="Personal Items",
+                                     location_reported="Main Gate", description="Black umbrella", status="open"))
+        db.session.add(LostFoundItem(user_id=users["student"].id, report_type="lost",
+                                     title="Lost ID Card", category="Documents",
+                                     location_reported="Library", description="Student ID", status="open"))
+        db.session.add(LostFoundItem(user_id=users["teacher_verified"].id, report_type="found",
+                                     title="Found Keys", category="Personal Items",
+                                     location_reported="Block A", description="Keychain", status="open"))
+        db.session.commit()
+
         _login_as(client, ADMIN)
         html = client.get("/admin/reports").get_data(as_text=True)
 
-        # net booked value = (90 + 45) - 30 = 105.00 straight from the DB
-        assert "105.00" in html
         payload = json.loads(re.search(r"const CHARTS = (\{.*?\});", html, re.S).group(1))
-        assert sum(payload["timeSeries"]["orders"]) == 2
-        assert abs(sum(payload["timeSeries"]["revenue"]) - 135.0) < 0.01
-        assert payload["orderStatus"]["confirmed"] == 2
+        assert payload["lfTypes"]["lost"] == 2
+        assert payload["lfTypes"]["found"] == 1
         assert payload["userRoles"]["student"] >= 1 and payload["userRoles"]["teacher"] >= 2
-        assert payload["paymentStatus"]["partially_refunded"] == 1
 
     def test_empty_database_shows_zero_not_fake_numbers(self, client, app, users, db):
         _login_as(client, ADMIN)
         html = client.get("/admin/reports").get_data(as_text=True)
         payload = json.loads(re.search(r"const CHARTS = (\{.*?\});", html, re.S).group(1))
-        assert sum(payload["timeSeries"]["orders"]) == 0
+        assert payload["lfTypes"]["lost"] == 0 and payload["lfTypes"]["found"] == 0
         assert "100% DB" in html
 
 
@@ -366,28 +240,32 @@ class TestAdminSecurityMatrix:
 
     ADMIN_PAGES = [
         "/admin/dashboard", "/admin/users", "/admin/navigation/manage",
-        "/admin/lost-found", "/admin/canteen", "/admin/reports", "/admin/audit-logs",
+        "/admin/lost-found", "/admin/exam-schedule", "/admin/reports", "/admin/audit-logs",
     ]
 
-    def test_canteen_admin_blocked_from_campus_and_user_management(self, client, app, users, db):
-        _login_as(client, CANTEEN_ADMIN)
-        for page in self.ADMIN_PAGES:
+    def test_canteen_routes_removed_and_scoped_admin_blocked(self, client, app, users, db):
+        scoped = users["student"]
+        scoped.admin_scope = "lost_found"
+        db.session.commit()
+        _login_as(client, STUDENT)
+
+        assert client.get("/canteen/").status_code == 404
+        assert client.get("/canteen-admin/dashboard").status_code == 404
+
+        for page in ("/admin/dashboard", "/admin/users", "/admin/navigation/manage",
+                     "/admin/exam-schedule", "/admin/reports", "/admin/audit-logs"):
             resp = client.get(page)
-            assert resp.status_code == 302, f"{page} must not be readable by Canteen Admin"
-            assert resp.headers["Location"].endswith("/")  # bounced to public home
-        # and every write path too
-        resp = client.post("/admin/canteen/item/1/update", data={"price": "1"})
-        assert resp.status_code == 302
+            assert resp.status_code == 302, f"{page} must not be readable by scoped admin"
+            assert resp.headers["Location"].endswith("/")
+
         resp = client.post("/admin/users/1/toggle-status")
         assert resp.status_code == 302
 
-        denials = AuditLog.query.filter_by(action='ACCESS_DENIED_ROLE').all()
+        denials = AuditLog.query.filter(
+            AuditLog.user_id == scoped.id,
+            AuditLog.action.in_(("ACCESS_DENIED_ROLE", "ACCESS_DENIED_PERMISSION")),
+        ).all()
         assert len(denials) >= 2
-        assert all(users["canteen_admin"].id == d.user_id for d in denials)
-
-    def test_canteen_admin_keeps_own_hub_working(self, client, app, users, db):
-        _login_as(client, CANTEEN_ADMIN)
-        assert client.get("/canteen-admin/dashboard").status_code == 200
 
     def test_student_teacher_visitor_blocked(self, client, app, users, db):
         for email in (STUDENT, "teacher@gechassan.ac.in", "visitor@gechassan.ac.in"):
@@ -413,5 +291,4 @@ class TestAdminSecurityMatrix:
         _login_as(client, ADMIN)
         for page in self.ADMIN_PAGES:
             assert client.get(page).status_code == 200, page
-        # master clearance also into the operator hub
-        assert client.get("/canteen-admin/dashboard").status_code == 200
+        assert client.get("/canteen-admin/dashboard").status_code == 404

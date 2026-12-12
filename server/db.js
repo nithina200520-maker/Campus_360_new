@@ -60,8 +60,7 @@ export const mockData = {
   stats: {
     buildings: 12,
     classrooms: 48,
-    labs: 6,
-    canteens: 1
+    labs: 6
   },
   destinations: [
     { id: 1, name: "Principal Room", category: "Office", building: "Main Admin Block", floor: "Ground Floor", distance: "45 m", time: "1 min", lat: 12.8845, lng: 76.1664 },
@@ -116,88 +115,6 @@ export const mockData = {
       status: "found"
     }
   ],
-  canteenMenu: [
-    {
-      id: 1,
-      name: "Idli (2 pcs)",
-      category: "Breakfast",
-      price: 20,
-      image_url: "https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=400&q=80",
-      is_available: true
-    },
-    {
-      id: 2,
-      name: "Masala Dosa",
-      category: "Breakfast",
-      price: 40,
-      image_url: "https://images.unsplash.com/photo-1668236543090-82eba5ee5976?auto=format&fit=crop&w=400&q=80",
-      is_available: true
-    },
-    {
-      id: 3,
-      name: "Special Veg Rice Meal",
-      category: "Lunch",
-      price: 60,
-      image_url: "https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=400&q=80",
-      is_available: true
-    },
-    {
-      id: 4,
-      name: "Masala Chai / Tea",
-      category: "Beverages",
-      price: 10,
-      image_url: "https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=400&q=80",
-      is_available: true
-    },
-    {
-      id: 5,
-      name: "Filter Coffee",
-      category: "Beverages",
-      price: 15,
-      image_url: "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=400&q=80",
-      is_available: true
-    },
-    {
-      id: 6,
-      name: "Vegetable Samosa (2 pcs)",
-      category: "Snacks",
-      price: 25,
-      image_url: "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=400&q=80",
-      is_available: true
-    }
-  ],
-  bookings: [
-    {
-      id: 101,
-      booking_code: "CAN-4821",
-      user_name: "Nithin A",
-      usn_or_id: "4HG22CS045",
-      items: [
-        { id: 2, name: "Masala Dosa", price: 40, qty: 1 },
-        { id: 4, name: "Masala Chai / Tea", price: 10, qty: 1 }
-      ],
-      total_amount: 50,
-      booking_date: "14 Oct 2026",
-      time_slot: "12:30 PM - 01:00 PM",
-      status: "confirmed",
-      created_at: new Date().toISOString()
-    },
-    {
-      id: 102,
-      booking_code: "CAN-9134",
-      user_name: "Dr. Baby H.T.",
-      usn_or_id: "GEC-FAC-101",
-      items: [
-        { id: 5, name: "Filter Coffee", price: 15, qty: 2 },
-        { id: 6, name: "Vegetable Samosa (2 pcs)", price: 25, qty: 1 }
-      ],
-      total_amount: 55,
-      booking_date: "14 Oct 2026",
-      time_slot: "01:00 PM - 01:30 PM",
-      status: "confirmed",
-      created_at: new Date().toISOString()
-    }
-  ],
   announcements: [
     {
       id: 1,
@@ -214,14 +131,6 @@ export const mockData = {
       author: "CSE Department",
       date: "10 Nov 2026",
       summary: "36-hour Smart Campus AI & IoT Hackathon registration open for all engineering disciplines. Cash prizes and industry mentorship."
-    },
-    {
-      id: 3,
-      title: "Canteen Fast-Track Counter Upgraded with NFC Scanners",
-      category: "Facilities",
-      author: "Canteen Administration",
-      date: "08 Nov 2026",
-      summary: "Students and Faculty can now present QR codes from Campus 360 for zero-wait kitchen priority dispatch."
     }
   ]
 };

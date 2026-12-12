@@ -16,9 +16,8 @@ import pytest
 
 from app.database import db
 from app.models import (
-    AuditLog, CanteenCategory, CanteenItem, CanteenOrder, CanteenOrderItem,
-    CampusFloorPlan, LostFoundItem, NavigationEdge, NavigationNode, Notification,
-    Payment, Refund, User,
+    AuditLog, CampusFloorPlan, LostFoundItem, NavigationEdge, NavigationNode,
+    Notification, User,
 )
 from tests.conftest import TEST_PASSWORD, login
 
@@ -26,7 +25,6 @@ VALID_PNG = b"\x89PNG\r\n\x1a\n" + b"valid-test-image-body"
 FAKE_IMAGE = b"<html><script>alert('pwn')</script> this is not an image!!"
 
 ADMIN = "admin@gechassan.ac.in"
-CANTEEN_ADMIN = "canteen@gechassan.ac.in"
 STUDENT = "student@gechassan.ac.in"
 TEACHER_VERIFIED = "teacher@gechassan.ac.in"
 VISITOR = "visitor@gechassan.ac.in"
@@ -51,7 +49,6 @@ class TestAuthenticationMatrix:
 
     @pytest.mark.parametrize("email,expected_prefix", [
         (ADMIN, "/admin/dashboard"),        # main_admin
-        (CANTEEN_ADMIN, "/canteen-admin"),  # canteen operator
         (STUDENT, "/"),                     # student
         (TEACHER_VERIFIED, "/"),            # teacher
         (VISITOR, "/"),                     # visitor
@@ -139,13 +136,13 @@ class TestNotificationDelivery:
         assert n.is_read is True
 
         db.session.add(Notification(user_id=users["student"].id, title="Second alert",
-                                    message="bulk read check", category="canteen"))
+                                    message="bulk read check", category="lost_found"))
         db.session.commit()
         client.post("/notifications/mark-all-read")
         assert Notification.query.filter_by(user_id=users["student"].id, is_read=False).count() == 0
 
-        # module component filters canteen alerts (Phase: module separation)
-        assert "module=canteen" in client.get("/notifications/").get_data(as_text=True)
+        # module component filters module alerts cleanly
+        assert "module=lost_found" in client.get("/notifications/").get_data(as_text=True)
 
     def test_foreign_notification_cannot_be_touched(self, client, app, users, db):
         other = Notification(user_id=users["teacher_verified"].id, title="Private note",
@@ -154,39 +151,6 @@ class TestNotificationDelivery:
         db.session.commit()
         assert _login_as(client, STUDENT).status_code == 302
         assert client.post(f"/notifications/mark-read/{other.id}").status_code == 403
-
-
-# ================================== 10. menu & inventory validation surfaces
-class TestMenuInventoryValidation:
-
-    def _login_canteen(self, client, users):
-        assert _login_as(client, CANTEEN_ADMIN).status_code == 302
-        cat = CanteenCategory.query.first() or CanteenCategory(name="Meals", display_order=1)
-        db.session.add(cat)
-        db.session.commit()
-        return cat
-
-    def test_add_item_with_valid_photo_and_stock_decrement(self, client, app, users, db):
-        cat = self._login_canteen(client, users)
-        resp = client.post("/canteen-admin/menu", data={
-            "action": "add_item", "name": "Paneer Thali", "category_id": str(cat.id),
-            "price": "120", "stock_quantity": "30", "preparation_time_mins": "15",
-            "photo": (io.BytesIO(VALID_PNG), "thali.png"),
-        }, content_type="multipart/form-data")
-        assert resp.status_code == 302
-        item = CanteenItem.query.filter_by(name="Paneer Thali").one()
-        assert item.photo_url and item.photo_url.startswith("/static/uploads/canteen/")
-        assert item.stock_quantity == 30 and float(item.price) == 120.0
-
-    def test_non_image_photo_rejected_on_menu_add(self, client, app, users, db):
-        cat = self._login_canteen(client, users)
-        resp = client.post("/canteen-admin/menu", data={
-            "action": "add_item", "name": "Poison Item", "category_id": str(cat.id),
-            "price": "10", "stock_quantity": "5",
-            "photo": (io.BytesIO(FAKE_IMAGE), "evil.png"),
-        }, content_type="multipart/form-data")
-        assert resp.status_code == 302
-        assert CanteenItem.query.filter_by(name="Poison Item").first() is None
 
 
 # ================= 16. database constraints, FK cascades and transactions
@@ -256,32 +220,6 @@ class TestDatabaseConstraintsTransactions:
         assert NavigationNode.query.filter_by(node_code="NODE_CSV_OK2").count() == 1
         assert NavigationNode.query.filter_by(node_code="NODE_CSV_BAD").count() == 0
 
-    def test_order_code_and_pickup_token_are_unique(self, db, users):
-        from sqlalchemy.exc import IntegrityError
-        cat = CanteenCategory(name="Snacks", display_order=9)
-        db.session.add(cat); db.session.commit()
-        pickup = datetime.utcnow() + timedelta(minutes=30)
-        o1 = CanteenOrder(order_code="ORD-P10-UNIQUE-1", user_id=users["student"].id,
-                          user_role_at_order="student", pickup_time=pickup,
-                          total_amount=10, payment_status="paid", order_status="confirmed",
-                          pickup_token="tok-a")
-        db.session.add(o1); db.session.commit()
-        with pytest.raises(IntegrityError):
-            db.session.add(CanteenOrder(order_code="ORD-P10-UNIQUE-1",
-                                        user_id=users["student"].id, user_role_at_order="student",
-                                        pickup_time=pickup, total_amount=5,
-                                        payment_status="pending", order_status="placed"))
-            db.session.flush()
-        db.session.rollback()
-        with pytest.raises(IntegrityError):
-            db.session.add(CanteenOrder(order_code="ORD-P10-UNIQUE-2",
-                                        user_id=users["student"].id, user_role_at_order="student",
-                                        pickup_time=pickup, total_amount=5,
-                                        payment_status="pending", order_status="placed",
-                                        pickup_token="tok-a"))
-            db.session.flush()
-        db.session.rollback()
-
 
 # ============================= 17. upload validation on the navigation surface
 class TestUploadValidationAllSurfaces:
@@ -332,9 +270,10 @@ class TestSecurityProtections:
     def test_input_is_escaped_not_executed(self, client, app, users, db):
         assert _login_as(client, STUDENT).status_code == 302
         client.post("/lost-found/report", data={
-            "report_type": "found", "title": "<script>alert(1)</script>",
+            "report_type": "lost", "title": "<script>alert(1)</script>",
             "category": "Other", "location_reported": "Gate",
             "description": "<img src=x onerror=alert(2)>",
+            "contact_phone": "9999999999",
         })
         item = LostFoundItem.query.order_by(LostFoundItem.id.desc()).one()
         assert "<script>" in item.title  # stored verbatim...
@@ -348,7 +287,7 @@ class TestSecurityProtections:
         node = _seed_location(db, "NODE_P10_GET", "GET Guard Room")
         assert client.get(f"/admin/navigation/node/{node.id}/delete").status_code == 405
         assert client.get(f"/admin/users/{users['student'].id}/toggle-status").status_code == 405
-        assert client.get("/admin/canteen/item/1/update", data={"price": "1"}).status_code == 405
+        assert client.get("/canteen/").status_code == 404
 
     def test_error_pages_never_leak_and_honor_role_view(self, client, app, users, db):
         resp = client.get("/navigation/api/node/999999")          # anonymous API 404
@@ -361,8 +300,7 @@ class TestSecurityProtections:
 # ============================== 19. mobile responsiveness (structural proofs)
 class TestMobileResponsiveness:
 
-    @pytest.mark.parametrize("path", ["/", "/navigation/", "/lost-found/", "/canteen/",
-                                      "/auth/login", "/canteen/cart"])
+    @pytest.mark.parametrize("path", ["/", "/navigation/", "/lost-found/", "/auth/login"])
     def test_viewport_meta_present(self, client, app, users, path):
         html = client.get(path, follow_redirects=True).get_data(as_text=True)
         assert 'name="viewport"' in html and "width=device-width" in html
@@ -377,7 +315,7 @@ class TestMobileResponsiveness:
 
     def test_admin_tables_scroll_instead_of_breaking(self, client, app, users, db):
         assert _login_as(client, ADMIN).status_code == 302
-        for path in ("/admin/canteen", "/admin/reports", "/admin/users",
+        for path in ("/admin/reports", "/admin/users",
                      "/admin/audit-logs", "/admin/navigation/manage"):
             html = client.get(path).get_data(as_text=True)
             assert "table-responsive" in html, f"{path} needs responsive tables"

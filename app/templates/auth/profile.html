@@ -17,7 +17,7 @@
             <div>
               <h3 class="fw-bold text-primary mb-1">{{ user.full_name }}</h3>
               <div class="d-flex flex-wrap gap-2 align-items-center">
-                <span class="badge {% if user.role == 'teacher' %}badge-teacher-priority{% elif user.role == 'main_admin' %}bg-danger{% elif user.role == 'canteen_admin' %}bg-success{% else %}bg-primary{% endif %} text-uppercase px-3 py-1">
+                <span class="badge {% if user.role == 'teacher' %}badge-teacher-priority{% elif user.role == 'main_admin' %}bg-danger{% else %}bg-primary{% endif %} text-uppercase px-3 py-1">
                   {{ user.role.replace('_', ' ') }}
                 </span>
 
@@ -104,25 +104,22 @@
           <div class="alert alert-teacher-priority mt-4 d-flex align-items-center rounded-3">
             <i class="fa-solid fa-crown fa-2x me-3"></i>
             <div>
-              <strong>Teacher-First Priority Ordering Active:</strong> 
-              Your verified faculty status gives your canteen food bookings automatic priority processing.
+              <strong>Verified Faculty Account:</strong> 
+              Your institutional faculty credentials are verified by the Main Admin.
             </div>
           </div>
           {% else %}
           <div class="alert alert-warning mt-4 d-flex align-items-center rounded-3">
             <i class="fa-solid fa-triangle-exclamation fa-2x me-3"></i>
             <div>
-              <strong>Teacher Priority Pending Verification:</strong> 
-              Your employee credentials are under review by the Main Admin. Standard canteen queuing applies until verified.
+              <strong>Faculty Verification Pending:</strong> 
+              Your employee credentials are under review by the Main Admin.
             </div>
           </div>
           {% endif %}
         {% endif %}
 
-        <div class="mt-4 pt-3 border-top d-flex justify-content-between align-items-center">
-          <a href="{{ url_for('canteen.my_orders') }}" class="btn btn-outline-primary rounded-pill">
-            <i class="fa-solid fa-receipt me-1"></i> View Order History
-          </a>
+        <div class="mt-4 pt-3 border-top d-flex justify-content-end align-items-center">
           <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger rounded-pill">
             <i class="fa-solid fa-right-from-bracket me-1"></i> Sign Out
           </a>

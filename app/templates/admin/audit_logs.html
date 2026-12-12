@@ -31,7 +31,6 @@
           <option value="">All Application Modules</option>
           <option value="AUTH" {% if current_module == 'AUTH' %}selected{% endif %}>Authentication & Sign-in (AUTH)</option>
           <option value="ADMIN" {% if current_module == 'ADMIN' %}selected{% endif %}>Administration & Verifications (ADMIN)</option>
-          <option value="CANTEEN" {% if current_module == 'CANTEEN' %}selected{% endif %}>Smart Canteen Operations (CANTEEN)</option>
           <option value="NAVIGATION" {% if current_module == 'NAVIGATION' %}selected{% endif %}>Campus Navigation (NAVIGATION)</option>
           <option value="LOST_FOUND" {% if current_module == 'LOST_FOUND' %}selected{% endif %}>Lost &amp; Found (LOST_FOUND)</option>
           <option value="EXAM" {% if current_module == 'EXAM' %}selected{% endif %}>Exam Room Finder (EXAM)</option>
@@ -68,7 +67,7 @@
                 {{ log.created_at | ist('%Y-%m-%d %I:%M:%S %p') }}
               </td>
               <td>
-                <span class="badge {% if log.module == 'AUTH' %}bg-primary{% elif log.module == 'ADMIN' %}bg-danger{% elif log.module == 'CANTEEN' %}bg-warning text-dark{% elif log.module == 'EXAM' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
+                <span class="badge {% if log.module == 'AUTH' %}bg-primary{% elif log.module == 'ADMIN' %}bg-danger{% elif log.module == 'EXAM' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
                   {{ log.module }}
                 </span>
               </td>

@@ -16,13 +16,6 @@ placeholders = [
     ("placeholder_workshop.jpg", "Mechanical Engineering Workshops", (71, 85, 105), (255, 255, 255)),
     ("placeholder_sports.jpg", "College Sports Ground & Pavilion", (21, 128, 61), (255, 255, 255)),
     ("placeholder_audi.jpg", "Sir M. Visvesvaraya Auditorium", (109, 40, 217), (255, 255, 255)),
-    ("food_dosa.jpg", "Crispy Masala Dosa", (217, 119, 6), (255, 255, 255)),
-    ("food_idli.jpg", "Idli Vada Sambar Combo", (202, 138, 4), (255, 255, 255)),
-    ("food_meals.jpg", "South Indian Thali Meals", (22, 101, 52), (255, 255, 255)),
-    ("food_friedrice.jpg", "Veg Fried Rice & Manchurian", (194, 65, 12), (255, 255, 255)),
-    ("food_coffee.jpg", "South Indian Filter Coffee", (120, 53, 15), (255, 255, 255)),
-    ("food_juice.jpg", "Fresh Mint Lemon Juice", (13, 148, 136), (255, 255, 255)),
-    ("food_samosa.jpg", "Hot Samosas with Chutney", (234, 88, 12), (255, 255, 255)),
 ]
 
 for filename, text, bg_color, text_color in placeholders:

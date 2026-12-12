@@ -8,9 +8,8 @@ from tests.conftest import TEST_PASSWORD, login
 @pytest.mark.parametrize(
     ('scope', 'own_path', 'restricted_paths'),
     [
-        ('lost_found', '/admin/lost-found', ('/admin/navigation/manage', '/canteen-admin/dashboard')),
-        ('navigation', '/admin/navigation/manage', ('/admin/lost-found', '/canteen-admin/dashboard')),
-        ('canteen', '/canteen-admin/dashboard', ('/admin/lost-found', '/admin/navigation/manage')),
+        ('lost_found', '/admin/lost-found', ('/admin/navigation/manage', '/admin/exam-schedule')),
+        ('navigation', '/admin/navigation/manage', ('/admin/lost-found', '/admin/exam-schedule')),
     ],
 )
 def test_module_admins_are_limited_to_their_module(
@@ -40,8 +39,9 @@ def test_module_admins_are_limited_to_their_module(
 def test_main_admin_can_open_all_module_dashboards(client, users):
     login(client, users['main_admin'].email)
 
-    for path in ('/admin/lost-found', '/admin/navigation/manage', '/canteen-admin/dashboard'):
+    for path in ('/admin/lost-found', '/admin/navigation/manage', '/admin/exam-schedule'):
         assert client.get(path).status_code == 200
+    assert client.get('/canteen-admin/dashboard').status_code == 404
 
 
 @pytest.mark.parametrize(
@@ -54,14 +54,6 @@ def test_main_admin_can_open_all_module_dashboards(client, users):
             'reporter_id': '', 'report_type': 'lost', 'title': 'Forbidden report',
             'category': 'Other', 'location_reported': 'Test', 'description': 'Not permitted',
         }),
-        ('canteen', '/admin/navigation/node/create', {
-            'node_code': 'SCOPE_TEST', 'name': 'Forbidden node', 'building': 'Test block',
-        }),
-        ('canteen', '/admin/lost-found/item/create', {
-            'reporter_id': '', 'report_type': 'lost', 'title': 'Forbidden report',
-            'category': 'Other', 'location_reported': 'Test', 'description': 'Not permitted',
-        }),
-        ('navigation', '/canteen-admin/menu', {}),
     ],
 )
 def test_scoped_admins_cannot_post_to_other_module(
@@ -142,7 +134,7 @@ def test_lost_found_admin_scope_is_restricted_to_faculty(client, db, users):
     assert student.admin_scope is None
 
 
-@pytest.mark.parametrize('role', ['admin', 'main_admin', 'canteen_admin', 'lost_found_admin', 'navigation_admin'])
+@pytest.mark.parametrize('role', ['admin', 'main_admin', 'lost_found_admin', 'navigation_admin'])
 def test_public_registration_cannot_create_admin_roles(client, db, role):
     email = f'{role}@gechassan.ac.in'
     client.post('/auth/register', data={

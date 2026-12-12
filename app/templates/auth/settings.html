@@ -165,11 +165,10 @@
     <a class="sc-nav" href="{{ url_for('main.index') }}"><i class="fa-solid fa-house"></i> Dashboard</a>
     <a class="sc-nav" href="{{ url_for('navigation.index') }}"><i class="fa-solid fa-location-dot"></i> Campus Navigation</a>
     <a class="sc-nav" href="{{ url_for('lost_found.index') }}"><i class="fa-solid fa-box-archive"></i> Lost &amp; Found</a>
-    <a class="sc-nav" href="{{ url_for('canteen.index') }}"><i class="fa-solid fa-utensils"></i> Smart Canteen</a>
+    <a class="sc-nav" href="{{ url_for('navigation.exam_finder') }}"><i class="fa-solid fa-door-open"></i> Exam Room Finder</a>
 
     <div class="sc-side-sep"></div>
 
-    <a class="sc-nav" href="{{ url_for('canteen.my_orders') }}"><i class="fa-solid fa-clipboard-list"></i> My Bookings</a>
     <a class="sc-nav" href="{{ url_for('lost_found.my_reports') }}"><i class="fa-solid fa-file-lines"></i> My Reports</a>
     <a class="sc-nav" href="{{ url_for('notifications.index') }}">
       <i class="fa-solid fa-bell"></i> Notifications
@@ -184,9 +183,6 @@
 
     {% if current_user and current_user.is_main_admin() %}
     <a class="sc-nav" href="{{ url_for('admin.dashboard') }}"><i class="fa-solid fa-shield-halved" style="color:var(--sc-rose)"></i> Main Admin Hub</a>
-    {% endif %}
-    {% if current_user and current_user.is_canteen_admin() %}
-    <a class="sc-nav" href="{{ url_for('canteen_admin.dashboard') }}"><i class="fa-solid fa-kitchen-set" style="color:var(--sc-green)"></i> Canteen Operator Hub</a>
     {% endif %}
 
     <a class="sc-side-photo" href="{{ COLLEGE_MAPS_URL }}" target="_blank" rel="noopener noreferrer"
@@ -262,11 +258,11 @@
               <span class="sc-ic" style="background:linear-gradient(135deg,#38bdf8,#6366f1)"><i class="fa-solid fa-id-badge"></i></span>
               <div><h2>Account</h2><small>How others see you on campus</small></div>
             </div>
-            <p class="st-desc">Your name and contact details appear on Lost &amp; Found reports and canteen orders.</p>
+            <p class="st-desc">Your name and contact details appear on your Lost &amp; Found reports.</p>
             <div class="st-field">
               <label for="fName">Display Name</label>
               <input type="text" id="fName" name="full_name" value="{{ user.full_name }}" maxlength="120">
-              <span class="hint">Shown publicly on your Lost &amp; Found reports and on canteen order tickets.</span>
+              <span class="hint">Shown publicly on your Lost &amp; Found reports.</span>
             </div>
             <div class="st-field locked">
               <label for="fEmail">Email Address</label>
@@ -307,10 +303,6 @@
             <div class="st-switch">
               <div class="st-txt"><b>Lost &amp; Found</b><span>New lost-item alerts, finder notifications, claim updates and item returns.</span></div>
               <label class="st-toggle"><input type="checkbox" name="notif_lost_found" {% if user.notif_prefs.get('lost_found', true) %}checked{% endif %}><span class="track"></span><span class="knob"></span></label>
-            </div>
-            <div class="st-switch">
-              <div class="st-txt"><b>Smart Canteen</b><span>Order confirmations, ready-for-pickup QR alerts and menu changes.</span></div>
-              <label class="st-toggle"><input type="checkbox" name="notif_canteen" {% if user.notif_prefs.get('canteen', true) %}checked{% endif %}><span class="track"></span><span class="knob"></span></label>
             </div>
             <div class="st-switch">
               <div class="st-txt"><b>Exam Room Finder</b><span>Exam hall allotments, date &amp; time announcements and room changes.</span></div>

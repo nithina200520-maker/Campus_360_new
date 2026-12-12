@@ -1,4 +1,4 @@
-import { Calendar, Compass, Box, Utensils } from 'lucide-react';
+import { Calendar, Compass, Box } from 'lucide-react';
 
 export const NOTIFICATION_MODULES = [
   {
@@ -27,15 +27,6 @@ export const NOTIFICATION_MODULES = [
     emptyTitle: 'No new Lost & Found alerts',
     emptyMessage: 'No new item match, recovery, or claim updates in your queue right now.',
     defaultCategory: 'Recovery Update',
-  },
-  {
-    id: 'canteen',
-    name: 'Smart Canteen',
-    icon: Utensils,
-    settingKey: 'canteenAlerts',
-    emptyTitle: 'No new canteen alerts',
-    emptyMessage: 'No active canteen order or pickup queue updates right now.',
-    defaultCategory: 'Order Update',
   },
 ];
 

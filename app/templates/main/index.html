@@ -80,18 +80,16 @@
 
     <div class="sc-nav-group">
       <button class="sc-nav" type="button" data-group-toggle>
-        <i class="fa-solid fa-utensils"></i> Smart Canteen <i class="fa-solid fa-chevron-right sc-chev"></i>
+        <i class="fa-solid fa-door-open"></i> Exam Room Finder <i class="fa-solid fa-chevron-right sc-chev"></i>
       </button>
       <div class="sc-sub">
-        <a href="{{ url_for('canteen.index') }}"><i class="fa-solid fa-bowl-food"></i> View Menu</a>
-        <a href="{{ url_for('canteen.my_orders') }}"><i class="fa-solid fa-receipt"></i> My Bookings</a>
-        <a href="{{ url_for('canteen.cart_view') }}"><i class="fa-solid fa-basket-shopping"></i> Food Tray</a>
+        <a href="{{ url_for('navigation.exam_finder') }}"><i class="fa-solid fa-calendar-days"></i> Exam Schedules</a>
+        <a href="{{ url_for('navigation.index') }}"><i class="fa-solid fa-route"></i> Locate Hall</a>
       </div>
     </div>
 
     <div class="sc-side-sep"></div>
 
-    <a class="sc-nav" href="{{ url_for('canteen.my_orders') }}"><i class="fa-solid fa-clipboard-list"></i> My Bookings</a>
     <a class="sc-nav" href="{{ url_for('lost_found.my_reports') }}"><i class="fa-solid fa-file-lines"></i> My Reports</a>
     <a class="sc-nav" href="{{ url_for('notifications.index') }}">
       <i class="fa-solid fa-bell"></i> Notifications
@@ -106,9 +104,6 @@
 
     {% if current_user and current_user.is_main_admin() %}
     <a class="sc-nav" href="{{ url_for('admin.dashboard') }}"><i class="fa-solid fa-shield-halved" style="color:var(--sc-rose)"></i> Main Admin Hub</a>
-    {% endif %}
-    {% if current_user and current_user.is_canteen_admin() %}
-    <a class="sc-nav" href="{{ url_for('canteen_admin.dashboard') }}"><i class="fa-solid fa-kitchen-set" style="color:var(--sc-green)"></i> Canteen Operator Hub</a>
     {% endif %}
 
     <a class="sc-side-photo" href="{{ COLLEGE_MAPS_URL }}" target="_blank" rel="noopener noreferrer"
@@ -128,7 +123,7 @@
       <button class="sc-icon-btn sc-hamb" id="scHamb" aria-label="Toggle menu"><i class="fa-solid fa-bars"></i></button>
       <form class="sc-search" id="scSearchForm" role="search">
         <i class="fa-solid fa-magnifying-glass"></i>
-        <input id="scSearchInput" type="text" placeholder="Search rooms, items, food, people…" aria-label="Global search">
+        <input id="scSearchInput" type="text" placeholder="Search rooms, items, exams, people…" aria-label="Global search">
       </form>
 
       <div class="sc-top-actions">
@@ -144,7 +139,6 @@
           <div class="sc-dd-menu" style="width:210px">
             <div class="sc-dd-head"><span>Switch Role</span></div>
             <a class="sc-dd-item" href="{{ url_for('auth.quick_switch', role='main_admin') }}"><i class="fa-solid fa-shield-halved"></i> Main Admin</a>
-            <a class="sc-dd-item" href="{{ url_for('auth.quick_switch', role='canteen_admin') }}"><i class="fa-solid fa-utensils"></i> Canteen Admin</a>
             <a class="sc-dd-item" href="{{ url_for('auth.quick_switch', role='teacher') }}"><i class="fa-solid fa-chalkboard-user"></i> Teacher</a>
             <a class="sc-dd-item" href="{{ url_for('auth.quick_switch', role='student') }}"><i class="fa-solid fa-user-graduate"></i> Student</a>
             <a class="sc-dd-item" href="{{ url_for('auth.quick_switch', role='visitor') }}"><i class="fa-solid fa-street-view"></i> Visitor</a>
@@ -182,7 +176,6 @@
           </a>
           <div class="sc-dd-menu" style="width:230px">
             <a class="sc-dd-item" href="{{ url_for('auth.profile') }}"><i class="fa-solid fa-id-card"></i> My Profile</a>
-            <a class="sc-dd-item" href="{{ url_for('canteen.my_orders') }}"><i class="fa-solid fa-receipt"></i> My Canteen Orders</a>
             <a class="sc-dd-item" href="{{ url_for('lost_found.my_reports') }}"><i class="fa-solid fa-boxes-stacked"></i> My Lost &amp; Found</a>
             <div class="sc-dd-sep"></div>
             <a class="sc-dd-item danger" href="{{ url_for('auth.logout') }}"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</a>
@@ -264,13 +257,13 @@
 
           <div class="sc-fcard reveal">
             <div class="sc-fcard-media grad-can">
-              <img src="{{ url_for('static', filename='images/dashboard/food_biryani.png') }}" alt="Canteen meals">
-              <span class="sc-fcard-badge b-green"><i class="fa-solid fa-utensils"></i></span>
+              <img src="{{ url_for('static', filename='images/placeholder_lab.jpg') }}" alt="Exam rooms and schedules">
+              <span class="sc-fcard-badge b-green"><i class="fa-solid fa-door-open"></i></span>
             </div>
             <div class="sc-fcard-body">
-              <h4>Smart Canteen</h4>
-              <p>View the menu, book food, and skip the queue with QR-code pickup and teacher-first priority.</p>
-              <a class="sc-btn green block" href="{{ url_for('canteen.index') }}">View Menu &amp; Book <i class="fa-solid fa-arrow-right"></i></a>
+              <h4>Exam Management System</h4>
+              <p>Check exam timetables, room allocations by USN, and real-time institutional notices.</p>
+              <a class="sc-btn green block" href="{{ url_for('navigation.exam_finder') }}">Open Exam Finder <i class="fa-solid fa-arrow-right"></i></a>
             </div>
           </div>
         </div>
@@ -288,8 +281,8 @@
             <svg class="sc-spark" viewBox="0 0 100 40" preserveAspectRatio="none"><polyline stroke="#10b981" points="0,30 20,24 40,26 60,14 80,18 100,8"/></svg>
           </div>
           <div class="sc-glass sc-stat reveal">
-            <span class="sc-sic b-amber"><i class="fa-solid fa-bowl-food"></i></span>
-            <div><div class="sc-snum">{{ stats.orders_today }}</div><div class="sc-slbl">Food Orders Today</div></div>
+            <span class="sc-sic b-amber"><i class="fa-solid fa-calendar-check"></i></span>
+            <div><div class="sc-snum">{{ stats.exam_schedules_count }}</div><div class="sc-slbl">Exam Schedules</div></div>
             <svg class="sc-spark" viewBox="0 0 100 40" preserveAspectRatio="none"><polyline stroke="#f59e0b" points="0,34 20,30 40,22 60,24 80,12 100,10"/></svg>
           </div>
           <div class="sc-glass sc-stat reveal">
@@ -327,27 +320,23 @@
 
           <div class="sc-glass sc-panel reveal">
             <div class="sc-sec-title">
-              <span class="sc-ic b-rose"><i class="fa-solid fa-fire-burner"></i></span>
-              <h3>Popular Canteen Items</h3>
-              <a href="{{ url_for('canteen.index') }}">View Menu</a>
+              <span class="sc-ic b-rose"><i class="fa-solid fa-calendar-check"></i></span>
+              <h3>Upcoming Exams</h3>
+              <a href="{{ url_for('navigation.exam_finder') }}">View All</a>
             </div>
             <ul class="sc-list">
-              {% for entry in popular_items[:4] %}
-              {% set food = entry.item %}
+              {% for ex in upcoming_exams[:4] %}
               <li>
-                <a class="sc-row" href="{{ url_for('canteen.index') }}">
-                  {% if food.photo_url %}<img class="sc-thumb" src="{{ food.photo_url }}" alt="{{ food.name }}">{% else %}<img class="sc-thumb" src="{{ url_for('static', filename='images/dashboard/' ~ ['food_biryani.png','food_dosa.png','food_idli.png','food_chinese.png'][loop.index0 % 4]) }}" alt="{{ food.name }}">{% endif %}
+                <a class="sc-row" href="{{ url_for('navigation.exam_finder') }}">
                   <span class="sc-rt">
-                    <strong>{{ food.name }}</strong>
-                    <small>₹{{ '%.0f'|format(food.price) }} &middot; {{ food.preparation_time_mins }} min</small>
+                    <strong>{{ ex.subject_code }} &mdash; {{ ex.subject_name }}</strong>
+                    <small>{{ ex.exam_date.strftime('%d %b %Y') if ex.exam_date else '' }} &middot; Room {{ ex.room_number }}</small>
                   </span>
-                  {% if loop.index == 1 %}<span class="sc-tag hot"><i class="fa-solid fa-fire"></i> Most Ordered</span>
-                  {% elif loop.index == 2 %}<span class="sc-tag pop">Popular</span>
-                  {% else %}<span class="sc-tag healthy">Available</span>{% endif %}
+                  <span class="sc-tag pop">{{ ex.department or 'Exam' }}</span>
                 </a>
               </li>
               {% else %}
-              <li style="padding:14px;text-align:center;color:var(--sc-ink-soft)">Menu is currently empty.</li>
+              <li style="padding:14px;text-align:center;color:var(--sc-ink-soft)">No upcoming exams scheduled yet.</li>
               {% endfor %}
             </ul>
           </div>

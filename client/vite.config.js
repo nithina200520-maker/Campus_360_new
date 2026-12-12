@@ -16,10 +16,6 @@ export default defineConfig({
         target: flaskApiTarget,
         changeOrigin: true
       },
-      '/canteen': {
-        target: flaskApiTarget,
-        changeOrigin: true
-      },
       '/api/campus-admin': {
         target: flaskApiTarget,
         changeOrigin: true
@@ -37,10 +33,6 @@ export default defineConfig({
         changeOrigin: true
       },
       '/lost-found': {
-        target: flaskApiTarget,
-        changeOrigin: true
-      },
-      '/canteen-admin': {
         target: flaskApiTarget,
         changeOrigin: true
       },

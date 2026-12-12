@@ -4,7 +4,6 @@ import {
   Building2, 
   ShieldCheck, 
   Users, 
-  Utensils, 
   Compass, 
   Box, 
   ArrowRight, 
@@ -17,7 +16,6 @@ import {
   Settings,
   Database,
   Layers,
-  ChefHat,
   Search,
   Filter,
   Check,
@@ -74,11 +72,10 @@ function Tilt3DAdminCard({ children, className = '', onClick }) {
 }
 
 export default function AdminDashboard({ currentUser, onNavigate, onLogout, onBack }) {
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview', 'students', 'faculty', 'buildings', 'claims', 'canteen_kds', 'announcements', 'reports', 'settings'
+  const [activeTab, setActiveTab] = useState('overview'); // 'overview', 'students', 'faculty', 'buildings', 'claims', 'announcements', 'reports', 'settings'
   const [usersList, setUsersList] = useState([]);
   const [searchUser, setSearchUser] = useState('');
   const [announcements, setAnnouncements] = useState([]);
-  const [canteenOrders, setCanteenOrders] = useState([]);
   const [lostClaims, setLostClaims] = useState([]);
   const [adminOverview, setAdminOverview] = useState(null);
   const [adminOverviewError, setAdminOverviewError] = useState('');
@@ -120,14 +117,6 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout, onBa
       .then(r => r.json())
       .then(d => {
         if (d.success && d.announcements) setAnnouncements(d.announcements);
-      })
-      .catch(() => {});
-
-    // Fetch canteen bookings
-    fetch('/api/canteen/bookings')
-      .then(r => r.json())
-      .then(d => {
-        if (d.success && d.bookings) setCanteenOrders(d.bookings);
       })
       .catch(() => {});
 
@@ -412,18 +401,6 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout, onBa
               </button>
 
               <button
-                onClick={() => setActiveTab('canteen_kds')}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  activeTab === 'canteen_kds'
-                    ? 'bg-gradient-to-r from-blue-600/30 to-cyan-600/30 border border-blue-400 text-white shadow-[0_0_15px_rgba(59,130,246,0.3)]'
-                    : 'text-slate-300 hover:text-white hover:bg-white/5'
-                }`}
-              >
-                <ChefHat className="w-4 h-4 text-cyan-400" />
-                <span>8. Smart Canteen KDS</span>
-              </button>
-
-              <button
                 onClick={() => setActiveTab('announcements')}
                 className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeTab === 'announcements'
@@ -432,7 +409,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout, onBa
                 }`}
               >
                 <Megaphone className="w-4 h-4 text-blue-400" />
-                <span>9. Announcements</span>
+                <span>8. Announcements</span>
               </button>
 
               <button
@@ -494,7 +471,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout, onBa
                       Welcome, Administrator 🛡️
                     </h1>
                     <p className="text-slate-300 text-sm sm:text-base leading-relaxed mb-4">
-                      Comprehensive control center for student/faculty registry validation, navigation blueprints, kitchen orders, and campus announcements.
+                      Comprehensive control center for student/faculty registry validation, navigation blueprints, exam schedules, and campus announcements.
                     </p>
                     <div className="flex flex-wrap items-center gap-3 text-xs text-blue-300 font-medium">
                       <span className="flex items-center gap-1.5 bg-[#060e20] px-3 py-1.5 rounded-lg border border-blue-500/30">
@@ -551,30 +528,6 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout, onBa
 
               {/* Administrative Modules Launchpad */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <Tilt3DAdminCard
-                  onClick={() => setActiveTab('canteen_kds')}
-                  className="group cursor-pointer p-5 rounded-3xl bg-[#09162e]/85 border border-cyan-400/50 shadow-lg hover:shadow-cyan-500/30 transition-all flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex justify-between items-start mb-3">
-                      <div className="w-12 h-12 rounded-xl bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-cyan-300 group-hover:scale-110 transition-all">
-                        <ChefHat className="w-6 h-6 text-cyan-300" />
-                      </div>
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-950/80 border border-cyan-400/30 text-cyan-300">KDS Active</span>
-                    </div>
-                    <h3 className="text-base font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">
-                      Smart Canteen Kitchen Supervision
-                    </h3>
-                    <p className="text-xs text-slate-300 mb-4">
-                      Live token queues, kitchen dispatch, menu stock toggle, and refund approvals.
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between pt-3 border-t border-cyan-500/20 text-xs font-bold text-cyan-400">
-                    <span>Manage Orders</span>
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </div>
-                </Tilt3DAdminCard>
-
                 <Tilt3DAdminCard
                   onClick={() => onNavigate('navigation')}
                   className="group cursor-pointer p-5 rounded-3xl bg-[#09162e]/85 border border-blue-400/50 shadow-lg hover:shadow-blue-500/30 transition-all flex flex-col justify-between"
@@ -835,54 +788,6 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout, onBa
             </div>
           )}
 
-          {/* VIEW: SMART CANTEEN KDS */}
-          {activeTab === 'canteen_kds' && (
-            <div className="p-6 rounded-3xl bg-[#09152b]/90 border border-cyan-400/40 shadow-xl space-y-4">
-              <div className="flex justify-between items-center pb-3 border-b border-cyan-500/20">
-                <div>
-                  <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                    <ChefHat className="w-5 h-5 text-cyan-400" />
-                    <span>Kitchen Display System (KDS) &amp; Live Orders</span>
-                  </h2>
-                  <p className="text-xs text-slate-400">Live order queue for canteen staff &amp; refund oversight</p>
-                </div>
-                <button
-                  onClick={() => onNavigate('canteen')}
-                  className="px-3 py-1.5 rounded-xl bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 text-xs font-bold"
-                >
-                  Open Canteen Portal
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {canteenOrders.map((ord) => (
-                  <div key={ord.id} className="p-4 rounded-2xl bg-[#060e20] border border-cyan-500/30 flex flex-col justify-between">
-                    <div>
-                      <div className="flex justify-between items-start mb-2">
-                        <span className="text-sm font-extrabold text-cyan-300 font-mono">{ord.booking_code}</span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] bg-cyan-950 border border-cyan-400/40 text-cyan-300 font-bold uppercase">{ord.status}</span>
-                      </div>
-                      <div className="text-xs font-bold text-white">{ord.user_name} • <span className="font-mono text-slate-400">{ord.usn_or_id}</span></div>
-                      <div className="text-xs text-slate-300 mt-1">Slot: {ord.time_slot}</div>
-                      <div className="text-[11px] text-slate-400 mt-2 font-mono">
-                        Items: {ord.items?.map(i => `${i.name} (x${i.qty || 1})`).join(', ') || 'Special Meal'}
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-center pt-3 mt-3 border-t border-cyan-500/20">
-                      <span className="text-sm font-black text-white">₹{ord.total_amount}</span>
-                      <button
-                        onClick={() => alert(`Order ${ord.booking_code} marked as ready for pickup!`)}
-                        className="px-3 py-1 rounded-xl bg-cyan-500 text-black text-xs font-bold hover:bg-cyan-400"
-                      >
-                        Mark Ready
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
           {/* VIEW: ANNOUNCEMENTS PUBLISHER */}
           {activeTab === 'announcements' && (
             <div className="p-6 rounded-3xl bg-[#09152b]/90 border border-blue-400/40 shadow-xl space-y-5">
@@ -924,7 +829,7 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout, onBa
                     >
                       <option value="Academic">Academic Notice</option>
                       <option value="Examination">VTU Examination</option>
-                      <option value="Facilities">Campus Facilities &amp; Canteen</option>
+                      <option value="Facilities">Campus Facilities &amp; Labs</option>
                       <option value="Hackathon">Hackathons &amp; Events</option>
                     </select>
                   </div>
@@ -1036,17 +941,11 @@ export default function AdminDashboard({ currentUser, onNavigate, onLogout, onBa
                 <p className="text-xs text-slate-400">Institutional utilization statistics across modules</p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="p-4 rounded-2xl bg-[#060e20] border border-indigo-500/30">
                   <div className="text-xs font-bold text-slate-400 uppercase">3D Navigation Requests</div>
                   <div className="text-3xl font-black text-white mt-1">3,420</div>
-                  <div className="text-[10px] text-cyan-400 mt-1">Top target: CSE Lab - 1 &amp; Canteen</div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-[#060e20] border border-cyan-500/30">
-                  <div className="text-xs font-bold text-slate-400 uppercase">Canteen Tokens Issued</div>
-                  <div className="text-3xl font-black text-white mt-1">1,890</div>
-                  <div className="text-[10px] text-green-400 mt-1">Avg turnaround time: 3.2 mins</div>
+                  <div className="text-[10px] text-cyan-400 mt-1">Top target: CSE Lab - 1 &amp; Room 101</div>
                 </div>
 
                 <div className="p-4 rounded-2xl bg-[#060e20] border border-amber-500/30">

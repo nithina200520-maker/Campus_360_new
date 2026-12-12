@@ -35,8 +35,6 @@ class Config:
     # Sub-upload directories
     UPLOAD_NAV_DIR = UPLOAD_FOLDER / "navigation"
     UPLOAD_LF_DIR = UPLOAD_FOLDER / "lost_found"
-    UPLOAD_CANTEEN_DIR = UPLOAD_FOLDER / "canteen"
-    UPLOAD_QR_DIR = UPLOAD_FOLDER / "qr_codes"
     UPLOAD_EXAM_DIR = UPLOAD_FOLDER / "exam"
     
     # Database Settings
@@ -87,46 +85,6 @@ class Config:
     LF_DUPLICATE_SCORE = float(os.getenv("LF_DUPLICATE_SCORE", 0.65))
     # Number of ranked suggestions stored per new report
     LF_MATCH_LIMIT = int(os.getenv("LF_MATCH_LIMIT", 10))
-
-    # --- Phase 6: Smart Canteen Booking (teacher-first allocation) ---
-    # Master switch for teacher-first slot reservation. When False every order
-    # competes for slot capacity on a first-come basis (queue sorting still
-    # favours verified teachers at the kitchen counter).
-    CANTEEN_TEACHER_PRIORITY_ENABLED = os.getenv("CANTEEN_TEACHER_PRIORITY_ENABLED", "True").lower() in ("true", "1", "t")
-    # Fraction of each slot's capacity reserved for verified teachers until the
-    # slot opens (reservations are released at slot start so student orders
-    # are never indefinitely delayed).
-    CANTEEN_TEACHER_RESERVE_RATIO = float(os.getenv("CANTEEN_TEACHER_RESERVE_RATIO", 0.25))
-    # Auto-confirm orders when allocation succeeds (False keeps them 'pending'
-    # for manual canteen admin confirmation).
-    CANTEEN_AUTO_CONFIRM = os.getenv("CANTEEN_AUTO_CONFIRM", "True").lower() in ("true", "1", "t")
-    # Minimum lead time (minutes) before a slot start a student/teacher may book it
-    CANTEEN_MIN_LEAD_MINS = int(os.getenv("CANTEEN_MIN_LEAD_MINS", 15))
-    # Average kitchen minutes added per order queued ahead in the same slot
-    CANTEEN_PREP_MIN_PER_ORDER = int(os.getenv("CANTEEN_PREP_MIN_PER_ORDER", 4))
-
-    # --- Phase 7: Payment & Refund Processing ---
-    # 'sandbox' = built-in deterministic gateway (default; no credentials needed,
-    # used by development + the automated test suite). 'stripe' = official Stripe
-    # SDK, TEST-MODE ONLY: startup refuses any secret key that is not sk_test_*.
-    PAYMENT_PROVIDER = os.getenv("PAYMENT_PROVIDER", "sandbox")
-    PAYMENT_CURRENCY = os.getenv("PAYMENT_CURRENCY", "inr")
-    # Credentials come from the environment ONLY and are never rendered in pages.
-    STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "")
-    STRIPE_PUBLISHABLE_KEY = os.getenv("STRIPE_PUBLISHABLE_KEY", "")
-    # Shared secret used to sign/verify webhook payloads (sandbox HMAC and the
-    # Stripe signing secret both live here).
-    PAYMENT_WEBHOOK_SECRET = os.getenv("PAYMENT_WEBHOOK_SECRET", "sc360-sandbox-webhook-secret-change-me")
-    PAYMENT_WEBHOOK_TOLERANCE_SECS = int(os.getenv("PAYMENT_WEBHOOK_TOLERANCE_SECS", 300))
-    # Sandbox outcome switches (documented test hooks; ignored by the Stripe path):
-    # 'succeeded' (default, instant capture) | 'failed' | 'processing' (async,
-    # the order only confirms once a signed webhook reports success).
-    PAYMENT_SANDBOX_PAYMENT_OUTCOME = os.getenv("PAYMENT_SANDBOX_PAYMENT_OUTCOME", "succeeded")
-    # 'succeeded' (default) | 'failed' | 'processing' (delayed; finalised by a
-    # later webhook or an admin re-sync).
-    PAYMENT_SANDBOX_REFUND_OUTCOME = os.getenv("PAYMENT_SANDBOX_REFUND_OUTCOME", "succeeded")
-    # Auto-refund a captured payment when the order later proves unfulfillable.
-    PAYMENT_AUTO_REFUND_ON_UNFULFILLABLE = os.getenv("PAYMENT_AUTO_REFUND_ON_UNFULFILLABLE", "True").lower() in ("true", "1", "t")
 
     # --- Free Email OTP Configuration (Gmail SMTP / Standard SMTP) ---
     # Leave SMTP_USER / SMTP_PASSWORD empty to fail closed until configured in .env.

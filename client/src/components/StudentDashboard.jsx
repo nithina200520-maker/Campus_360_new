@@ -10,7 +10,6 @@ import {
   Building2, 
   GraduationCap, 
   FlaskConical, 
-  Utensils, 
   Compass, 
   Box, 
   ArrowRight, 
@@ -88,7 +87,6 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
       campusAlerts: true,
       examAlerts: true,
       lostFoundAlerts: true,
-      canteenAlerts: true,
       reducedMotion: false,
       showQuickBadges: true,
     };
@@ -279,11 +277,6 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
       return;
     }
 
-    if (target === 'canteen') {
-      onNavigate('canteen');
-      return;
-    }
-
     if (target === 'notifications') {
       setShowNotifModal(true);
       return;
@@ -328,13 +321,11 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
     { label: "Buildings", count: 12, icon: Building2, color: "text-cyan-400", border: "border-cyan-500/40" },
     { label: "Classrooms", count: 48, icon: GraduationCap, color: "text-blue-400", border: "border-blue-500/40" },
     { label: "Labs", count: 6, icon: FlaskConical, color: "text-cyan-300", border: "border-cyan-400/40" },
-    { label: "Canteen", count: 1, icon: Utensils, color: "text-sky-400", border: "border-sky-500/40" },
   ];
 
   const studentActivities = [
-    { id: 1, title: "Canteen Fast-Track Pre-Booking", detail: "Token #CAN-4821 Confirmed (12:30 PM slot)", time: "25 mins ago", status: "Active" },
-    { id: 2, title: "Navigation to CSE Lab - 1", detail: "Ground Floor route completed (120 m)", time: "2 hours ago", status: "Completed" },
-    { id: 3, title: "Lost Item Claim Submitted", detail: "Noise ColorFit Smart Watch verification in progress", time: "Yesterday", status: "Pending" }
+    { id: 1, title: "Navigation to CSE Lab - 1", detail: "Ground Floor route completed (120 m)", time: "2 hours ago", status: "Completed" },
+    { id: 2, title: "Lost Item Claim Submitted", detail: "Noise ColorFit Smart Watch verification in progress", time: "Yesterday", status: "Pending" }
   ];
 
   return (
@@ -397,53 +388,28 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
                   <button
                     type="button"
                     onClick={() => handleSidebarAction('campus')}
-                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <Compass className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
-                      <span>Campus Navigation</span>
-                    </div>
-                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/30 text-cyan-300">3D</span>
+                    <Compass className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
+                    <span>Campus Navigation</span>
                   </button>
 
-                  {/* Sub-feature directly under Campus Navigation */}
-                  <div className="ml-5 pl-3 border-l border-cyan-500/30">
-                    <button
-                      type="button"
-                      onClick={() => handleSidebarAction('exam')}
-                      className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-cyan-200/90 hover:text-white hover:bg-cyan-500/10 transition-all cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0"></span>
-                        <GraduationCap className="w-3.5 h-3.5 text-cyan-400 group-hover:scale-110 transition-transform" />
-                        <span>Exam Management</span>
-                      </div>
-                      <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-400/40 text-cyan-300 font-bold">Sub</span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleSidebarAction('exam')}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
+                  >
+                    <GraduationCap className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
+                    <span>Exam Management</span>
+                  </button>
 
                   <button
                     type="button"
                     onClick={() => handleSidebarAction('lost-found')}
-                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <Box className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
-                      <span>Lost &amp; Found</span>
-                    </div>
-                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/30 text-cyan-300">Hub</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleSidebarAction('canteen')}
-                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer group"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Utensils className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
-                      <span>Smart Canteen</span>
-                    </div>
-                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-cyan-950 border border-cyan-500/30 text-cyan-300">Fast</span>
+                    <Box className="w-4 h-4 text-cyan-400 group-hover:scale-110 transition-transform" />
+                    <span>Lost &amp; Found</span>
                   </button>
 
                   <button
@@ -562,7 +528,7 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
                   Welcome, {currentUser?.name || "Nithin A"} 👋
                 </h1>
                 <p className="text-slate-300 text-sm sm:text-base leading-relaxed mb-4">
-                  Explore your campus with Campus 360 — 3D spatial turn-by-turn navigation, direct lost &amp; found item recovery alerts, and zero-wait priority canteen pre-booking.
+                  Explore your campus with Campus 360 — 3D spatial turn-by-turn navigation, direct lost &amp; found item recovery alerts, and exam management schedules.
                 </p>
                 <div className="flex flex-wrap items-center gap-3 text-xs text-cyan-300 font-medium">
                   <span className="flex items-center gap-1.5 bg-[#060e20] px-3 py-1.5 rounded-lg border border-cyan-500/20">
@@ -591,8 +557,8 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
             </div>
           </div>
 
-          {/* 4 Stat Cards Row */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {/* 3 Stat Cards Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {stats.map((s, idx) => {
               const Icon = s.icon;
               return (
@@ -700,30 +666,30 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
                 </div>
               </Tilt3DCard>
 
-              {/* Card 3: Smart Canteen */}
+              {/* Card 3: Exam Management System */}
               <Tilt3DCard
                 reducedMotion={appSettings.reducedMotion}
-                onClick={() => onNavigate('canteen')}
+                onClick={() => onNavigate('exams')}
                 className="group cursor-pointer p-5 rounded-3xl bg-[#09162e]/85 backdrop-blur-md border border-cyan-500/30 hover:border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.15)] hover:shadow-[0_0_35px_rgba(0,242,254,0.45)] transition-all flex flex-col justify-between text-left"
               >
                 <div>
                   <div className="flex justify-between items-start mb-3">
                     <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600/30 to-blue-500/30 border border-cyan-400/60 flex items-center justify-center text-cyan-300 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(0,242,254,0.6)] transition-all">
-                      <Utensils className="w-6 h-6 text-cyan-300" />
+                      <GraduationCap className="w-6 h-6 text-cyan-300" />
                     </div>
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-950/80 border border-cyan-400/30 text-cyan-300">
-                      Pre-Booking
+                      Live Updates
                     </span>
                   </div>
                   <h3 className="text-base font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors">
-                    3. Smart Canteen
+                    3. Exam Management System
                   </h3>
                   <p className="text-xs text-slate-300 mb-4 leading-relaxed">
-                    Online meal booking, breakfast/lunch ordering, time-slot selection, and QR priority counter queue.
+                    View exam timetables, class timetables, hall seating allocations by USN, and live notices.
                   </p>
                 </div>
                 <div className="flex items-center justify-between pt-3 border-t border-cyan-500/15 text-xs font-bold text-cyan-400">
-                  <span>Order Food Now</span>
+                  <span>Open Exam Portal</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </div>
               </Tilt3DCard>
@@ -947,7 +913,6 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
                 { key: 'campusAlerts', label: 'Campus Navigation Updates', desc: 'Blueprint route and facility alerts' },
                 { key: 'examAlerts', label: 'Exam System Notices', desc: 'VTU / IA schedule and hall allocation' },
                 { key: 'lostFoundAlerts', label: 'Lost & Found Matches', desc: 'Item recovery and claim status updates' },
-                { key: 'canteenAlerts', label: 'Smart Canteen Orders', desc: 'Token dispatch and pickup reminders' },
               ].map((pref) => (
                 <label
                   key={pref.key}
@@ -989,7 +954,6 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
                     campusAlerts: true,
                     examAlerts: true,
                     lostFoundAlerts: true,
-                    canteenAlerts: true,
                     reducedMotion: false,
                     showQuickBadges: true,
                   };
@@ -1066,7 +1030,6 @@ export default function StudentDashboard({ currentUser, onNavigate, onLogout, on
                 <ul className="space-y-1 text-[11px] text-slate-300 list-disc pl-4">
                   <li>Blueprint-Based Indoor Corridor Navigation &amp; Photo Guide</li>
                   <li>Community-Verified Lost &amp; Found Recovery Registry</li>
-                  <li>Smart Canteen Pre-Booking &amp; Priority Pickup Queue</li>
                   <li>VTU / IA Exam Timetable &amp; Room Seating Locator</li>
                 </ul>
               </div>

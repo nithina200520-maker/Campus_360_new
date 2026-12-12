@@ -6,8 +6,6 @@ const workspaceByModule = {
   navigation: { label: 'Campus Navigation', page: 'navigation', href: '/navigation/' },
   campus_navigation: { label: 'Campus Navigation', page: 'navigation', href: '/navigation/' },
   lost_found: { label: 'Lost & Found', page: 'lost-found', href: '/admin/lost-found' },
-  canteen: { label: 'Smart Canteen', page: 'canteen', href: '/canteen-admin/dashboard' },
-  smart_canteen: { label: 'Smart Canteen', page: 'canteen', href: '/canteen-admin/dashboard' },
   examination: { label: 'Examination System', page: 'exams', href: '/admin/exam-schedule' },
   exam: { label: 'Examination System', page: 'exams', href: '/admin/exam-schedule' },
   exam_system: { label: 'Examination System', page: 'exams', href: '/admin/exam-schedule' },
@@ -159,13 +157,6 @@ export default function ModuleAdminDashboard({ currentUser, onLogout, onBack, on
                 className="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 font-bold text-xs transition-all cursor-pointer"
               >
                 3D Navigation
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('canteen')}
-                className="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 font-bold text-xs transition-all cursor-pointer"
-              >
-                Smart Canteen
               </button>
               <button
                 type="button"

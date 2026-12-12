@@ -74,8 +74,6 @@ def migrate():
         migrated = 0
         for user in User.query.filter(User.role != 'main_admin').all():
             legacy_scope = user.admin_scope
-            if not legacy_scope and user.role == 'canteen_admin':
-                legacy_scope = 'canteen'
             module = module_by_key.get(legacy_scope)
             if not module:
                 continue
@@ -94,7 +92,6 @@ def migrate():
         db.session.execute(text(
             "UPDATE notifications SET originating_module = CASE "
             "WHEN category IN ('found','match','claim','return') THEN 'lost_found' "
-            "WHEN category = 'canteen' THEN 'canteen' "
             "WHEN category = 'exam' THEN 'exam' "
             "ELSE 'other' END WHERE originating_module IS NULL"
         ))

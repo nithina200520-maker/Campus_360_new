@@ -14,10 +14,9 @@ def test_valid_login_sets_session_and_redirects(client, users):
         assert sess["user_role"] == "student"
 
 
-def test_admin_and_canteen_admin_land_on_own_dashboards(client, users):
+def test_admin_lands_on_own_dashboard(client, users):
     assert login(client, "admin@gechassan.ac.in").headers["Location"].endswith("/admin/dashboard")
-    client.get("/auth/logout")
-    assert login(client, "canteen@gechassan.ac.in").headers["Location"].endswith("/canteen-admin/dashboard")
+    assert client.get("/canteen-admin/dashboard").status_code == 404
 
 
 def test_invalid_password_rejected(client, users):

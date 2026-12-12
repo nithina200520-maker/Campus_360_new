@@ -764,7 +764,7 @@ def activity():
             AdminAssignment.user_id == User.id,
             AdminAssignment.status == 'active',
         ).exists()
-        query = query.filter(or_(User.role.in_(('main_admin', 'canteen_admin')), active_assignment))
+        query = query.filter(or_(User.role == 'main_admin', active_assignment))
     elif role_filter:
         return _error('role must be student, faculty, or administrator.', 400)
     module_filter = request.args.get('module')

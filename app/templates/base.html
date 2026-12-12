@@ -59,7 +59,6 @@
           <ul class="dropdown-menu dropdown-menu-end shadow border-0">
             <li><h6 class="dropdown-header text-uppercase text-muted small">Select Test Persona</h6></li>
             <li><a class="dropdown-item" href="{{ url_for('auth.quick_switch', role='main_admin') }}"><i class="fa-solid fa-shield-halved text-danger me-2"></i> Main Admin</a></li>
-            <li><a class="dropdown-item" href="{{ url_for('auth.quick_switch', role='canteen_admin') }}"><i class="fa-solid fa-utensils text-success me-2"></i> Canteen Admin</a></li>
             <li><a class="dropdown-item" href="{{ url_for('auth.quick_switch', role='teacher') }}"><i class="fa-solid fa-chalkboard-user text-purple me-2"></i> Teacher (Priority Queue)</a></li>
             <li><a class="dropdown-item" href="{{ url_for('auth.quick_switch', role='student') }}"><i class="fa-solid fa-user-graduate text-primary me-2"></i> Student</a></li>
             <li><a class="dropdown-item" href="{{ url_for('auth.quick_switch', role='visitor') }}"><i class="fa-solid fa-street-view text-secondary me-2"></i> Visitor</a></li>
@@ -112,7 +111,7 @@
             {% if current_user %}
             <li class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
               <span class="fw-bold small">
-                {% if notif_module == 'lost_found' %}<i class="fa-solid fa-boxes-stacked me-1 text-success"></i>{% elif notif_module == 'canteen' %}<i class="fa-solid fa-utensils me-1 text-warning"></i>{% elif notif_module == 'exam' %}<i class="fa-solid fa-door-open me-1 text-primary"></i>{% endif %}{{ notif_module_label }}
+                {% if notif_module == 'lost_found' %}<i class="fa-solid fa-boxes-stacked me-1 text-success"></i>{% elif notif_module == 'exam' %}<i class="fa-solid fa-door-open me-1 text-primary"></i>{% endif %}{{ notif_module_label }}
                 {% if notif_module != 'all' %}<span class="badge bg-secondary ms-1" style="font-size:0.6rem;">this section</span>{% endif %}
               </span>
               <a class="small text-decoration-none fw-semibold" href="{{ url_for('notifications.index', module=(notif_module if notif_module != 'all' else None)) }}">View all</a>
@@ -141,8 +140,7 @@
             {% else %}
             <li class="px-3 py-3 text-center text-muted small">
               {% if notif_module == 'lost_found' %}No Lost &amp; Found alerts yet.<br>Match and claim updates will appear here.
-              {% elif notif_module == 'canteen' %}No Smart Canteen alerts yet.<br>Order and payment updates will appear here.
-              {% else %}No notifications yet.<br>Match, claim and canteen alerts will appear here.{% endif %}
+              {% else %}No notifications yet.<br>Exam, match, claim and system alerts will appear here.{% endif %}
             </li>
             {% endfor %}
             <li class="px-3 py-2">
@@ -186,11 +184,6 @@
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link {% if request.blueprint == 'canteen' and request.endpoint != 'canteen.cart_view' %}active{% endif %}" href="{{ url_for('canteen.index') }}">
-              <i class="fa-solid fa-utensils me-1 text-danger"></i> Smart Canteen
-            </a>
-          </li>
-          <li class="nav-item">
             <a class="nav-link {% if request.endpoint == 'main.about' %}active{% endif %}" href="{{ url_for('main.about') }}">
               <i class="fa-solid fa-circle-info me-1"></i> About GEC
             </a>
@@ -220,29 +213,10 @@
             </a>
           </li>
           {% endif %}
-
-          {% if current_user and current_user.is_canteen_admin() %}
-          <li class="nav-item">
-            <a class="nav-link text-success fw-bold {% if request.blueprint == 'canteen_admin' %}active{% endif %}" href="{{ url_for('canteen_admin.dashboard') }}">
-              <i class="fa-solid fa-kitchen-set me-1"></i> Canteen Admin Dashboard
-            </a>
-          </li>
-          {% endif %}
         </ul>
 
-        <!-- Right Side Nav: Cart & Authentication -->
+        <!-- Right Side Nav: Authentication -->
         <div class="d-flex align-items-center gap-2 me-lg-2">
-          <!-- Canteen Food Tray Cart Pill -->
-          <a href="{{ url_for('canteen.cart_view') }}" class="btn btn-outline-dark btn-sm rounded-pill position-relative px-3">
-            <i class="fa-solid fa-bowl-food me-1"></i> Food Tray
-            {% set cart_len = session.get('canteen_cart', {}) | length %}
-            {% if cart_len > 0 %}
-              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                {{ cart_len }}
-              </span>
-            {% endif %}
-          </a>
-
           {% if current_user %}
             <div class="dropdown">
               <button class="btn btn-primary btn-sm rounded-pill dropdown-toggle px-3" type="button" data-bs-toggle="dropdown">
@@ -250,7 +224,6 @@
               </button>
               <ul class="dropdown-menu dropdown-menu-end shadow border-0">
                 <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}"><i class="fa-solid fa-id-card me-2"></i> My Profile</a></li>
-                <li><a class="dropdown-item" href="{{ url_for('canteen.my_orders') }}"><i class="fa-solid fa-receipt me-2"></i> My Canteen Orders</a></li>
                 <li><a class="dropdown-item" href="{{ url_for('lost_found.my_reports') }}"><i class="fa-solid fa-boxes-stacked me-2"></i> My Lost &amp; Found Reports</a></li>
                 <li><a class="dropdown-item" href="{{ url_for('notifications.index') }}"><i class="fa-regular fa-bell me-2"></i> Notification History</a></li>
                 <li><hr class="dropdown-divider"></li>
@@ -302,12 +275,12 @@
             <h5 class="text-white mb-0 fw-bold">SMART CAMPUS 360</h5>
           </div>
           <p class="small text-muted mb-2">
-            An integrated Campus Navigation, Lost &amp; Found, and Smart Canteen Management System engineered for 
+            An integrated Indoor Navigation, Lost &amp; Found, and Exam Management System engineered for 
             <strong>Government Engineering College, Mosalehosahalli (Hassan)</strong>, Karnataka, India.
           </p>
           <div class="d-flex gap-2">
             <span class="badge bg-secondary">A* / Dijkstra Routing</span>
-            <span class="badge bg-secondary">Teacher Priority Queue</span>
+            <span class="badge bg-secondary">Exam Room Finder</span>
           </div>
         </div>
 
@@ -316,7 +289,7 @@
           <ul class="list-unstyled small">
             <li class="mb-2"><a href="{{ url_for('navigation.index') }}" class="text-decoration-none text-muted hover-white"><i class="fa-solid fa-angle-right me-1 text-primary"></i> Campus Navigation</a></li>
             <li class="mb-2"><a href="{{ url_for('lost_found.index') }}" class="text-decoration-none text-muted hover-white"><i class="fa-solid fa-angle-right me-1 text-success"></i> Lost &amp; Found</a></li>
-            <li class="mb-2"><a href="{{ url_for('canteen.index') }}" class="text-decoration-none text-muted hover-white"><i class="fa-solid fa-angle-right me-1 text-danger"></i> Smart Canteen</a></li>
+            <li class="mb-2"><a href="{{ url_for('navigation.exam_finder') }}" class="text-decoration-none text-muted hover-white"><i class="fa-solid fa-angle-right me-1 text-warning"></i> Exam Room Finder</a></li>
             <li class="mb-2"><a href="{{ url_for('main.about') }}" class="text-decoration-none text-muted hover-white"><i class="fa-solid fa-angle-right me-1"></i> Technical Specs</a></li>
           </ul>
         </div>

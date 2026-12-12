@@ -5,7 +5,7 @@ from app.models import Notification
 from app.database import db
 from app.utils.auth_helpers import login_required, get_current_user
 
-VALID_MODULES = ('lost_found', 'canteen', 'exam', 'other')
+VALID_MODULES = ('lost_found', 'exam', 'other')
 
 def _module_filter(query, module):
     cats = Notification.categories_for_module(module)
@@ -21,7 +21,7 @@ def _module_filter(query, module):
 @login_required
 def index():
     """PHASE 4/5: personal notification history (in-app only; no email dependency).
-    Grouped by campus module so Lost & Found and Smart Canteen alerts stay separate."""
+    Grouped by campus module cleanly."""
     user = get_current_user()
     only_unread = request.args.get('unread') == '1'
     # Primary grouping: the module tab currently selected
@@ -35,7 +35,7 @@ def index():
         query = query.filter_by(is_read=False)
     if module:
         query = _module_filter(query, module)
-    elif category in ('match', 'claim', 'return', 'admin', 'system', 'canteen', 'exam', 'found'):
+    elif category in ('match', 'claim', 'return', 'admin', 'system', 'exam', 'found'):
         query = query.filter_by(category=category)
     notifications = query.limit(200).all()
     return render_template('notifications/list.html', user=user,

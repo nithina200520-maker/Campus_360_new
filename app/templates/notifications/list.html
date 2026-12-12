@@ -77,7 +77,7 @@
       </span>
       <h2 class="fw-bold text-dark mb-0">Notification History</h2>
       <p class="text-muted small mb-0">
-        Alerts are grouped by campus section so <strong>Lost &amp; Found</strong> and <strong>Smart Canteen</strong> updates never get mixed together.
+        Alerts are grouped by campus section so <strong>Lost &amp; Found</strong> and <strong>Exam Room Finder</strong> updates never get mixed together.
         {% if unread_notifications %}<span class="badge bg-danger rounded-pill ms-1" id="notifUnreadBadge">{{ unread_notifications }} unread here</span>{% endif %}
       </p>
       <p class="notif-hint mb-0 mt-1"><i class="fa-solid fa-hand-pointer me-1"></i>Drag an alert to the left to delete it.</p>
@@ -106,9 +106,6 @@
     <a href="{{ url_for('notifications.index', module='lost_found', **qs) }}" class="btn btn-sm rounded-pill {% if current_module == 'lost_found' %}btn-success{% else %}btn-outline-success{% endif %} fw-bold">
       <i class="fa-solid fa-boxes-stacked me-1"></i> Lost &amp; Found
     </a>
-    <a href="{{ url_for('notifications.index', module='canteen', **qs) }}" class="btn btn-sm rounded-pill {% if current_module == 'canteen' %}btn-warning text-dark{% else %}btn-outline-warning{% endif %} fw-bold">
-      <i class="fa-solid fa-utensils me-1"></i> Smart Canteen
-    </a>
     <a href="{{ url_for('notifications.index', module='exam', **qs) }}" class="btn btn-sm rounded-pill {% if current_module == 'exam' %}btn-primary{% else %}btn-outline-primary{% endif %} fw-bold">
       <i class="fa-solid fa-door-open me-1"></i> Exam Room Finder
     </a>
@@ -128,7 +125,7 @@
       <div class="notif-content d-flex justify-content-between align-items-start py-3 px-3">
         <div class="me-3 flex-grow-1">
           <div class="d-flex align-items-center gap-2 mb-1">
-            <span class="badge {% if note.category == 'found' %}bg-danger{% elif note.category == 'match' %}bg-success{% elif note.category == 'claim' %}bg-warning text-dark{% elif note.category == 'return' %}bg-primary{% elif note.category == 'canteen' %}bg-info text-dark{% elif note.category == 'exam' %}bg-primary{% elif note.category == 'admin' %}bg-danger{% else %}bg-secondary{% endif %} text-uppercase" style="font-size: 0.65rem;">
+            <span class="badge {% if note.category == 'found' %}bg-danger{% elif note.category == 'match' %}bg-success{% elif note.category == 'claim' %}bg-warning text-dark{% elif note.category == 'return' %}bg-primary{% elif note.category == 'exam' %}bg-primary{% elif note.category == 'admin' %}bg-danger{% else %}bg-secondary{% endif %} text-uppercase" style="font-size: 0.65rem;">
               {{ note.category }}
             </span>
             <a href="{{ note.link_url or url_for('notifications.index') }}"

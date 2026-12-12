@@ -19,7 +19,7 @@ class User(db.Model):
     full_name = db.Column(db.String(120), nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
-    # Base roles: main_admin, canteen_admin, teacher, student, visitor.
+    # Base roles: main_admin, teacher, student, visitor.
     role = db.Column(db.String(30), nullable=False, default='student', index=True)
     main_admin_guard = db.Column(db.Boolean, nullable=True)
     # Scoped administration is separate so faculty retain their existing account role.
@@ -32,7 +32,7 @@ class User(db.Model):
     purpose_of_visit = db.Column(db.String(150), nullable=True) # For visitors: e.g. Parent Meeting, Campus Tour
     phone_verified = db.Column(db.Boolean, default=False, nullable=False)
     phone_verified_at = db.Column(db.DateTime, nullable=True)
-    is_verified = db.Column(db.Boolean, default=True, nullable=False) # For teachers: requires Main Admin verification for canteen priority
+    is_verified = db.Column(db.Boolean, default=True, nullable=False) # Teachers require Main Admin verification
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     reset_token = db.Column(db.String(100), nullable=True, index=True)
     reset_token_expiry = db.Column(db.DateTime, nullable=True)
@@ -46,17 +46,13 @@ class User(db.Model):
     updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     # Defaults shared with the Settings form; a stored key always wins.
-    NOTIF_PREF_DEFAULTS = {'lost_found': True, 'canteen': True, 'exam': True, 'other': True}
+    NOTIF_PREF_DEFAULTS = {'lost_found': True, 'exam': True, 'other': True}
     UI_PREF_DEFAULTS = {'theme': 'dark', 'accent': 'cyan', 'motion': 'full', 'effects': True}
 
     # Relationships
     lost_found_reports = db.relationship(
         'LostFoundItem', backref='reporter', lazy=True,
         foreign_keys='LostFoundItem.user_id', passive_deletes=True,
-    )
-    canteen_orders = db.relationship(
-        'CanteenOrder', backref=db.backref('customer', lazy=True, passive_deletes=True),
-        lazy=True, passive_deletes=True,
     )
 
     def set_password(self, password: str):
@@ -148,9 +144,6 @@ class User(db.Model):
         # are migrated to a persistent AdminAssignment row.
         return self.admin_scope == module_key and self.is_active
 
-    def is_canteen_admin(self) -> bool:
-        return self.role in ('main_admin', 'canteen_admin') or self.has_module_admin('canteen')
-
     def is_lost_found_admin(self) -> bool:
         return self.has_module_admin('lost_found')
 
@@ -162,7 +155,7 @@ class User(db.Model):
         labels = {
             'lost_found': 'Lost & Found Admin',
             'navigation': 'College Navigation Admin',
-            'canteen': 'Canteen Admin',
+            'exam': 'Exam Management Admin',
         }
         return labels.get(self.admin_scope)
 
@@ -495,7 +488,7 @@ class Notification(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
     title = db.Column(db.String(150), nullable=False)
     message = db.Column(db.Text, nullable=False)
-    category = db.Column(db.String(20), default='system') # 'match', 'claim', 'return', 'canteen', 'admin', 'system'
+    category = db.Column(db.String(20), default='system') # 'match', 'claim', 'return', 'exam', 'admin', 'system'
     link_url = db.Column(db.String(255), nullable=True)
     is_read = db.Column(db.Boolean, default=False, nullable=False)
     # Phase 5: idempotency key - the same logical event can never notify twice
@@ -511,16 +504,12 @@ class Notification(db.Model):
         backref=db.backref('notifications', passive_deletes=True),
     )
 
-    # Notification grouping by campus module, so Lost & Found alerts and Smart
-    # Canteen alerts are never mixed in the same view. Exam timetable alerts
-    # form their own module so hall allotments stay separate from everything else.
+    # Notification grouping by campus module (Lost & Found, Exam, Navigation/Other).
     LOST_FOUND_CATEGORIES = ('found', 'match', 'claim', 'return', 'admin', 'lost_found', 'lost-found')
-    CANTEEN_CATEGORIES = ('canteen',)
     EXAM_CATEGORIES = ('exam',)
     OTHER_CATEGORIES = ('system',)
     MODULE_CATEGORIES = {
         'lost_found': LOST_FOUND_CATEGORIES,
-        'canteen': CANTEEN_CATEGORIES,
         'exam': EXAM_CATEGORIES,
         'other': OTHER_CATEGORIES,
     }
@@ -851,309 +840,6 @@ class ExamRoomAllocation(db.Model):
         }
 
 
-class CanteenCategory(db.Model):
-    """Categorization for canteen food items (e.g. Breakfast, Lunch, Beverages)."""
-    __tablename__ = 'canteen_categories'
-
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(100), unique=True, nullable=False)
-    display_order = db.Column(db.Integer, default=0, nullable=False)
-    is_active = db.Column(db.Boolean, default=True, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-
-    items = db.relationship('CanteenItem', backref='category_rel', lazy=True, cascade="all, delete-orphan")
-
-
-class CanteenItem(db.Model):
-    """Canteen food item with pricing, availability, and real-time inventory."""
-    __tablename__ = 'canteen_items'
-
-    id = db.Column(db.Integer, primary_key=True)
-    category_id = db.Column(db.Integer, db.ForeignKey('canteen_categories.id', ondelete='CASCADE'), nullable=False)
-    name = db.Column(db.String(150), nullable=False)
-    description = db.Column(db.Text, nullable=True)
-    price = db.Column(db.Numeric(8, 2), nullable=False, default=0.00)
-    stock_quantity = db.Column(db.Integer, nullable=False, default=50)
-    is_available = db.Column(db.Boolean, default=True, nullable=False)
-    preparation_time_mins = db.Column(db.Integer, default=10, nullable=False)
-    photo_url = db.Column(db.String(255), nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-    def to_dict(self):
-        return {
-            "id": self.id,
-            "category_id": self.category_id,
-            "category_name": self.category_rel.name if self.category_rel else "",
-            "name": self.name,
-            "description": self.description,
-            "price": float(self.price),
-            "stock_quantity": self.stock_quantity,
-            "is_available": self.is_available,
-            "preparation_time_mins": self.preparation_time_mins,
-            "photo_url": self.photo_url
-        }
-
-
-class CanteenPickupSlot(db.Model):
-    """Phase 6: configurable canteen pickup slots with per-slot order capacity."""
-    __tablename__ = 'canteen_pickup_slots'
-
-    id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(120), nullable=False)          # e.g. "Lunch Break"
-    slot_date = db.Column(db.Date, nullable=False, index=True)
-    start_time = db.Column(db.String(5), nullable=False)       # 'HH:MM'
-    end_time = db.Column(db.String(5), nullable=False)         # 'HH:MM'
-    order_capacity = db.Column(db.Integer, nullable=False, default=50)  # max orders
-    is_active = db.Column(db.Boolean, default=True, nullable=False)
-    is_sample_data = db.Column(db.Boolean, default=False, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-
-    @property
-    def starts_at(self) -> datetime:
-        """Combined date + start time as a naive local datetime."""
-        hour, minute = (int(p) for p in self.start_time.split(':'))
-        return datetime.combine(self.slot_date, datetime.min.time()).replace(hour=hour, minute=minute)
-
-    @property
-    def ends_at(self) -> datetime:
-        hour, minute = (int(p) for p in self.end_time.split(':'))
-        return datetime.combine(self.slot_date, datetime.min.time()).replace(hour=hour, minute=minute)
-
-    def to_dict(self):
-        return {
-            "id": self.id,
-            "name": self.name,
-            "slot_date": self.slot_date.strftime('%Y-%m-%d'),
-            "start_time": self.start_time,
-            "end_time": self.end_time,
-            "order_capacity": self.order_capacity,
-            "is_active": self.is_active,
-        }
-
-    def __repr__(self):
-        return f"<CanteenPickupSlot {self.name} {self.slot_date} {self.start_time}-{self.end_time}>"
-
-
-class CanteenOrder(db.Model):
-    """
-    Canteen pre-orders with Teacher-First Priority queue handling and QR code generation.
-    """
-    __tablename__ = 'canteen_orders'
-
-    id = db.Column(db.Integer, primary_key=True)
-    order_code = db.Column(db.String(50), unique=True, nullable=False, index=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
-    user_role_at_order = db.Column(db.String(20), nullable=False)
-    is_priority = db.Column(db.Boolean, default=False, nullable=False, index=True) # True for teachers
-    total_amount = db.Column(db.Numeric(8, 2), nullable=False, default=0.00)
-    pickup_time = db.Column(db.DateTime, nullable=False)
-    # Phase 6: slot booking + secure tokenized pickup QR
-    slot_id = db.Column(db.Integer, db.ForeignKey('canteen_pickup_slots.id', ondelete='SET NULL'), nullable=True, index=True)
-    pickup_token = db.Column(db.String(64), nullable=True, unique=True)  # opaque QR secret
-    estimated_ready_at = db.Column(db.DateTime, nullable=True)           # realistic queue estimate
-    confirmed_at = db.Column(db.DateTime, nullable=True)
-    order_status = db.Column(db.String(24), nullable=False, default='placed', index=True)
-    # Phase 6 statuses: 'pending', 'confirmed', 'preparing', 'ready', 'collected',
-    # 'cancelled', 'refund_requested', 'refund_processing', 'refunded'
-    # ('placed' remains valid for pre-Phase-6 legacy records and is shown as Pending)
-    payment_status = db.Column(db.String(20), nullable=False, default='paid') # 'pending', 'paid', 'partially_refunded', 'refunded'
-    payment_method = db.Column(db.String(30), default='upi_simulation')
-    qr_code_path = db.Column(db.String(255), nullable=True)
-    refund_reason = db.Column(db.Text, nullable=True)
-    collected_at = db.Column(db.DateTime, nullable=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-    items = db.relationship('CanteenOrderItem', backref='order', lazy=True, cascade="all, delete-orphan")
-    slot = db.relationship('CanteenPickupSlot', backref='orders', lazy=True)
-    # Phase 7: gateway payment record + refund trail (1 order : 0..1 payment)
-    payment = db.relationship('Payment', back_populates='order', uselist=False, lazy=True)
-
-    # Phase 6: customer-facing labels for every lifecycle state
-    STATUS_LABELS = {
-        'placed': 'Pending',
-        'pending': 'Pending',
-        'confirmed': 'Confirmed',
-        'preparing': 'Preparing',
-        'ready': 'Ready for Pickup',
-        'collected': 'Collected',
-        'cancelled': 'Cancelled',
-        'refund_requested': 'Refund Requested',
-        'refund_processing': 'Refund Processing',
-        'refunded': 'Refunded',
-    }
-
-    @property
-    def status_label(self) -> str:
-        return self.STATUS_LABELS.get(self.order_status, self.order_status.title())
-
-    def to_dict(self):
-        return {
-            "id": self.id,
-            "order_code": self.order_code,
-            "user_id": self.user_id,
-            "customer_name": self.customer.full_name if self.customer else "Unknown",
-            "user_role_at_order": self.user_role_at_order,
-            "is_priority": self.is_priority,
-            "total_amount": float(self.total_amount),
-            "pickup_time": self.pickup_time.strftime('%Y-%m-%d %H:%M') if self.pickup_time else None,
-            "slot_id": self.slot_id,
-            "estimated_ready_at": self.estimated_ready_at.strftime('%Y-%m-%d %H:%M') if self.estimated_ready_at else None,
-            "order_status": self.order_status,
-            "status_label": self.status_label,
-            "payment_status": self.payment_status,
-            "payment_method": self.payment_method,
-            "qr_code_path": self.qr_code_path,
-            "created_at": self.created_at.strftime('%Y-%m-%d %H:%M') if self.created_at else None,
-            "items_count": len(self.items)
-        }
-
-
-class CanteenOrderItem(db.Model):
-    """Line items for each canteen order."""
-    __tablename__ = 'canteen_order_items'
-
-    id = db.Column(db.Integer, primary_key=True)
-    order_id = db.Column(db.Integer, db.ForeignKey('canteen_orders.id', ondelete='CASCADE'), nullable=False)
-    item_id = db.Column(db.Integer, db.ForeignKey('canteen_items.id', ondelete='CASCADE'), nullable=False)
-    item_name = db.Column(db.String(150), nullable=False)
-    unit_price = db.Column(db.Numeric(8, 2), nullable=False)
-    quantity = db.Column(db.Integer, default=1, nullable=False)
-    subtotal = db.Column(db.Numeric(8, 2), nullable=False)
-
-
-# ============================================================ PHASE 7: PAYMENTS
-
-class Payment(db.Model):
-    """
-    One gateway payment per order. The gateway intent id is UNIQUE, so the same
-    transaction can never be captured twice; every status change is driven only
-    by backend verification (provider confirm call or a signature-verified
-    webhook) - never by anything the browser claims.
-    """
-    __tablename__ = 'payments'
-
-    id = db.Column(db.Integer, primary_key=True)
-    order_id = db.Column(db.Integer, db.ForeignKey('canteen_orders.id', ondelete='CASCADE'),
-                         nullable=False, unique=True, index=True)
-    provider = db.Column(db.String(20), nullable=False, default='sandbox')  # 'sandbox' | 'stripe'
-    intent_id = db.Column(db.String(120), nullable=False, unique=True)      # gateway payment-intent ref
-    transaction_reference = db.Column(db.String(120), nullable=True)        # gateway charge ref (recorded)
-    client_secret = db.Column(db.String(255), nullable=True)                # shown to the payer only
-    amount = db.Column(db.Numeric(10, 2), nullable=False)
-    currency = db.Column(db.String(8), nullable=False, default='inr')
-    # 'created' -> 'processing' | 'succeeded' | 'failed' | 'canceled'
-    # succeeded -> 'refunded' | 'partially_refunded'
-    status = db.Column(db.String(24), nullable=False, default='created', index=True)
-    failure_reason = db.Column(db.Text, nullable=True)
-    refunded_amount = db.Column(db.Numeric(10, 2), nullable=False, default=0.00)
-    # True when the intent was captured but the order could not be confirmed
-    # (mismatch is surfaced to admins and refundable - money is never lost).
-    confirm_mismatch = db.Column(db.Boolean, nullable=False, default=False, index=True)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    succeeded_at = db.Column(db.DateTime, nullable=True)
-    failed_at = db.Column(db.DateTime, nullable=True)
-
-    order = db.relationship('CanteenOrder', back_populates='payment')
-    refunds = db.relationship('Refund', back_populates='payment', lazy=True,
-                              cascade="all, delete-orphan", order_by='Refund.id')
-
-    @property
-    def refundable_amount(self):
-        return max(float(self.amount or 0) - float(self.refunded_amount or 0), 0.0)
-
-    def to_dict(self):
-        return {
-            "id": self.id,
-            "order_code": self.order.order_code if self.order else None,
-            "provider": self.provider,
-            "intent_id": self.intent_id,
-            "transaction_reference": self.transaction_reference,
-            "amount": float(self.amount),
-            "currency": self.currency,
-            "status": self.status,
-            "refunded_amount": float(self.refunded_amount or 0),
-            "created_at": self.created_at.strftime('%Y-%m-%d %H:%M') if self.created_at else None,
-        }
-
-
-class Refund(db.Model):
-    """
-    Full or partial refund trail. Lifecycle mirrors the required workflow:
-    complaint recorded ('requested') -> verified -> authorized + initiated
-    through the gateway ('pending'/'processing') -> status only becomes
-    'succeeded' on reliable gateway confirmation (sync result, re-sync or
-    verified webhook). Failures stay visible for retry - nothing silent.
-    """
-    __tablename__ = 'refunds'
-
-    id = db.Column(db.Integer, primary_key=True)
-    refund_reference = db.Column(db.String(40), nullable=False, unique=True)  # our own REF-... code
-    payment_id = db.Column(db.Integer, db.ForeignKey('payments.id', ondelete='CASCADE'),
-                           nullable=True, index=True)  # NULL: complaint on a legacy/cash order (no gateway payment)
-    order_id = db.Column(db.Integer, db.ForeignKey('canteen_orders.id', ondelete='CASCADE'),
-                         nullable=False, index=True)
-    provider_refund_id = db.Column(db.String(120), nullable=True, unique=True)  # gateway refund ref
-    amount = db.Column(db.Numeric(10, 2), nullable=False)
-    currency = db.Column(db.String(8), nullable=False, default='inr')
-    is_partial = db.Column(db.Boolean, nullable=False, default=False)
-    # 'requested' -> 'processing' | 'succeeded' | 'failed' ('failed' -> retry -> 'processing')
-    status = db.Column(db.String(20), nullable=False, default='requested', index=True)
-    # 1. complaint record
-    complaint_note = db.Column(db.Text, nullable=True)
-    requested_by = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
-    # 4. explicit authorization by canteen/main admin before the gateway call
-    authorized_by = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
-    authorized_at = db.Column(db.DateTime, nullable=True)
-    initiated_at = db.Column(db.DateTime, nullable=True)
-    confirmed_at = db.Column(db.DateTime, nullable=True)   # reliable gateway confirmation time
-    gateway_message = db.Column(db.String(255), nullable=True)
-    attempts = db.Column(db.Integer, nullable=False, default=0)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-    payment = db.relationship('Payment', back_populates='refunds')
-    order = db.relationship('CanteenOrder', backref=db.backref('refund_records', lazy=True))
-
-    @property
-    def status_label(self):
-        return {
-            'requested': 'Authorized Pending', 'processing': 'With Gateway',
-            'succeeded': 'Refunded', 'failed': 'Failed - Retry Needed',
-        }.get(self.status, self.status.title())
-
-    def to_dict(self):
-        return {
-            "refund_reference": self.refund_reference,
-            "amount": float(self.amount),
-            "is_partial": self.is_partial,
-            "status": self.status,
-            "provider_refund_id": self.provider_refund_id,
-        }
-
-
-class WebhookEvent(db.Model):
-    """
-    Every signature-verified gateway event is recorded here keyed by the
-    provider's UNIQUE event id - a duplicate delivery is detected before any
-    business logic runs, so success/refund handlers are exactly-once.
-    """
-    __tablename__ = 'webhook_events'
-
-    id = db.Column(db.Integer, primary_key=True)
-    provider = db.Column(db.String(20), nullable=False)
-    event_id = db.Column(db.String(120), nullable=False, unique=True)  # duplicate-webhook guard
-    event_type = db.Column(db.String(80), nullable=False)
-    payload = db.Column(db.Text, nullable=True)
-    # 'processed' | 'ignored' | 'failed'
-    status = db.Column(db.String(16), nullable=False, default='ignored')
-    error = db.Column(db.String(255), nullable=True)
-    received_at = db.Column(db.DateTime, default=datetime.utcnow)
-    processed_at = db.Column(db.DateTime, nullable=True)
-
-
 class AuditLog(db.Model):
     """Global system audit log for security, administrative actions, and module events."""
     __tablename__ = 'audit_logs'
@@ -1161,7 +847,7 @@ class AuditLog(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
     action = db.Column(db.String(100), nullable=False)
-    module = db.Column(db.String(50), nullable=False) # 'AUTH', 'NAVIGATION', 'LOST_FOUND', 'CANTEEN', 'ADMIN'
+    module = db.Column(db.String(50), nullable=False) # 'AUTH', 'NAVIGATION', 'LOST_FOUND', 'EXAM', 'ADMIN'
     details = db.Column(db.Text, nullable=True)
     ip_address = db.Column(db.String(50), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)

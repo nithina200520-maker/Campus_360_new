@@ -14,9 +14,6 @@
       <p class="text-muted small mb-0">Manage roles, verify faculty credentials for priority queueing, and suspend/activate accounts</p>
     </div>
     <div class="d-flex gap-2 mt-2 mt-md-0">
-      <a href="{{ url_for('admin.create_canteen_admin') }}" class="btn btn-success rounded-pill px-3 shadow-sm">
-        <i class="fa-solid fa-user-plus me-1"></i> Provision Canteen Admin
-      </a>
       <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-outline-dark rounded-pill px-3">
         <i class="fa-solid fa-list-check me-1"></i> View Audit Logs
       </a>
@@ -41,9 +38,6 @@
         </a>
         <a href="{{ url_for('admin.users_list', role='student') }}" class="btn btn-sm {% if current_role == 'student' %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill">
           Students
-        </a>
-        <a href="{{ url_for('admin.users_list', role='canteen_admin') }}" class="btn btn-sm {% if current_role == 'canteen_admin' %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill">
-          Canteen Staff
         </a>
         <a href="{{ url_for('admin.users_list', role='visitor') }}" class="btn btn-sm {% if current_role == 'visitor' %}btn-primary{% else %}btn-outline-secondary{% endif %} rounded-pill">
           Visitors
@@ -95,7 +89,7 @@
                 {% endif %}
               </td>
               <td>
-                <span class="badge {% if u.role == 'teacher' %}badge-teacher-priority{% elif u.role == 'main_admin' %}bg-danger{% elif u.role == 'canteen_admin' %}bg-success{% else %}bg-primary{% endif %} text-uppercase">
+                <span class="badge {% if u.role == 'teacher' %}badge-teacher-priority{% elif u.role == 'main_admin' %}bg-danger{% else %}bg-primary{% endif %} text-uppercase">
                   {{ 'Faculty' if u.role == 'teacher' else u.role.replace('_', ' ') }}
                 </span>
                 {% if u.admin_role_label %}
@@ -129,7 +123,6 @@
                   <select name="new_role" class="form-select form-select-sm" style="width: auto;">
                     <option value="student" {% if u.role == 'student' %}selected{% endif %}>Student</option>
                     <option value="teacher" {% if u.role == 'teacher' %}selected{% endif %}>Faculty</option>
-                    <option value="canteen_admin" {% if u.role == 'canteen_admin' %}selected{% endif %}>Canteen Admin</option>
                     <option value="main_admin" {% if u.role == 'main_admin' %}selected{% endif %}>Main Admin</option>
                     <option value="visitor" {% if u.role == 'visitor' %}selected{% endif %}>Visitor</option>
                   </select>
@@ -146,7 +139,7 @@
                       <option value="lost_found" {% if u.admin_scope == 'lost_found' %}selected{% endif %}>Lost &amp; Found Admin</option>
                       {% endif %}
                       <option value="navigation" {% if u.admin_scope == 'navigation' %}selected{% endif %}>College Navigation Admin</option>
-                      <option value="canteen" {% if u.admin_scope == 'canteen' %}selected{% endif %}>Canteen Admin</option>
+                      <option value="exam" {% if u.admin_scope == 'exam' %}selected{% endif %}>Exam Management Admin</option>
                     </select>
                     <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
                   </div>
