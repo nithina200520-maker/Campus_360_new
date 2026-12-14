@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState, useRef } from 'react';
 import {
   ArrowLeft,
   Camera,
+  ChevronDown,
   Compass,
   MapPin,
   Minus,
@@ -1211,6 +1212,291 @@ export function generateTurnDirections(route, sourceLoc, destLoc) {
   return directions;
 }
 
+// Reusable Pill Search + Radio-Option Selector for Source & Destination Locations
+function LocationRadioPicker({
+  label,
+  placeholder,
+  radioGroupName,
+  selectedLocation,
+  selectedCode,
+  filteredLocations,
+  filterText,
+  onFilterTextChange,
+  isOpen,
+  onOpen,
+  onToggleOpen,
+  onClose,
+  onSelectLocation,
+  onClearSelection,
+  variant = 'source',
+}) {
+  const pickerRef = useRef(null);
+  const inputRef = useRef(null);
+  const [isTyping, setIsTyping] = useState(false);
+  const [floorTab, setFloorTab] = useState('All');
+
+  useEffect(() => {
+    if (!isOpen) {
+      setIsTyping(false);
+      setFloorTab('All');
+      if (filterText) onFilterTextChange('');
+      return undefined;
+    }
+    const handleOutside = (e) => {
+      if (pickerRef.current && !pickerRef.current.contains(e.target)) {
+        onClose();
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        onClose();
+        inputRef.current?.blur();
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  const groundItems = useMemo(
+    () => (floorTab === 'First Floor'
+      ? []
+      : filteredLocations.filter((loc) => (loc.floor || 'Ground Floor') !== 'First Floor')),
+    [filteredLocations, floorTab]
+  );
+  const firstItems = useMemo(
+    () => (floorTab === 'Ground Floor'
+      ? []
+      : filteredLocations.filter((loc) => loc.floor === 'First Floor')),
+    [filteredLocations, floorTab]
+  );
+  const floorSections = [
+    {
+      title: 'Ground Floor',
+      badgeBg: '#fffbeb',
+      badgeText: '#92400e',
+      badgeBorder: '#fde68a',
+      items: groundItems,
+    },
+    {
+      title: '1st Floor',
+      badgeBg: '#ecfdf5',
+      badgeText: '#065f46',
+      badgeBorder: '#a7f3d0',
+      items: firstItems,
+    },
+  ].filter((section) => section.items.length > 0);
+
+  const isSourceVariant = variant === 'source';
+  const inputDisplayValue = isOpen
+    ? (isTyping ? filterText : '')
+    : (selectedLocation ? selectedLocation.name : '');
+  const inputPlaceholder = isOpen && selectedLocation
+    ? `${selectedLocation.name} (search Ground or 1st Floor...)`
+    : placeholder;
+  const hasClearableValue = Boolean(selectedLocation || (isOpen && filterText));
+
+  return (
+    <div className="relative" ref={pickerRef}>
+      <label className={`mb-1 flex items-center gap-1.5 text-xs font-bold ${isSourceVariant ? 'text-emerald-400' : 'text-blue-400'}`}>
+        {isSourceVariant ? (
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
+        ) : (
+          <MapPin className="h-3.5 w-3.5 text-blue-400" />
+        )}
+        {label}
+      </label>
+
+      {/* Searchable Pill Bar (matches Image 1 style with placeholder Select Source / Select Destination) */}
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <input
+          ref={inputRef}
+          type="text"
+          value={inputDisplayValue}
+          onFocus={() => {
+            if (!isOpen) onOpen();
+          }}
+          onClick={() => {
+            if (!isOpen) onOpen();
+          }}
+          onChange={(e) => {
+            setIsTyping(true);
+            onFilterTextChange(e.target.value);
+            if (!isOpen) onOpen();
+          }}
+          placeholder={inputPlaceholder}
+          aria-expanded={isOpen}
+          aria-haspopup="radiogroup"
+          style={{ borderRadius: '9999px' }}
+          className={`w-full rounded-xl border border-cyan-500/30 bg-[#040b19] py-2.5 pl-9 ${
+            hasClearableValue ? 'pr-14' : 'pr-9'
+          } text-xs font-semibold text-white placeholder-slate-500 outline-none transition focus:border-cyan-400`}
+        />
+
+        <div className="absolute right-3 top-1/2 z-10 flex -translate-y-1/2 items-center gap-1">
+          {hasClearableValue && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsTyping(false);
+                onFilterTextChange('');
+                if (selectedLocation) onClearSelection();
+                inputRef.current?.focus();
+              }}
+              aria-label={`Clear ${placeholder}`}
+              title={`Clear ${placeholder}`}
+              className="flex h-5 w-5 items-center justify-center rounded-full text-slate-500 hover:bg-purple-200/60 hover:text-purple-900 transition cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              onToggleOpen();
+              if (!isOpen) inputRef.current?.focus();
+            }}
+            aria-label={`Toggle ${placeholder} list`}
+            className="flex h-5 w-5 items-center justify-center rounded-full text-purple-800 hover:bg-purple-200/60 transition cursor-pointer"
+          >
+            <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+          </button>
+        </div>
+      </div>
+
+      {isOpen && (
+        <div
+          style={{
+            backgroundColor: '#ffffff',
+            borderColor: '#b9a5d3',
+            color: '#2b2238',
+          }}
+          className="absolute left-0 right-0 top-full z-50 mt-1.5 overflow-hidden rounded-xl border shadow-2xl"
+        >
+          {/* Floor Filter Tabs: shows Ground Floor and 1st Floor together by default */}
+          <div
+            className="flex flex-wrap items-center justify-between gap-1.5 border-b px-2.5 py-2"
+            style={{ backgroundColor: '#f5effb', borderColor: '#dfd3ef' }}
+          >
+            <div className="flex items-center gap-1">
+              {[
+                { id: 'All', label: `All (${filteredLocations.length})` },
+                { id: 'Ground Floor', label: 'Ground Floor' },
+                { id: 'First Floor', label: '1st Floor' },
+              ].map((tab) => {
+                const active = floorTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setFloorTab(tab.id)}
+                    style={{
+                      backgroundColor: active ? '#6336a5' : '#ffffff',
+                      color: active ? '#ffffff' : '#4d2d7e',
+                      borderColor: active ? '#6336a5' : '#d5c6e7',
+                    }}
+                    className="rounded-md border px-2 py-0.5 text-[10px] font-bold transition cursor-pointer"
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="text-[10px] font-bold" style={{ color: '#6c5a84' }}>
+              Radio Options
+            </span>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label={placeholder}
+            className="max-h-64 space-y-1 overflow-y-auto p-1.5"
+            style={{ backgroundColor: '#ffffff' }}
+          >
+            {floorSections.map((section) => (
+              <div key={section.title} className="space-y-1">
+                <div
+                  className="sticky top-0 z-10 flex items-center justify-between rounded-md border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider"
+                  style={{
+                    backgroundColor: section.badgeBg,
+                    color: section.badgeText,
+                    borderColor: section.badgeBorder,
+                  }}
+                >
+                  <span>{section.title}</span>
+                  <span>{section.items.length}</span>
+                </div>
+
+                {section.items.map((loc) => {
+                  const isSelected = selectedCode === loc.node_code;
+                  return (
+                    <label
+                      key={loc.id}
+                      style={{
+                        backgroundColor: isSelected ? '#efe6fb' : '#ffffff',
+                        borderColor: isSelected ? '#7c4dff' : 'transparent',
+                        color: '#2b2238',
+                      }}
+                      className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-xs transition hover:bg-purple-50"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <input
+                          type="radio"
+                          name={radioGroupName}
+                          value={loc.node_code}
+                          checked={isSelected}
+                          onChange={() => {
+                            setIsTyping(false);
+                            onSelectLocation(loc);
+                          }}
+                          onClick={() => {
+                            if (isSelected) {
+                              setIsTyping(false);
+                              onClose();
+                            }
+                          }}
+                          className="sr-only"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <span className="block truncate font-bold" style={{ color: '#2b2238' }}>
+                            {loc.name}
+                          </span>
+                          <span className="block truncate text-[10px]" style={{ color: '#6b5a82' }}>
+                            {loc.category}
+                          </span>
+                        </div>
+                      </div>
+                      <span
+                        className="shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase"
+                        style={{
+                          backgroundColor: loc.floor === 'First Floor' ? '#ecfdf5' : '#fef3c7',
+                          color: loc.floor === 'First Floor' ? '#065f46' : '#92400e',
+                          border: `1px solid ${loc.floor === 'First Floor' ? '#6ee7b7' : '#fcd34d'}`,
+                        }}
+                      >
+                        {loc.floor === 'First Floor' ? '1st Floor' : 'Ground'}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            ))}
+            {floorSections.length === 0 && (
+              <div className="p-3 text-center text-xs" style={{ color: '#6b5a82' }}>
+                No matching locations found
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // =========================================================================
 // 4. MAIN COMPONENT: CAMPUS INDOOR NAVIGATION
 // =========================================================================
@@ -1221,8 +1507,8 @@ export default function CampusNavigation({
   initialDestination,
   initialQuery,
 }) {
-  const [sourceCode, setSourceCode] = useState('GF_ENTRANCE');
-  const [destinationCode, setDestinationCode] = useState('GF_LIBRARY');
+  const [sourceCode, setSourceCode] = useState('');
+  const [destinationCode, setDestinationCode] = useState('');
   const [activeRoute, setActiveRoute] = useState(null);
   const [routeError, setRouteError] = useState('');
 
@@ -1230,8 +1516,8 @@ export default function CampusNavigation({
   const [directoryFloorFilter, setDirectoryFloorFilter] = useState('All');
 
   // Column-wise Search & Filter State
-  const [sourceSearch, setSourceSearch] = useState('Entrance');
-  const [destSearch, setDestSearch] = useState('Library Block');
+  const [sourceSearch, setSourceSearch] = useState('');
+  const [destSearch, setDestSearch] = useState('');
   const [showSourceDropdown, setShowSourceDropdown] = useState(false);
   const [showDestDropdown, setShowDestDropdown] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState('All');
@@ -1279,7 +1565,6 @@ export default function CampusNavigation({
   useEffect(() => {
     window.scrollTo(0, 0);
 
-    let resolvedDestCode = 'GF_LIBRARY';
     if (initialDestination || initialQuery) {
       const targetStr = String(initialDestination || initialQuery).toLowerCase();
       const match = adminLocations.find((loc) =>
@@ -1289,13 +1574,11 @@ export default function CampusNavigation({
         loc.room_number.toLowerCase() === targetStr
       );
       if (match) {
-        resolvedDestCode = match.node_code;
+        setSourceCode('GF_ENTRANCE');
         setDestinationCode(match.node_code);
-        setDestSearch(match.name);
+        handleCalculateRoute('GF_ENTRANCE', match.node_code);
       }
     }
-
-    handleCalculateRoute('GF_ENTRANCE', resolvedDestCode);
   }, [initialDestination, initialQuery]);
 
   const sourceLoc = locationMap[sourceCode] || null;
@@ -1364,6 +1647,12 @@ export default function CampusNavigation({
   }
 
   function handleClearRoute() {
+    setSourceCode('');
+    setDestinationCode('');
+    setSourceSearch('');
+    setDestSearch('');
+    setShowSourceDropdown(false);
+    setShowDestDropdown(false);
     setActiveRoute(null);
     setRouteError('');
     setIsSimulating(false);
@@ -1376,13 +1665,20 @@ export default function CampusNavigation({
   }
 
   function handleSwapLocations() {
-    const tempCode = sourceCode;
-    const tempSearch = sourceSearch;
-    setSourceCode(destinationCode);
-    setSourceSearch(destSearch);
-    setDestinationCode(tempCode);
-    setDestSearch(tempSearch);
-    handleCalculateRoute(destinationCode, tempCode);
+    const nextSource = destinationCode;
+    const nextDest = sourceCode;
+    setSourceCode(nextSource);
+    setDestinationCode(nextDest);
+    setSourceSearch('');
+    setDestSearch('');
+    setShowSourceDropdown(false);
+    setShowDestDropdown(false);
+    if (nextSource && nextDest) {
+      handleCalculateRoute(nextSource, nextDest);
+    } else {
+      setActiveRoute(null);
+      setRouteError('');
+    }
   }
 
   function handlePresetTest(s, d) {
@@ -1390,9 +1686,11 @@ export default function CampusNavigation({
     const dLoc = locationMap[d];
     if (sLoc && dLoc) {
       setSourceCode(s);
-      setSourceSearch(sLoc.name);
       setDestinationCode(d);
-      setDestSearch(dLoc.name);
+      setSourceSearch('');
+      setDestSearch('');
+      setShowSourceDropdown(false);
+      setShowDestDropdown(false);
       handleCalculateRoute(s, d);
     }
   }
@@ -1554,65 +1852,44 @@ export default function CampusNavigation({
                 </span>
               </div>
 
-              {/* 1. SOURCE INPUT (Column Item 1) */}
-              <div className="relative">
-                <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-emerald-400">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  Source Location (Start)
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={sourceSearch}
-                    onChange={(e) => {
-                      setSourceSearch(e.target.value);
-                      setShowSourceDropdown(true);
-                    }}
-                    onFocus={() => {
-                      setShowSourceDropdown(true);
-                      setShowDestDropdown(false);
-                    }}
-                    placeholder="Search source room, lab, entrance..."
-                    className="w-full rounded-xl border border-emerald-500/40 bg-[#162248] px-3.5 py-2.5 pr-9 text-xs font-semibold text-white placeholder-slate-400 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20"
-                  />
-                  <Search className="absolute right-3 top-2.5 h-4 w-4 text-emerald-400/70" />
-                </div>
-
-                {showSourceDropdown && (
-                  <div className="absolute left-0 right-0 top-full z-40 mt-1 max-h-56 overflow-y-auto rounded-xl border border-indigo-800 bg-[#121c3d] p-1 shadow-2xl">
-                    {filteredSourceResults.map((loc) => (
-                      <button
-                        key={loc.id}
-                        type="button"
-                        onClick={() => {
-                          setSourceCode(loc.node_code);
-                          setSourceSearch(loc.name);
-                          setShowSourceDropdown(false);
-                          handleCalculateRoute(loc.node_code, destinationCode);
-                        }}
-                        className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs hover:bg-emerald-500/20 transition cursor-pointer"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <span className="font-bold text-white">{loc.name}</span>
-                          <span className="ml-2 text-[10px] text-emerald-300">({loc.category})</span>
-                        </div>
-                        <span
-                          className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase ${
-                            loc.floor === 'First Floor'
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                          }`}
-                        >
-                          {loc.floor === 'First Floor' ? '1st Floor' : 'Ground'}
-                        </span>
-                      </button>
-                    ))}
-                    {filteredSourceResults.length === 0 && (
-                      <div className="p-3 text-center text-xs text-slate-400">No matching locations found</div>
-                    )}
-                  </div>
-                )}
-              </div>
+              {/* 1. SOURCE RADIO SELECTOR (Column Item 1) */}
+              <LocationRadioPicker
+                label="Source Location (Start)"
+                placeholder="Select Source"
+                radioGroupName="campus-source-location"
+                selectedLocation={sourceLoc}
+                selectedCode={sourceCode}
+                filteredLocations={filteredSourceResults}
+                filterText={sourceSearch}
+                onFilterTextChange={setSourceSearch}
+                isOpen={showSourceDropdown}
+                onOpen={() => {
+                  setShowSourceDropdown(true);
+                  setShowDestDropdown(false);
+                }}
+                onToggleOpen={() => {
+                  setShowSourceDropdown((prev) => !prev);
+                  setShowDestDropdown(false);
+                }}
+                onClose={() => setShowSourceDropdown(false)}
+                onClearSelection={() => {
+                  setSourceCode('');
+                  setSourceSearch('');
+                  setActiveRoute(null);
+                  setRouteError('');
+                }}
+                onSelectLocation={(loc) => {
+                  setSourceCode(loc.node_code);
+                  setSourceSearch('');
+                  setShowSourceDropdown(false);
+                  if (destinationCode) {
+                    handleCalculateRoute(loc.node_code, destinationCode);
+                  } else {
+                    setRouteError('');
+                  }
+                }}
+                variant="source"
+              />
 
               {/* 2. SWAP ROW (Column Item 2) */}
               <div className="flex items-center justify-center">
@@ -1627,65 +1904,44 @@ export default function CampusNavigation({
                 </button>
               </div>
 
-              {/* 3. DESTINATION INPUT (Column Item 3) */}
-              <div className="relative">
-                <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-blue-400">
-                  <MapPin className="h-3.5 w-3.5 text-blue-400" />
-                  Destination Location (Goal)
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={destSearch}
-                    onChange={(e) => {
-                      setDestSearch(e.target.value);
-                      setShowDestDropdown(true);
-                    }}
-                    onFocus={() => {
-                      setShowDestDropdown(true);
-                      setShowSourceDropdown(false);
-                    }}
-                    placeholder="Search destination (e.g. Library, 106, CSE LAB 3)..."
-                    className="w-full rounded-xl border border-blue-500/40 bg-[#162248] px-3.5 py-2.5 pr-9 text-xs font-semibold text-white placeholder-slate-400 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-400/20"
-                  />
-                  <Search className="absolute right-3 top-2.5 h-4 w-4 text-blue-400/70" />
-                </div>
-
-                {showDestDropdown && (
-                  <div className="absolute left-0 right-0 top-full z-40 mt-1 max-h-56 overflow-y-auto rounded-xl border border-indigo-800 bg-[#121c3d] p-1 shadow-2xl">
-                    {filteredDestResults.map((loc) => (
-                      <button
-                        key={loc.id}
-                        type="button"
-                        onClick={() => {
-                          setDestinationCode(loc.node_code);
-                          setDestSearch(loc.name);
-                          setShowDestDropdown(false);
-                          handleCalculateRoute(sourceCode, loc.node_code);
-                        }}
-                        className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs hover:bg-blue-500/20 transition cursor-pointer"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <span className="font-bold text-white">{loc.name}</span>
-                          <span className="ml-2 text-[10px] text-blue-300">({loc.category})</span>
-                        </div>
-                        <span
-                          className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase ${
-                            loc.floor === 'First Floor'
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                          }`}
-                        >
-                          {loc.floor === 'First Floor' ? '1st Floor' : 'Ground'}
-                        </span>
-                      </button>
-                    ))}
-                    {filteredDestResults.length === 0 && (
-                      <div className="p-3 text-center text-xs text-slate-400">No matching locations found</div>
-                    )}
-                  </div>
-                )}
-              </div>
+              {/* 3. DESTINATION RADIO SELECTOR (Column Item 3) */}
+              <LocationRadioPicker
+                label="Destination Location (Goal)"
+                placeholder="Select Destination"
+                radioGroupName="campus-destination-location"
+                selectedLocation={destLoc}
+                selectedCode={destinationCode}
+                filteredLocations={filteredDestResults}
+                filterText={destSearch}
+                onFilterTextChange={setDestSearch}
+                isOpen={showDestDropdown}
+                onOpen={() => {
+                  setShowDestDropdown(true);
+                  setShowSourceDropdown(false);
+                }}
+                onToggleOpen={() => {
+                  setShowDestDropdown((prev) => !prev);
+                  setShowSourceDropdown(false);
+                }}
+                onClose={() => setShowDestDropdown(false)}
+                onClearSelection={() => {
+                  setDestinationCode('');
+                  setDestSearch('');
+                  setActiveRoute(null);
+                  setRouteError('');
+                }}
+                onSelectLocation={(loc) => {
+                  setDestinationCode(loc.node_code);
+                  setDestSearch('');
+                  setShowDestDropdown(false);
+                  if (sourceCode) {
+                    handleCalculateRoute(sourceCode, loc.node_code);
+                  } else {
+                    setRouteError('');
+                  }
+                }}
+                variant="destination"
+              />
 
               {/* 4. ACTION BUTTONS (Column Item 4) */}
               <div className="flex items-center gap-2 pt-1">
@@ -1781,106 +2037,6 @@ export default function CampusNavigation({
               )}
             </section>
 
-            {/* ROUTE SUMMARY & TURN-BY-TURN DIRECTIONS */}
-            {activeRoute ? (
-              <section className="rounded-2xl border border-indigo-900/80 bg-[#0e1633] p-4 shadow-xl">
-                <div className="flex items-center justify-between border-b border-indigo-900/60 pb-3">
-                  <div className="min-w-0 pr-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
-                      {activeRoute.transition ? 'Multi-Floor Shortest Path' : `Shortest Dijkstra Path (${activeRoute.floors?.[0] || 'Ground Floor'})`}
-                    </span>
-                    <h2 className="text-sm font-black text-white truncate">
-                      {sourceLoc?.name} → {destLoc?.name}
-                    </h2>
-                    <span className="text-[10px] font-semibold text-slate-400">
-                      {sourceLoc?.floor || 'Ground Floor'} → {destLoc?.floor || 'Ground Floor'}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsSimulating((s) => !s)}
-                    className="shrink-0 flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-black text-slate-950 shadow-md hover:bg-amber-300 transition cursor-pointer"
-                  >
-                    {isSimulating ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                    {isSimulating ? 'Pause' : 'Simulate'}
-                  </button>
-                </div>
-
-                {activeRoute.transition && (
-                  <div className="mt-3 rounded-xl border border-rose-500/50 bg-rose-500/10 p-2.5 text-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-black uppercase tracking-wide text-rose-300 flex items-center gap-1">
-                        {activeRoute.direction === 'UP' ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}
-                        {activeRoute.transition.instruction}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[11px] font-semibold text-slate-200">
-                      Use <strong className="text-rose-300">{activeRoute.transition.name}</strong> ({activeRoute.transition.fromFloor} → {activeRoute.transition.toFloor}).
-                    </p>
-                  </div>
-                )}
-
-                <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-xl border border-indigo-900/60 bg-[#141e44] p-2">
-                    <span className="block text-[10px] text-slate-400">Distance</span>
-                    <span className="text-sm font-black text-white">{activeRoute.distanceMeters} m</span>
-                  </div>
-                  <div className="rounded-xl border border-indigo-900/60 bg-[#141e44] p-2">
-                    <span className="block text-[10px] text-slate-400">Est. Walk</span>
-                    <span className="text-sm font-black text-amber-400">~{activeRoute.etaMinutes} min</span>
-                  </div>
-                  <div className="rounded-xl border border-indigo-900/60 bg-[#141e44] p-2">
-                    <span className="block text-[10px] text-slate-400">Turns</span>
-                    <span className="text-sm font-black text-emerald-400">{totalTurns}</span>
-                  </div>
-                </div>
-
-                <div className="mt-4">
-                  <h3 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-indigo-300">
-                    Turn-by-Turn Corridor Directions
-                  </h3>
-                  <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
-                    {directions.map((step, idx) => (
-                      <div
-                        key={idx}
-                        className={`flex items-start gap-2.5 rounded-xl border p-2.5 text-xs transition ${
-                          step.color === 'emerald'
-                            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
-                            : step.color === 'blue'
-                            ? 'border-blue-500/40 bg-blue-500/10 text-blue-200'
-                            : step.color === 'rose'
-                            ? 'border-rose-500/50 bg-rose-500/15 text-rose-200'
-                            : step.color === 'amber'
-                            ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
-                            : 'border-indigo-900/60 bg-[#141e44] text-slate-200'
-                        }`}
-                      >
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-900/80 text-[10px] font-black">
-                          {idx + 1}
-                        </span>
-                        <div className="flex-1">
-                          {step.floor && (
-                            <span className="mb-0.5 block text-[9px] font-black uppercase tracking-wider opacity-80">
-                              {step.floor}
-                            </span>
-                          )}
-                          <p className="text-[11px] leading-relaxed">{step.text}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </section>
-            ) : (
-              <section className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-indigo-800/80 bg-[#0e1633]/60 p-6 text-center">
-                <Navigation className="mb-2 h-8 w-8 text-indigo-400/60" />
-                <h3 className="text-sm font-bold text-white">Ready for Navigation</h3>
-                <p className="mt-1 text-xs text-indigo-200/70">
-                  Select Source and Destination above, then click <strong>FIND SHORTEST ROUTE</strong>.
-                </p>
-              </section>
-            )}
-
             {/* QUICK CAMPUS DIRECTORY LIST */}
             <section className="rounded-2xl border border-indigo-900/80 bg-[#0e1633] p-4 shadow-xl">
               <div className="flex items-center justify-between border-b border-indigo-900/60 pb-2">
@@ -1965,8 +2121,14 @@ export default function CampusNavigation({
                           type="button"
                           onClick={() => {
                             setDestinationCode(loc.node_code);
-                            setDestSearch(loc.name);
-                            handleCalculateRoute(sourceCode, loc.node_code);
+                            setDestSearch('');
+                            setShowDestDropdown(false);
+                            if (sourceCode) {
+                              handleCalculateRoute(sourceCode, loc.node_code);
+                            } else {
+                              setRouteError('');
+                              setShowSourceDropdown(true);
+                            }
                           }}
                           title="Navigate Here"
                           className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-900/40 text-blue-300 hover:bg-blue-400 hover:text-slate-950 transition cursor-pointer"
@@ -2501,9 +2663,13 @@ export default function CampusNavigation({
                   type="button"
                   onClick={() => {
                     setSourceCode(activePhotoLocation.node_code);
-                    setSourceSearch(activePhotoLocation.name);
+                    setSourceSearch('');
                     setActivePhotoLocation(null);
-                    handleCalculateRoute(activePhotoLocation.node_code, destinationCode);
+                    if (destinationCode) {
+                      handleCalculateRoute(activePhotoLocation.node_code, destinationCode);
+                    } else {
+                      setRouteError('');
+                    }
                   }}
                   className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500 hover:text-white transition cursor-pointer"
                 >
@@ -2513,9 +2679,13 @@ export default function CampusNavigation({
                   type="button"
                   onClick={() => {
                     setDestinationCode(activePhotoLocation.node_code);
-                    setDestSearch(activePhotoLocation.name);
+                    setDestSearch('');
                     setActivePhotoLocation(null);
-                    handleCalculateRoute(sourceCode, activePhotoLocation.node_code);
+                    if (sourceCode) {
+                      handleCalculateRoute(sourceCode, activePhotoLocation.node_code);
+                    } else {
+                      setRouteError('');
+                    }
                   }}
                   className="rounded-xl border border-blue-500/40 bg-blue-500/10 px-3 py-2 text-xs font-bold text-blue-300 hover:bg-blue-500 hover:text-white transition cursor-pointer"
                 >

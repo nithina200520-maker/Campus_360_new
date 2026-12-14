@@ -1,8 +1,158 @@
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import fs from 'node:fs';
+import { analyzeAndAllocateExamSeats, findStudentSeatInRoom } from '../client/src/utils/examAllocator.js';
 
 const DB_PATH = path.resolve(process.cwd(), 'instance', 'smart_campus_360.db');
+
+function safeJsonParse(raw, fallback) {
+  if (!raw || typeof raw !== 'string') return fallback;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+function ensureTableColumns(db, tableName, columns) {
+  const existing = new Set(
+    db.prepare(`PRAGMA table_info(${tableName})`).all().map((c) => c.name)
+  );
+  for (const col of columns) {
+    if (!existing.has(col.name)) {
+      db.exec(`ALTER TABLE ${tableName} ADD COLUMN ${col.name} ${col.ddl}`);
+    }
+  }
+}
+
+function findRoomConflicts(db, { examDate, session = 'Morning', rooms = [], excludeScheduleId = null }) {
+  const conflicts = [];
+  const booked = [];
+  if (!examDate) return { conflicts, booked };
+
+  const bookedRows = db.prepare(`
+    SELECT s.id as schedule_id, s.subject_code, s.subject_name, r.room_number, r.building_name, r.blueprint_node_code
+    FROM exam_room_allocations r
+    JOIN exam_schedules s ON r.schedule_id = s.id
+    WHERE s.exam_date = ?
+      AND LOWER(COALESCE(s.session, 'Morning')) = LOWER(?)
+      AND s.status != 'cancelled'
+      AND (? IS NULL OR s.id != ?)
+  `).all(examDate, session || 'Morning', excludeScheduleId, excludeScheduleId);
+
+  for (const row of bookedRows) {
+    booked.push({
+      scheduleId: row.schedule_id,
+      subjectCode: row.subject_code,
+      subjectName: row.subject_name,
+      roomNumber: row.room_number,
+      buildingName: row.building_name,
+      blueprintNodeCode: row.blueprint_node_code || '',
+    });
+  }
+
+  for (const room of rooms) {
+    const rName = String(room.roomNumber || room.name || '').trim().toLowerCase();
+    const rCode = String(room.blueprintNodeCode || room.node_code || '').trim().toLowerCase();
+    const match = bookedRows.find((b) =>
+      (rCode && b.blueprint_node_code && b.blueprint_node_code.toLowerCase() === rCode) ||
+      (rName && b.room_number && b.room_number.toLowerCase() === rName)
+    );
+    if (match) {
+      conflicts.push({
+        roomNumber: room.roomNumber || room.name,
+        blueprintNodeCode: room.blueprintNodeCode || room.node_code || '',
+        existingSubjectCode: match.subject_code,
+        existingSubjectName: match.subject_name,
+      });
+    }
+  }
+
+  return { conflicts, booked };
+}
+
+function saveRoomAllocations(db, scheduleId, rooms = []) {
+  if (!Array.isArray(rooms) || rooms.length === 0) return;
+  const insertRoom = db.prepare(`
+    INSERT INTO exam_room_allocations (
+      schedule_id, building_name, room_number, lab_number, floor,
+      start_usn, end_usn, capacity, additional_instructions,
+      blueprint_node_code, desks_count, bench_columns, invigilator_name,
+      branch_usn_ranges_json, seat_matrix_json, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+  `);
+
+  for (const r of rooms) {
+    const branchRanges = Array.isArray(r.branchUsnRanges) ? r.branchUsnRanges : [];
+    const seatMatrix = Array.isArray(r.seatMatrix) ? r.seatMatrix : [];
+    const desksCount = Math.max(1, parseInt(r.desksCount ?? r.desks ?? Math.ceil((r.capacity || 40) / 2), 10) || 20);
+    const benchColumns = Math.max(1, parseInt(r.benchColumns, 10) || 2);
+    const startVal = (r.allStartUsns || r.startUsn || '').trim().toUpperCase() || null;
+    const endVal = (r.allEndUsns || r.endUsn || '').trim().toUpperCase() || null;
+
+    insertRoom.run(
+      scheduleId,
+      (r.buildingName || '').trim() || 'Main Academic Block',
+      (r.roomNumber || r.name || '').trim() || 'Room 101',
+      r.labNumber || null,
+      r.floor || 'Ground Floor',
+      startVal,
+      endVal,
+      parseInt(r.capacity, 10) || desksCount * 2,
+      r.additionalInstructions || null,
+      (r.blueprintNodeCode || r.node_code || '').trim(),
+      desksCount,
+      benchColumns,
+      (r.invigilatorName || '').trim(),
+      JSON.stringify(branchRanges),
+      JSON.stringify(seatMatrix)
+    );
+  }
+}
+
+function hydrateRoomRow(r) {
+  const seatMatrix = safeJsonParse(r.seat_matrix_json, []);
+  const branchUsnRanges = safeJsonParse(r.branch_usn_ranges_json, []);
+  const desksCount = parseInt(r.desks_count, 10) || Math.max(2, Math.ceil((r.capacity || 40) / 2));
+  const benchColumns = parseInt(r.bench_columns, 10) || 2;
+  const rowsPerCol = benchColumns === 2 ? Math.ceil(desksCount / 2) : desksCount;
+
+  const assignedCount = Array.isArray(seatMatrix) && seatMatrix.length > 0
+    ? seatMatrix.reduce((cnt, d) => cnt + (d.leftSeat?.occupied ? 1 : 0) + (d.rightSeat?.occupied ? 1 : 0), 0)
+    : 0;
+
+  const rangeText = Array.isArray(branchUsnRanges) && branchUsnRanges.length > 0
+    ? branchUsnRanges.map((b) => `${b.branch}: ${b.rangeDisplay}`).join(' | ')
+    : ((r.start_usn && r.end_usn) ? `${r.start_usn} – ${r.end_usn}` : (r.start_usn || 'All'));
+
+  const firstDesk = Array.isArray(seatMatrix) ? seatMatrix[0] : null;
+  const leftLabel = firstDesk?.leftSeat?.branch || '';
+  const rightLabel = firstDesk?.rightSeat?.branch || '';
+
+  return {
+    id: r.id,
+    scheduleId: r.schedule_id,
+    buildingName: r.building_name,
+    roomNumber: r.room_number,
+    labNumber: r.lab_number || '',
+    floor: r.floor,
+    blueprintNodeCode: r.blueprint_node_code || '',
+    desksCount,
+    benchColumns,
+    rowsPerCol,
+    invigilatorName: r.invigilator_name || '',
+    startUsn: r.start_usn || '',
+    endUsn: r.end_usn || '',
+    usnRange: rangeText,
+    branchUsnRanges,
+    seatMatrix,
+    assignedCount,
+    leftLabel,
+    rightLabel,
+    capacity: r.capacity || desksCount * 2,
+    additionalInstructions: r.additional_instructions || '',
+  };
+}
 
 export function getDb() {
   return new DatabaseSync(DB_PATH);
@@ -42,6 +192,23 @@ export function initExamDb() {
     if (!fs.existsSync(uploadsDir)) {
       fs.mkdirSync(uploadsDir, { recursive: true });
     }
+
+    // Ensure AI seating & blueprint room columns exist safely without disturbing existing records
+    ensureTableColumns(db, 'exam_schedules', [
+      { name: 'scheme', ddl: "TEXT DEFAULT '2022'" },
+      { name: 'sections', ddl: "TEXT DEFAULT ''" },
+      { name: 'exam_mode', ddl: "TEXT DEFAULT 'Regular'" },
+      { name: 'branch_configs_json', ddl: "TEXT DEFAULT '[]'" },
+      { name: 'ai_analysis_json', ddl: "TEXT DEFAULT '{}'" },
+    ]);
+    ensureTableColumns(db, 'exam_room_allocations', [
+      { name: 'blueprint_node_code', ddl: "TEXT DEFAULT ''" },
+      { name: 'desks_count', ddl: 'INTEGER DEFAULT 20' },
+      { name: 'bench_columns', ddl: 'INTEGER DEFAULT 2' },
+      { name: 'invigilator_name', ddl: "TEXT DEFAULT ''" },
+      { name: 'branch_usn_ranges_json', ddl: "TEXT DEFAULT '[]'" },
+      { name: 'seat_matrix_json', ddl: "TEXT DEFAULT '[]'" },
+    ]);
 
     // Ensure class_timetables table exists for branch/semester PDF timetables
     db.exec(`
@@ -135,19 +302,22 @@ export function getExamSchedules({ usn = '', role = '', department = '', semeste
     const today = new Date().toISOString().split('T')[0];
 
     const results = schedules.map(s => {
-      const rooms = roomStmt.all(s.id);
-      
-      // Automatic USN Matching
+      const rawRooms = roomStmt.all(s.id);
+      const hydratedRooms = rawRooms.map(hydrateRoomRow);
+
+      // Automatic USN Matching (exact seat_matrix_json -> branch_usn_ranges -> fallback range)
       let studentAllocatedRoom = null;
       if (cleanUsn) {
-        studentAllocatedRoom = rooms.find(r => {
-          const start = (r.start_usn || '').trim().toUpperCase();
-          const end = (r.end_usn || '').trim().toUpperCase();
-          if (!start && !end) return true;
-          if (start && cleanUsn < start) return false;
-          if (end && cleanUsn > end) return false;
-          return true;
-        }) || null;
+        for (const hr of hydratedRooms) {
+          const seatMatch = findStudentSeatInRoom(hr, cleanUsn);
+          if (seatMatch) {
+            studentAllocatedRoom = {
+              ...hr,
+              studentSeat: seatMatch,
+            };
+            break;
+          }
+        }
       }
 
       // Check if this exam is happening tomorrow (Next Day Exam highlight)
@@ -179,6 +349,11 @@ export function getExamSchedules({ usn = '', role = '', department = '', semeste
         subjectName: s.subject_name,
         semester: s.semester,
         department: s.department,
+        scheme: s.scheme || '2022',
+        sections: s.sections || '',
+        examMode: s.exam_mode || 'Regular',
+        branchConfigs: safeJsonParse(s.branch_configs_json, []),
+        aiAnalysis: safeJsonParse(s.ai_analysis_json, {}),
         examType: s.exam_type || 'Semester End Exam (SEE)',
         examDate: examDateStr,
         dateDisplay,
@@ -192,33 +367,9 @@ export function getExamSchedules({ usn = '', role = '', department = '', semeste
         attachmentUrl: s.attachment_url || '',
         attachmentName: s.attachment_name || '',
         documentType: s.document_type || 'Timetable Document',
-        roomAllocations: rooms.map(r => ({
-          id: r.id,
-          scheduleId: r.schedule_id,
-          buildingName: r.building_name,
-          roomNumber: r.room_number,
-          labNumber: r.lab_number || '',
-          floor: r.floor,
-          startUsn: r.start_usn || '',
-          endUsn: r.end_usn || '',
-          usnRange: (r.start_usn && r.end_usn) ? `${r.start_usn} – ${r.end_usn}` : (r.start_usn || 'All'),
-          capacity: r.capacity || 40,
-          additionalInstructions: r.additional_instructions || ''
-        })),
-        roomCount: rooms.length,
-        studentAllocatedRoom: studentAllocatedRoom ? {
-          id: studentAllocatedRoom.id,
-          buildingName: studentAllocatedRoom.building_name,
-          roomNumber: studentAllocatedRoom.room_number,
-          labNumber: studentAllocatedRoom.lab_number || '',
-          floor: studentAllocatedRoom.floor,
-          startUsn: studentAllocatedRoom.start_usn || '',
-          endUsn: studentAllocatedRoom.end_usn || '',
-          usnRange: (studentAllocatedRoom.start_usn && studentAllocatedRoom.end_usn)
-            ? `${studentAllocatedRoom.start_usn} – ${studentAllocatedRoom.end_usn}`
-            : (studentAllocatedRoom.start_usn || 'All'),
-          additionalInstructions: studentAllocatedRoom.additional_instructions || ''
-        } : null,
+        roomAllocations: hydratedRooms,
+        roomCount: hydratedRooms.length,
+        studentAllocatedRoom,
         isNextDay,
         isToday,
         createdAt: toUtcIso(s.created_at),
@@ -255,8 +406,51 @@ export function getExamScheduleById(id) {
   try {
     const s = db.prepare('SELECT * FROM exam_schedules WHERE id = ?').get(id);
     if (!s) return null;
-    const rooms = db.prepare('SELECT * FROM exam_room_allocations WHERE schedule_id = ?').all(id);
-    return { ...s, rooms };
+    const rooms = db.prepare('SELECT * FROM exam_room_allocations WHERE schedule_id = ? ORDER BY id ASC').all(id);
+    return {
+      ...s,
+      scheme: s.scheme || '2022',
+      sections: s.sections || '',
+      examMode: s.exam_mode || 'Regular',
+      branchConfigs: safeJsonParse(s.branch_configs_json, []),
+      aiAnalysis: safeJsonParse(s.ai_analysis_json, {}),
+      rooms: rooms.map(hydrateRoomRow),
+    };
+  } finally {
+    db.close();
+  }
+}
+
+export function analyzeExamRoomAvailability({
+  branchConfigs = [],
+  selectedRooms = [],
+  singleBranchMode = 'one-per-desk',
+  distributionMode = 'balanced',
+  examDate = '',
+  session = 'Morning',
+  excludeScheduleId = null,
+} = {}) {
+  const analysis = analyzeAndAllocateExamSeats({
+    branchConfigs,
+    selectedRooms,
+    singleBranchMode,
+    distributionMode,
+  });
+
+  const db = getDb();
+  try {
+    const { conflicts, booked } = findRoomConflicts(db, {
+      examDate,
+      session,
+      rooms: selectedRooms,
+      excludeScheduleId,
+    });
+    return {
+      success: true,
+      ...analysis,
+      conflicts,
+      bookedRooms: booked,
+    };
   } finally {
     db.close();
   }
@@ -267,6 +461,13 @@ export function createExamSchedule({
   subjectName,
   semester,
   department,
+  scheme = '2022',
+  sections = '',
+  examMode = 'Regular',
+  branchConfigs = [],
+  aiAnalysis = null,
+  singleBranchMode = 'one-per-desk',
+  distributionMode = 'balanced',
   examType = 'Semester End Exam (SEE)',
   examDate,
   session = 'Morning',
@@ -291,29 +492,49 @@ export function createExamSchedule({
     const safeEndTime = (endTime || '').trim() || '12:00 PM';
     const safeDepartment = (department || '').trim() || 'All Departments';
     const safeSemester = (semester || '').trim() || 'All Semesters';
-    const nonEmptyRooms = Array.isArray(rooms)
-      ? rooms.filter((r) => (r && (r.roomNumber || r.buildingName || r.startUsn || r.endUsn || r.labNumber)))
+
+    let finalRooms = Array.isArray(rooms)
+      ? rooms.filter((r) => (r && (r.roomNumber || r.name || r.buildingName || r.startUsn || r.endUsn || r.labNumber)))
       : [];
 
-    // Validate room conflict: prevent overlapping room allocations when a specific room & date/session are given
-    if (nonEmptyRooms.length > 0 && examDate && subjectCode) {
-      for (const room of nonEmptyRooms) {
-        if (!room.roomNumber || !room.buildingName) continue;
-        const conflict = db.prepare(`
-          SELECT s.subject_code, s.subject_name, r.room_number, r.building_name 
-          FROM exam_room_allocations r
-          JOIN exam_schedules s ON r.schedule_id = s.id
-          WHERE s.exam_date = ? 
-            AND s.session = ? 
-            AND LOWER(r.room_number) = LOWER(?) 
-            AND LOWER(r.building_name) = LOWER(?)
-            AND s.status != 'cancelled'
-          LIMIT 1
-        `).get(safeExamDate, session, room.roomNumber.trim(), room.buildingName.trim());
+    let finalAnalysis = aiAnalysis || {};
+    if (Array.isArray(branchConfigs) && branchConfigs.length > 0 && finalRooms.length > 0) {
+      const hasPrecomputedMatrix = finalRooms.every((r) => Array.isArray(r.seatMatrix) && r.seatMatrix.length > 0);
+      if (!hasPrecomputedMatrix || !aiAnalysis) {
+        const computed = analyzeAndAllocateExamSeats({
+          branchConfigs,
+          selectedRooms: finalRooms,
+          singleBranchMode,
+          distributionMode,
+        });
+        finalRooms = computed.allocatedRooms;
+        finalAnalysis = {
+          mode: computed.mode,
+          leftLabel: computed.leftLabel,
+          rightLabel: computed.rightLabel,
+          totalStudents: computed.totalStudents,
+          assignedStudentsTotal: computed.assignedStudentsTotal,
+          unassignedCount: computed.unassignedCount,
+          totalDesksConfigured: computed.totalDesksConfigured,
+          requiredDesks: computed.requiredDesks,
+          deficitDesks: computed.deficitDesks,
+          totalSeatCapacity: computed.totalSeatCapacity,
+          utilizationPercent: computed.utilizationPercent,
+          branchSummary: computed.branchSummary,
+        };
+      }
+    }
 
-        if (conflict) {
-          throw new Error(`Room conflict: "${conflict.room_number}" in "${conflict.building_name}" is already allocated to "${conflict.subject_code} - ${conflict.subject_name}" for ${safeExamDate} (${session} session).`);
-        }
+    // Validate room conflict: prevent overlapping room allocations on same date & session
+    if (finalRooms.length > 0 && examDate && subjectCode) {
+      const { conflicts } = findRoomConflicts(db, {
+        examDate: safeExamDate,
+        session,
+        rooms: finalRooms,
+      });
+      if (conflicts.length > 0) {
+        const c = conflicts[0];
+        throw new Error(`Room conflict: "${c.roomNumber}" is already allocated to "${c.existingSubjectCode} - ${c.existingSubjectName}" for ${safeExamDate} (${session} session).`);
       }
     }
 
@@ -349,9 +570,13 @@ export function createExamSchedule({
       INSERT INTO exam_schedules (
         subject_code, subject_name, exam_date, start_time, end_time, session,
         department, semester, exam_type, duration, status, document_type,
-        instructions, attachment_url, attachment_name, audience_role, notify_count, created_by_id, created_at, updated_at
+        instructions, attachment_url, attachment_name,
+        scheme, sections, exam_mode, branch_configs_json, ai_analysis_json,
+        audience_role, notify_count, created_by_id, created_at, updated_at
       ) VALUES (
-        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?, 'student', 1, ?, datetime('now'), datetime('now')
+        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?,
+        ?, ?, ?, ?, ?,
+        'student', 1, ?, datetime('now'), datetime('now')
       )
     `);
 
@@ -370,34 +595,18 @@ export function createExamSchedule({
       instructions,
       attachmentUrl || null,
       attachmentName || null,
+      String(scheme || '2022'),
+      String(sections || ''),
+      String(examMode || 'Regular'),
+      JSON.stringify(Array.isArray(branchConfigs) ? branchConfigs : []),
+      JSON.stringify(finalAnalysis || {}),
       createdById
     );
 
     const scheduleId = result.lastInsertRowid;
 
-    // Insert room allocations (only if at least one room field was provided)
-    if (nonEmptyRooms.length > 0) {
-      const insertRoom = db.prepare(`
-        INSERT INTO exam_room_allocations (
-          schedule_id, building_name, room_number, lab_number, floor,
-          start_usn, end_usn, capacity, additional_instructions, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
-      `);
-
-      for (const r of nonEmptyRooms) {
-        insertRoom.run(
-          scheduleId,
-          (r.buildingName || '').trim() || 'Main Academic Block',
-          (r.roomNumber || '').trim() || 'TBA',
-          r.labNumber || null,
-          r.floor || 'Ground Floor',
-          (r.startUsn || '').trim().toUpperCase() || null,
-          (r.endUsn || '').trim().toUpperCase() || null,
-          parseInt(r.capacity, 10) || 40,
-          r.additionalInstructions || null
-        );
-      }
-    }
+    // Insert room allocations using shared helper
+    saveRoomAllocations(db, scheduleId, finalRooms);
 
     // DISPATCH AUTOMATIC NOTIFICATIONS TO ALL REGISTERED USERS
     dispatchExamNotification(db, {
@@ -408,7 +617,7 @@ export function createExamSchedule({
       session,
       startTime: safeStartTime,
       endTime: safeEndTime,
-      rooms: nonEmptyRooms,
+      rooms: finalRooms,
       createdById
     });
 
@@ -418,10 +627,10 @@ export function createExamSchedule({
       VALUES (?, 'EXAM_SCHEDULE_CREATED', 'EXAM', ?, 'WEB_PORTAL', datetime('now'))
     `).run(
       createdById,
-      `Published exam schedule for ${safeSubjectCode} (${safeSubjectName}) on ${safeExamDate} with ${nonEmptyRooms.length} room allocations.`
+      `Published exam schedule for ${safeSubjectCode} (${safeSubjectName}) [${examMode}, Scheme ${scheme}] on ${safeExamDate} with ${finalRooms.length} room allocations.`
     );
 
-    return { success: true, scheduleId };
+    return { success: true, scheduleId, roomCount: finalRooms.length };
   } finally {
     db.close();
   }
@@ -438,6 +647,13 @@ export function updateExamSchedule(id, updates, actorId = 1) {
       subjectName,
       semester,
       department,
+      scheme,
+      sections,
+      examMode,
+      branchConfigs,
+      aiAnalysis,
+      singleBranchMode = 'one-per-desk',
+      distributionMode = 'balanced',
       examType,
       examDate,
       session,
@@ -452,12 +668,62 @@ export function updateExamSchedule(id, updates, actorId = 1) {
       status
     } = updates;
 
+    let finalRooms = Array.isArray(rooms) ? rooms : null;
+    let finalAnalysis = aiAnalysis;
+
+    if (Array.isArray(finalRooms) && Array.isArray(branchConfigs) && branchConfigs.length > 0 && finalRooms.length > 0) {
+      const hasPrecomputedMatrix = finalRooms.every((r) => Array.isArray(r.seatMatrix) && r.seatMatrix.length > 0);
+      if (!hasPrecomputedMatrix || !aiAnalysis) {
+        const computed = analyzeAndAllocateExamSeats({
+          branchConfigs,
+          selectedRooms: finalRooms,
+          singleBranchMode,
+          distributionMode,
+        });
+        finalRooms = computed.allocatedRooms;
+        finalAnalysis = {
+          mode: computed.mode,
+          leftLabel: computed.leftLabel,
+          rightLabel: computed.rightLabel,
+          totalStudents: computed.totalStudents,
+          assignedStudentsTotal: computed.assignedStudentsTotal,
+          unassignedCount: computed.unassignedCount,
+          totalDesksConfigured: computed.totalDesksConfigured,
+          requiredDesks: computed.requiredDesks,
+          deficitDesks: computed.deficitDesks,
+          totalSeatCapacity: computed.totalSeatCapacity,
+          utilizationPercent: computed.utilizationPercent,
+          branchSummary: computed.branchSummary,
+        };
+      }
+    }
+
+    if (Array.isArray(finalRooms) && finalRooms.length > 0 && status !== 'cancelled') {
+      const targetDate = examDate || existing.exam_date;
+      const targetSession = session || existing.session || 'Morning';
+      const { conflicts } = findRoomConflicts(db, {
+        examDate: targetDate,
+        session: targetSession,
+        rooms: finalRooms,
+        excludeScheduleId: Number(id),
+      });
+      if (conflicts.length > 0) {
+        const c = conflicts[0];
+        throw new Error(`Room conflict: "${c.roomNumber}" is already allocated to "${c.existingSubjectCode} - ${c.existingSubjectName}" for ${targetDate} (${targetSession} session).`);
+      }
+    }
+
     db.prepare(`
       UPDATE exam_schedules SET
         subject_code = COALESCE(?, subject_code),
         subject_name = COALESCE(?, subject_name),
         semester = COALESCE(?, semester),
         department = COALESCE(?, department),
+        scheme = COALESCE(?, scheme),
+        sections = COALESCE(?, sections),
+        exam_mode = COALESCE(?, exam_mode),
+        branch_configs_json = COALESCE(?, branch_configs_json),
+        ai_analysis_json = COALESCE(?, ai_analysis_json),
         exam_type = COALESCE(?, exam_type),
         exam_date = COALESCE(?, exam_date),
         session = COALESCE(?, session),
@@ -476,6 +742,11 @@ export function updateExamSchedule(id, updates, actorId = 1) {
       subjectName ? subjectName.trim() : null,
       semester || null,
       department || null,
+      scheme !== undefined ? String(scheme) : null,
+      sections !== undefined ? String(sections) : null,
+      examMode !== undefined ? String(examMode) : null,
+      Array.isArray(branchConfigs) ? JSON.stringify(branchConfigs) : null,
+      finalAnalysis ? JSON.stringify(finalAnalysis) : null,
       examType || null,
       examDate || null,
       session || null,
@@ -491,28 +762,9 @@ export function updateExamSchedule(id, updates, actorId = 1) {
     );
 
     // Replace room allocations if provided
-    if (Array.isArray(rooms)) {
+    if (Array.isArray(finalRooms)) {
       db.prepare('DELETE FROM exam_room_allocations WHERE schedule_id = ?').run(id);
-      const insertRoom = db.prepare(`
-        INSERT INTO exam_room_allocations (
-          schedule_id, building_name, room_number, lab_number, floor,
-          start_usn, end_usn, capacity, additional_instructions, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
-      `);
-
-      for (const r of rooms) {
-        insertRoom.run(
-          id,
-          r.buildingName || 'Main Academic Block',
-          r.roomNumber || 'Room 101',
-          r.labNumber || null,
-          r.floor || 'Ground Floor',
-          (r.startUsn || '').trim().toUpperCase() || null,
-          (r.endUsn || '').trim().toUpperCase() || null,
-          parseInt(r.capacity, 10) || 40,
-          r.additionalInstructions || null
-        );
-      }
+      saveRoomAllocations(db, id, finalRooms);
     }
 
     // Broadcast modified notification
@@ -524,7 +776,7 @@ export function updateExamSchedule(id, updates, actorId = 1) {
       session: session || existing.session,
       startTime: startTime || existing.start_time,
       endTime: endTime || existing.end_time,
-      rooms: rooms || [],
+      rooms: finalRooms || [],
       createdById: actorId
     });
 
@@ -586,9 +838,12 @@ function dispatchExamNotification(db, { type, subjectCode, subjectName, examDate
   const firstRoom = (rooms && rooms[0]) || {};
   const roomName = firstRoom.roomNumber || 'Assigned Examination Room';
   const floorName = firstRoom.floor || 'Campus Center';
-  const usnRange = (firstRoom.startUsn && firstRoom.endUsn) 
-    ? `${firstRoom.startUsn} – ${firstRoom.endUsn}` 
-    : (firstRoom.startUsn || 'All Registered USNs');
+  const usnRange = firstRoom.usnRangeSummary
+    || (Array.isArray(firstRoom.branchUsnRanges) && firstRoom.branchUsnRanges.length > 0
+      ? firstRoom.branchUsnRanges.map((b) => `${b.branch}: ${b.rangeDisplay}`).join(' | ')
+      : ((firstRoom.startUsn && firstRoom.endUsn)
+        ? `${firstRoom.startUsn} – ${firstRoom.endUsn}`
+        : (firstRoom.startUsn || 'All Registered USNs')));
 
   let title = 'NEW EXAMINATION SCHEDULE PUBLISHED';
   if (type === 'EXAM_MODIFIED') title = 'EXAMINATION SCHEDULE MODIFIED';
@@ -1063,6 +1318,95 @@ export function createExamAnnouncement({ title, message, createdById = 1 }) {
     );
 
     return { success: true, count: allUsers.length };
+  } finally {
+    db.close();
+  }
+}
+
+export function attachAndBroadcastExamPdf({
+  scheduleId = null,
+  attachmentUrl,
+  attachmentName,
+  title = '',
+  message = '',
+  createdById = 1
+}) {
+  if (!attachmentUrl) {
+    throw new Error('Please upload the AI-generated PDF file first before sending.');
+  }
+
+  const db = getDb();
+  try {
+    const adminUser = db.prepare('SELECT full_name, email FROM users WHERE id = ?').get(createdById);
+    const publisherName = adminUser ? adminUser.full_name : 'Allotted Exam Administrator';
+
+    let sched = null;
+    if (scheduleId) {
+      sched = db.prepare('SELECT * FROM exam_schedules WHERE id = ?').get(Number(scheduleId));
+      if (sched) {
+        db.prepare(`
+          UPDATE exam_schedules
+          SET attachment_url = ?,
+              attachment_name = ?,
+              document_type = 'AI-Generated Official Seating PDF',
+              updated_at = datetime('now')
+          WHERE id = ?
+        `).run(attachmentUrl, attachmentName || 'Official_Seating_Allocation.pdf', Number(scheduleId));
+      }
+    }
+
+    const storedName = String(attachmentUrl).startsWith('/static/uploads/exams/')
+      ? String(attachmentUrl).split('/').pop()
+      : '';
+    const resolvedFileUrl = storedName
+      ? `/api/exams/files/${encodeURIComponent(storedName)}?download=1&name=${encodeURIComponent(attachmentName || storedName)}`
+      : attachmentUrl;
+
+    const finalTitle = (title || '').trim() || (
+      sched
+        ? `OFFICIAL AI SEATING ALLOCATION PDF — ${sched.subject_code}`
+        : 'OFFICIAL EXAMINATION SEATING ALLOCATION PDF'
+    );
+
+    const scheduleContext = sched
+      ? `Subject: ${sched.subject_code} – ${sched.subject_name}\nDate: ${sched.exam_date}\nSession: ${sched.session}\nBranches: ${sched.department}\n`
+      : '';
+
+    const noteLine = (message || '').trim()
+      ? `${message.trim()}\n`
+      : 'Official AI-generated examination seating allocation PDF uploaded and verified by Allotted Exam Administrator. Open or download the attached PDF below.\n';
+
+    const finalMessage =
+      `${noteLine}` +
+      `${scheduleContext}` +
+      `Attachment: ${attachmentName || 'Official_Seating_Allocation.pdf'}\n` +
+      `FileUrl: ${resolvedFileUrl}`;
+
+    const allUsers = db.prepare('SELECT id, role FROM users WHERE is_active = 1').all();
+    const insertNotif = db.prepare(`
+      INSERT INTO notifications (
+        user_id, title, message, category, link_url, is_read, originating_module, audience, created_by_id, created_at
+      ) VALUES (?, ?, ?, 'exam', '/exams', 0, 'exam', ?, ?, datetime('now'))
+    `);
+
+    for (const u of allUsers) {
+      insertNotif.run(u.id, finalTitle, finalMessage, u.role || 'student', createdById);
+    }
+
+    db.prepare(`
+      INSERT INTO audit_logs (user_id, action, module, details, ip_address, created_at)
+      VALUES (?, 'EXAM_PDF_BROADCASTED', 'EXAM', ?, 'WEB_PORTAL', datetime('now'))
+    `).run(
+      createdById,
+      `Exam Admin ${publisherName} uploaded and broadcasted PDF "${attachmentName || 'Seating.pdf'}"${sched ? ` for ${sched.subject_code}` : ''} to ${allUsers.length} registered users.`
+    );
+
+    return {
+      success: true,
+      count: allUsers.length,
+      scheduleId: sched ? sched.id : null,
+      fileUrl: resolvedFileUrl
+    };
   } finally {
     db.close();
   }

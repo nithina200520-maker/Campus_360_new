@@ -13,6 +13,7 @@ import {
   initExamDb,
   getExamSchedules,
   getExamScheduleById,
+  analyzeExamRoomAvailability,
   createExamSchedule,
   updateExamSchedule,
   cancelExamSchedule,
@@ -28,6 +29,7 @@ import {
   deleteAllExamNotifications,
   deleteAllExamData,
   createExamAnnouncement,
+  attachAndBroadcastExamPdf,
   isUserAuthorizedForExamManagement,
   getClassTimetables,
   createClassTimetable,
@@ -866,6 +868,24 @@ function getExamActor(req) {
   return user;
 }
 
+// 2B. AI Exam Seat & Room Availability Analysis (Exam Admin or Main Admin)
+app.post('/api/exams/analyze-allocation', (req, res) => {
+  try {
+    const actor = getExamActor(req);
+    if (!actor || !isUserAuthorizedForExamManagement(actor)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access Denied: Only the assigned Exam Management Admin or Main Admin can run seating allocation analysis.'
+      });
+    }
+    const result = analyzeExamRoomAvailability(req.body || {});
+    res.json(result);
+  } catch (err) {
+    console.error('Error analyzing exam allocation:', err);
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
 // 3. Create & Publish New Examination Schedule (Exam Admin or Main Admin only)
 app.post('/api/exams/schedules', (req, res) => {
   try {
@@ -1142,6 +1162,40 @@ app.post('/api/exams/notifications/mark-read', (req, res) => {
   }
 });
 
+// 13b. Upload AI-Generated PDF & Broadcast to All Registered Users (Exam Admin or Main Admin only)
+app.post('/api/exams/broadcast-pdf', (req, res) => {
+  try {
+    const actor = getExamActor(req);
+    if (!actor || !isUserAuthorizedForExamManagement(actor)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access Denied: Only the Allotted Exam Administrator or Main Admin can broadcast official PDF seating files.'
+      });
+    }
+
+    const { scheduleId, attachmentUrl, attachmentName, title, message } = req.body || {};
+    if (!attachmentUrl) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select and upload the downloaded AI-generated PDF file first.'
+      });
+    }
+
+    const result = attachAndBroadcastExamPdf({
+      scheduleId: scheduleId ? Number(scheduleId) : null,
+      attachmentUrl,
+      attachmentName,
+      title,
+      message,
+      createdById: actor.id || 1
+    });
+
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // 12b. Permanently Delete Exam Notification / Bulletin Everywhere (Admin / Exam Admin only)
 app.delete('/api/exams/notifications/:id', (req, res) => {
   try {
@@ -1156,6 +1210,40 @@ app.delete('/api/exams/notifications/:id', (req, res) => {
     const result = req.params.id === 'all'
       ? deleteAllExamNotifications(actor.id || 1)
       : deleteExamNotification(Number(req.params.id), actor.id || 1);
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// 13b. Upload AI-Generated PDF & Broadcast to All Registered Users (Exam Admin or Main Admin only)
+app.post('/api/exams/broadcast-pdf', (req, res) => {
+  try {
+    const actor = getExamActor(req);
+    if (!actor || !isUserAuthorizedForExamManagement(actor)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access Denied: Only the Allotted Exam Administrator or Main Admin can broadcast official PDF seating files.'
+      });
+    }
+
+    const { scheduleId, attachmentUrl, attachmentName, title, message } = req.body || {};
+    if (!attachmentUrl) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select and upload the downloaded AI-generated PDF file first.'
+      });
+    }
+
+    const result = attachAndBroadcastExamPdf({
+      scheduleId: scheduleId ? Number(scheduleId) : null,
+      attachmentUrl,
+      attachmentName,
+      title,
+      message,
+      createdById: actor.id || 1
+    });
+
     res.json(result);
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -1180,6 +1268,40 @@ app.delete('/api/exams/data/all', (req, res) => {
   }
 });
 
+// 13b. Upload AI-Generated PDF & Broadcast to All Registered Users (Exam Admin or Main Admin only)
+app.post('/api/exams/broadcast-pdf', (req, res) => {
+  try {
+    const actor = getExamActor(req);
+    if (!actor || !isUserAuthorizedForExamManagement(actor)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access Denied: Only the Allotted Exam Administrator or Main Admin can broadcast official PDF seating files.'
+      });
+    }
+
+    const { scheduleId, attachmentUrl, attachmentName, title, message } = req.body || {};
+    if (!attachmentUrl) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select and upload the downloaded AI-generated PDF file first.'
+      });
+    }
+
+    const result = attachAndBroadcastExamPdf({
+      scheduleId: scheduleId ? Number(scheduleId) : null,
+      attachmentUrl,
+      attachmentName,
+      title,
+      message,
+      createdById: actor.id || 1
+    });
+
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // 13. Create & Post Exam Announcement / News Bulletin (Allotted Exam Admin only)
 app.post('/api/exams/announcements', (req, res) => {
   try {
@@ -1197,6 +1319,40 @@ app.post('/api/exams/announcements', (req, res) => {
     }
 
     const result = createExamAnnouncement({
+      title,
+      message,
+      createdById: actor.id || 1
+    });
+
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// 13b. Upload AI-Generated PDF & Broadcast to All Registered Users (Exam Admin or Main Admin only)
+app.post('/api/exams/broadcast-pdf', (req, res) => {
+  try {
+    const actor = getExamActor(req);
+    if (!actor || !isUserAuthorizedForExamManagement(actor)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access Denied: Only the Allotted Exam Administrator or Main Admin can broadcast official PDF seating files.'
+      });
+    }
+
+    const { scheduleId, attachmentUrl, attachmentName, title, message } = req.body || {};
+    if (!attachmentUrl) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select and upload the downloaded AI-generated PDF file first.'
+      });
+    }
+
+    const result = attachAndBroadcastExamPdf({
+      scheduleId: scheduleId ? Number(scheduleId) : null,
+      attachmentUrl,
+      attachmentName,
       title,
       message,
       createdById: actor.id || 1
@@ -1236,6 +1392,40 @@ app.post('/api/notifications/mark-read', (req, res) => {
       moduleKey: module || null,
       userId: userId ? Number(userId) : null
     });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// 13b. Upload AI-Generated PDF & Broadcast to All Registered Users (Exam Admin or Main Admin only)
+app.post('/api/exams/broadcast-pdf', (req, res) => {
+  try {
+    const actor = getExamActor(req);
+    if (!actor || !isUserAuthorizedForExamManagement(actor)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access Denied: Only the Allotted Exam Administrator or Main Admin can broadcast official PDF seating files.'
+      });
+    }
+
+    const { scheduleId, attachmentUrl, attachmentName, title, message } = req.body || {};
+    if (!attachmentUrl) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please select and upload the downloaded AI-generated PDF file first.'
+      });
+    }
+
+    const result = attachAndBroadcastExamPdf({
+      scheduleId: scheduleId ? Number(scheduleId) : null,
+      attachmentUrl,
+      attachmentName,
+      title,
+      message,
+      createdById: actor.id || 1
+    });
+
     res.json(result);
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
