@@ -1023,10 +1023,10 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                   <div key={s.id} className="p-3.5 rounded-xl bg-[#051815]/90 border border-emerald-500/30 flex flex-col justify-between gap-3 text-left hover:border-emerald-400/60 transition-all">
                     <div>
                       <div className="flex items-center justify-between text-[11px] font-bold text-emerald-300 mb-1">
-                        <span>{s.subjectCode}</span>
+                        <span>{room.studentSubjectCode || s.subjectCode}</span>
                         <span className="text-slate-300">{s.dateDisplay} ({s.session})</span>
                       </div>
-                      <div className="text-xs font-black text-white line-clamp-1">{s.subjectName}</div>
+                      <div className="text-xs font-black text-white line-clamp-1">{room.studentSubjectName || s.subjectName}</div>
                       <div className="text-[11px] text-slate-300 flex items-center gap-1.5 mt-1 font-medium">
                         <Clock className="w-3 h-3 text-cyan-300" />
                         <span>{s.startTime} – {s.endTime}</span>
@@ -1041,7 +1041,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                         <div className="text-xs font-black text-emerald-200">{room.roomNumber} ({room.floor})</div>
                         {room.studentSeat ? (
                           <div className="text-[10px] text-cyan-300 font-semibold">
-                            Desk #{room.studentSeat.deskNo} • {room.studentSeat.side} • Invigilator: {room.invigilatorName || 'TBA'}
+                            Desk #{room.studentSeat.deskNo} • {room.studentSeat.side}
                           </div>
                         ) : (
                           <div className="text-[10px] text-slate-400">{room.buildingName} • Range: {room.usnRange}</div>
@@ -1171,10 +1171,10 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                     <div key={s.id} className="p-5 rounded-2xl bg-gradient-to-br from-[#081b38] to-[#051326] border border-emerald-500/40 shadow-[0_0_20px_rgba(16,185,129,0.15)] flex flex-col justify-between gap-4">
                       <div>
                         <div className="flex items-center justify-between text-xs font-bold text-emerald-300 mb-2">
-                          <span className="px-2 py-0.5 rounded bg-emerald-500/20 font-mono">{s.subjectCode}</span>
+                          <span className="px-2 py-0.5 rounded bg-emerald-500/20 font-mono">{room.studentSubjectCode || s.subjectCode}</span>
                           <span className="text-slate-300">{s.dateDisplay} ({s.session})</span>
                         </div>
-                        <h3 className="text-base font-black text-white">{s.subjectName}</h3>
+                        <h3 className="text-base font-black text-white">{room.studentSubjectName || s.subjectName}</h3>
                         <div className="text-xs text-slate-300 flex items-center gap-2 mt-1.5">
                           <Clock className="w-3.5 h-3.5 text-cyan-300" />
                           <span>{s.startTime} – {s.endTime}</span>
@@ -1189,7 +1189,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                             <div className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">Your Hall &amp; Desk:</div>
                             <div className="text-sm font-black text-white">{room.roomNumber} ({room.floor})</div>
                             <div className="text-xs text-slate-400">
-                              {room.buildingName} • Invigilator: <strong className="text-rose-200">{room.invigilatorName || 'TBA'}</strong>
+                              {room.buildingName}
                             </div>
                             {room.studentSeat && (
                               <div className="text-xs font-bold text-emerald-300 mt-1">
@@ -1581,7 +1581,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                                 {s.branchConfigs.map((bc, bi) => (
                                   <span key={bi} className="px-2 py-0.5 rounded bg-[#08152e] border border-cyan-500/20 text-[10px] font-mono text-slate-200">
-                                    {bc.shortCode}: {bc.studentCount} students ({bc.startUsn || 'Custom'})
+                                    {bc.shortCode}{bc.branchSubjectCode ? ` (${bc.branchSubjectCode}${bc.branchSubjectName ? ` - ${bc.branchSubjectName}` : ''})` : ''}: {bc.studentCount} students ({bc.startUsn || 'Custom'}){bc.benchSide && bc.benchSide !== 'auto' ? ` [${bc.benchSide.toUpperCase()}]` : ''}
                                   </span>
                                 ))}
                               </div>
@@ -1685,7 +1685,7 @@ export default function ExamSystem({ currentUser, onNavigate, onBack }) {
                                     </span>
                                   </div>
                                   <div className="text-[10px] text-slate-400 mt-0.5">
-                                    {room.floor} • Invigilator: <strong className="text-rose-200">{room.invigilatorName || 'TBA'}</strong>
+                                    {room.floor}
                                   </div>
                                   <div className="text-[10px] font-mono text-cyan-300 mt-1 break-all">
                                     {Array.isArray(room.branchUsnRanges) && room.branchUsnRanges.length > 0

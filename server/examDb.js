@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import fs from 'node:fs';
-import { analyzeAndAllocateExamSeats, findStudentSeatInRoom } from '../client/src/utils/examAllocator.js';
+import { analyzeAndAllocateExamSeats, findStudentSeatInRoom, getBranchShortCode } from '../client/src/utils/examAllocator.js';
 
 const DB_PATH = path.resolve(process.cwd(), 'instance', 'smart_campus_360.db');
 
@@ -12,6 +12,30 @@ function safeJsonParse(raw, fallback) {
   } catch {
     return fallback;
   }
+}
+
+/**
+ * Derives schedule-level subjectCode & subjectName from explicit fields or per-branch configs.
+ */
+function resolveScheduleSubjectSummary(subjectCode, subjectName, branchConfigs = []) {
+  const cfgs = Array.isArray(branchConfigs) ? branchConfigs : [];
+  const cfgCodes = Array.from(
+    new Set(cfgs.map((b) => String(b?.branchSubjectCode || '').trim().toUpperCase()).filter(Boolean))
+  );
+  const rawNames = cfgs.map((b) => String(b?.branchSubjectName || '').trim()).filter(Boolean);
+  const uniqueNames = Array.from(new Set(rawNames));
+  const labeledNames = cfgs
+    .map((b) => {
+      const n = String(b?.branchSubjectName || '').trim();
+      const sc = String(b?.shortCode || getBranchShortCode(b?.department || '')).toUpperCase();
+      return n ? (cfgs.length > 1 && sc ? `${sc}: ${n}` : n) : '';
+    })
+    .filter(Boolean);
+
+  const resolvedCode = String(subjectCode || '').trim().toUpperCase() || cfgCodes.join(', ');
+  const resolvedName = String(subjectName || '').trim()
+    || (uniqueNames.length === 1 ? uniqueNames[0] : labeledNames.join(' | '));
+  return { resolvedCode, resolvedName };
 }
 
 function ensureTableColumns(db, tableName, columns) {
@@ -155,7 +179,9 @@ function hydrateRoomRow(r) {
 }
 
 export function getDb() {
-  return new DatabaseSync(DB_PATH);
+  const db = new DatabaseSync(DB_PATH);
+  db.exec('PRAGMA busy_timeout = 5000;');
+  return db;
 }
 
 // SQLite datetime('now') and SQLAlchemy datetime.utcnow store naive UTC timestamps.
@@ -304,6 +330,8 @@ export function getExamSchedules({ usn = '', role = '', department = '', semeste
     const results = schedules.map(s => {
       const rawRooms = roomStmt.all(s.id);
       const hydratedRooms = rawRooms.map(hydrateRoomRow);
+      const branchConfigs = safeJsonParse(s.branch_configs_json, []);
+      const aiAnalysis = safeJsonParse(s.ai_analysis_json, {});
 
       // Automatic USN Matching (exact seat_matrix_json -> branch_usn_ranges -> fallback range)
       let studentAllocatedRoom = null;
@@ -311,9 +339,21 @@ export function getExamSchedules({ usn = '', role = '', department = '', semeste
         for (const hr of hydratedRooms) {
           const seatMatch = findStudentSeatInRoom(hr, cleanUsn);
           if (seatMatch) {
+            const matchedBranch = String(seatMatch.branch || '').trim().toUpperCase();
+            const matchedCfg = branchConfigs.find(
+              (b) => String(b?.shortCode || getBranchShortCode(b?.department || '')).toUpperCase() === matchedBranch
+            );
+            const studentSubjectCode = seatMatch.branchSubjectCode || matchedCfg?.branchSubjectCode || s.subject_code || '';
+            const studentSubjectName = seatMatch.branchSubjectName || matchedCfg?.branchSubjectName || s.subject_name || '';
             studentAllocatedRoom = {
               ...hr,
-              studentSeat: seatMatch,
+              studentSeat: {
+                ...seatMatch,
+                branchSubjectCode: studentSubjectCode,
+                branchSubjectName: studentSubjectName,
+              },
+              studentSubjectCode,
+              studentSubjectName,
             };
             break;
           }
@@ -352,8 +392,8 @@ export function getExamSchedules({ usn = '', role = '', department = '', semeste
         scheme: s.scheme || '2022',
         sections: s.sections || '',
         examMode: s.exam_mode || 'Regular',
-        branchConfigs: safeJsonParse(s.branch_configs_json, []),
-        aiAnalysis: safeJsonParse(s.ai_analysis_json, {}),
+        branchConfigs,
+        aiAnalysis,
         examType: s.exam_type || 'Semester End Exam (SEE)',
         examDate: examDateStr,
         dateDisplay,
@@ -484,9 +524,10 @@ export function createExamSchedule({
 }) {
   const db = getDb();
   try {
-    // All schedule fields are optional; supply clean defaults for SQLite NOT NULL columns
-    const safeSubjectCode = (subjectCode || '').trim().toUpperCase() || 'EXAM-NOTICE';
-    const safeSubjectName = (subjectName || '').trim() || (attachmentName ? `Timetable (${attachmentName})` : 'Official Examination Schedule');
+    // Derive schedule-level subject summary from explicit fields or per-branch configs
+    const { resolvedCode, resolvedName } = resolveScheduleSubjectSummary(subjectCode, subjectName, branchConfigs);
+    const safeSubjectCode = resolvedCode || 'EXAM-NOTICE';
+    const safeSubjectName = resolvedName || (attachmentName ? `Timetable (${attachmentName})` : 'Official Examination Schedule');
     const safeExamDate = (examDate || '').trim() || new Date().toISOString().split('T')[0];
     const safeStartTime = (startTime || '').trim() || '09:30 AM';
     const safeEndTime = (endTime || '').trim() || '12:00 PM';
@@ -512,6 +553,11 @@ export function createExamSchedule({
           mode: computed.mode,
           leftLabel: computed.leftLabel,
           rightLabel: computed.rightLabel,
+          totalBaseStudents: computed.totalBaseStudents,
+          totalSkipped: computed.totalSkipped,
+          totalAdded: computed.totalAdded,
+          skippedUsns: computed.skippedUsns,
+          addedUsns: computed.addedUsns,
           totalStudents: computed.totalStudents,
           assignedStudentsTotal: computed.assignedStudentsTotal,
           unassignedCount: computed.unassignedCount,
@@ -526,7 +572,7 @@ export function createExamSchedule({
     }
 
     // Validate room conflict: prevent overlapping room allocations on same date & session
-    if (finalRooms.length > 0 && examDate && subjectCode) {
+    if (finalRooms.length > 0 && examDate && safeSubjectCode) {
       const { conflicts } = findRoomConflicts(db, {
         examDate: safeExamDate,
         session,
@@ -685,6 +731,11 @@ export function updateExamSchedule(id, updates, actorId = 1) {
           mode: computed.mode,
           leftLabel: computed.leftLabel,
           rightLabel: computed.rightLabel,
+          totalBaseStudents: computed.totalBaseStudents,
+          totalSkipped: computed.totalSkipped,
+          totalAdded: computed.totalAdded,
+          skippedUsns: computed.skippedUsns,
+          addedUsns: computed.addedUsns,
           totalStudents: computed.totalStudents,
           assignedStudentsTotal: computed.assignedStudentsTotal,
           unassignedCount: computed.unassignedCount,
@@ -713,6 +764,12 @@ export function updateExamSchedule(id, updates, actorId = 1) {
       }
     }
 
+    const { resolvedCode, resolvedName } = resolveScheduleSubjectSummary(
+      subjectCode,
+      subjectName,
+      Array.isArray(branchConfigs) ? branchConfigs : safeJsonParse(existing.branch_configs_json, [])
+    );
+
     db.prepare(`
       UPDATE exam_schedules SET
         subject_code = COALESCE(?, subject_code),
@@ -738,8 +795,8 @@ export function updateExamSchedule(id, updates, actorId = 1) {
         updated_at = datetime('now')
       WHERE id = ?
     `).run(
-      subjectCode ? subjectCode.trim().toUpperCase() : null,
-      subjectName ? subjectName.trim() : null,
+      resolvedCode || null,
+      resolvedName || null,
       semester || null,
       department || null,
       scheme !== undefined ? String(scheme) : null,

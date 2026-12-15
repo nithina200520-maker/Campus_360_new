@@ -1,30 +1,12 @@
-import React, { useState } from 'react';
-import { Download, Printer, X, LayoutGrid, FileSpreadsheet, FileText } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Download, Printer, X, LayoutGrid, FileSpreadsheet } from 'lucide-react';
 import {
-  ROMAN_SEM_MAP,
-  buildColumnSheetRows,
+  buildNoticeBoardRoomModel,
   generateAllocationCsvString,
+  getBranchShortCode,
 } from '../utils/examAllocator';
-import { triggerPdfDownload } from '../utils/examPdfGenerator';
+import { resolvePdfBaseTitle, triggerPdfDownload } from '../utils/examPdfGenerator';
 import ExamRoomBenchDiagram from './ExamRoomBenchDiagram';
-
-function formatSheetDate(schedule) {
-  const raw = schedule?.examDate || '';
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    const [y, m, d] = raw.split('-');
-    return `${d}/${m}/${y}`;
-  }
-  return schedule?.dateDisplay || raw || '';
-}
-
-function formatRomanSemesters(semesterStr = '') {
-  return String(semesterStr || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map((s) => ROMAN_SEM_MAP[s] || s)
-    .join(', ') || 'All';
-}
 
 export function triggerCsvDownload(schedule) {
   const csv = generateAllocationCsvString(schedule);
@@ -49,128 +31,154 @@ function escapeHtml(text) {
     .replace(/"/g, '&quot;');
 }
 
-function buildPrintableSheetHtml(schedule, includeBenchDiagrams = true) {
-  const dateFormatted = formatSheetDate(schedule);
-  const semFormatted = formatRomanSemesters(schedule?.semester);
-  const roomsHtml = (schedule?.roomAllocations || []).map((room) => {
-    const colRows = buildColumnSheetRows(room);
-    const col1List = colRows.filter((r) => r.col1Text);
-    const col2List = colRows.filter((r) => r.col2Text);
-    const rowsPerCol = room.rowsPerCol || Math.ceil((room.desksCount || colRows.length) / 2);
+function buildBranchSubjectLegendList(schedule) {
+  const raw = Array.isArray(schedule?.aiAnalysis?.branchSummary) && schedule.aiAnalysis.branchSummary.length > 0
+    ? schedule.aiAnalysis.branchSummary
+    : (Array.isArray(schedule?.branchConfigs) ? schedule.branchConfigs : []);
+  return raw
+    .map((b) => {
+      const branch = String(b.shortCode || getBranchShortCode(b.department)).toUpperCase();
+      const code = String(b.branchSubjectCode || '').trim();
+      const name = String(b.branchSubjectName || '').trim();
+      if (!code && !name) return null;
+      return {
+        branch,
+        subjectCode: code || schedule?.subjectCode || '',
+        subjectName: name || schedule?.subjectName || '',
+        benchSide: b.benchSide || 'auto',
+        count: b.studentCount ?? b.netCount ?? 0,
+      };
+    })
+    .filter(Boolean);
+}
 
-    const benchSvgHtml = includeBenchDiagrams
-      ? (() => {
-          const matrix = Array.isArray(room.seatMatrix) ? room.seatMatrix : [];
-          const col1 = matrix.filter((d) => (d.columnIndex || (d.deskNo <= rowsPerCol ? 1 : 2)) === 1).reverse();
-          const col2 = matrix.filter((d) => (d.columnIndex || (d.deskNo <= rowsPerCol ? 1 : 2)) === 2).reverse();
-          const firstDesk = matrix[0];
-          const lLabel = room.leftLabel || firstDesk?.leftSeat?.branch || 'CS';
-          const rLabel = room.rightLabel || firstDesk?.rightSeat?.branch || 'EC';
-          const renderBenchCard = (d) => `
-            <div class="bench-box">
-              <span>• ${escapeHtml(d.leftSeat?.occupied ? d.leftSeat.shortNo : '—')}</span>
-              <span class="desk-id">D${d.deskNo}</span>
-              <span>${escapeHtml(d.rightSeat?.occupied ? d.rightSeat.shortNo : '—')} •</span>
-            </div>
-          `;
+function buildPrintableSheetHtml(schedule, opts = {}) {
+  const rooms = Array.isArray(schedule?.roomAllocations) ? schedule.roomAllocations : [];
+  const docTitle = resolvePdfBaseTitle(schedule, opts);
+  const subjectLegend = buildBranchSubjectLegendList(schedule);
+  const perPage = rooms.length === 3 ? 3 : Math.min(4, Math.max(2, rooms.length));
+  const pages = [];
+  for (let i = 0; i < rooms.length; i += perPage) {
+    pages.push(rooms.slice(i, i + perPage));
+  }
+  if (pages.length === 0) pages.push([]);
+
+  const legendFooterHtml = subjectLegend.length > 0
+    ? `<div class="legend-strip">${subjectLegend.map((item) =>
+        `<span><strong>${escapeHtml(item.branch)}</strong>: ${escapeHtml(item.subjectCode)}${item.subjectName ? ` (${escapeHtml(item.subjectName)})` : ''}</span>`
+      ).join(' &nbsp;|&nbsp; ')}</div>`
+    : '';
+
+  const pagesHtml = pages
+    .map((group) => {
+      const cols = rooms.length === 1 ? 1 : perPage;
+      const cardsHtml = group
+        .map((room) => {
+          const m = buildNoticeBoardRoomModel(room, schedule);
+          const dataRowsHtml = m.rows
+            .map(
+              (r) => `
+              <tr>
+                <td class="sl">${escapeHtml(r.leftSl)}</td>
+                <td class="usn">${escapeHtml(r.leftUsn)}</td>
+                <td class="sl div-l">${escapeHtml(r.rightSl)}</td>
+                <td class="usn">${escapeHtml(r.rightUsn)}</td>
+              </tr>`
+            )
+            .join('');
+
+          const footerRowsHtml = m.footerRows
+            .map(
+              (f, fi) => `
+              <tr class="${fi === 0 ? 'footer-start' : ''}">
+                <td class="br-lbl">${escapeHtml(f.c1Label)}</td>
+                <td class="br-cnt">${escapeHtml(f.c1Count)}</td>
+                <td class="br-lbl div-l">${escapeHtml(f.c2Label)}</td>
+                <td class="br-cnt">${escapeHtml(f.c2Count)}</td>
+              </tr>`
+            )
+            .join('');
+
           return `
-            <div class="diagram-box">
-              <div class="diagram-cols">
-                <div class="diagram-col">
-                  ${col2.map(renderBenchCard).join('')}
-                  <div class="branch-footer"><span>${escapeHtml(lLabel)}</span><span>${escapeHtml(rLabel)}</span></div>
+            <div class="slip">
+              <div class="slip-hdr">
+                <div class="col-name">${escapeHtml(m.collegeName)}</div>
+                <div class="arr-title">${escapeHtml(m.heading)}</div>
+                <div class="meta-line">
+                  <span>Date : ${escapeHtml(m.dateDisplay)}</span>
+                  <span>Time : ${escapeHtml(m.timeDisplay)}</span>
                 </div>
-                <div class="diagram-col">
-                  ${col1.map(renderBenchCard).join('')}
-                  <div class="branch-footer"><span>${escapeHtml(lLabel)}</span><span>${escapeHtml(rLabel)}</span></div>
+                <div class="meta-line">
+                  <span>Sub code : ${escapeHtml(m.subCodeDisplay)}</span>
+                  <span><strong>R No : ${escapeHtml(m.roomNumber)}</strong></span>
                 </div>
+                <div class="sem-line">${escapeHtml(m.examBanner)}</div>
               </div>
-              <div class="diagram-bottom">
-                <span>● Invigilator: <strong>${escapeHtml(room.invigilatorName || 'TBA')}</strong></span>
-                <span>Door</span>
-              </div>
-            </div>
-          `;
-        })()
-      : '';
+              <table class="grid">
+                <thead>
+                  <tr>
+                    <th class="sl">Sl NO</th>
+                    <th>USN</th>
+                    <th class="sl div-l">SL NO</th>
+                    <th>USN</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${dataRowsHtml}
+                  ${footerRowsHtml}
+                </tbody>
+              </table>
+            </div>`;
+        })
+        .join('');
 
-    const summaryRanges = Array.isArray(room.branchUsnRanges) && room.branchUsnRanges.length > 0
-      ? room.branchUsnRanges.map((b) => `${b.branch}: ${b.rangeDisplay} (${b.count})`).join(' &nbsp;|&nbsp; ')
-      : escapeHtml(room.usnRange || '');
-
-    return `
-      <div class="room-block">
-        <div class="room-meta">
-          <div><strong>${escapeHtml(room.roomNumber)}</strong> (${escapeHtml(room.floor || '')})</div>
-          <div>Invigilator: <strong>${escapeHtml(room.invigilatorName || 'TBA')}</strong></div>
-        </div>
-        <div class="room-ranges">${summaryRanges}</div>
-        <div class="col-grid">
-          <div>
-            <div class="col-title">${escapeHtml(room.roomNumber)} — Column 1 (Desks 1–${rowsPerCol})</div>
-            ${col1List.map((r) => `<div class="pair-line">${escapeHtml(r.col1Text)}</div>`).join('') || '<div class="pair-line">No seats</div>'}
+      return `
+        <div class="sheet-page-wrap">
+          <div class="sheet-page" style="grid-template-columns: repeat(${cols}, minmax(0, 1fr));">
+            ${cardsHtml}
           </div>
-          <div>
-            <div class="col-title">${escapeHtml(room.roomNumber)} — Column 2 (Desks ${rowsPerCol + 1}–${room.desksCount || colRows.length})</div>
-            ${col2List.map((r) => `<div class="pair-line">${escapeHtml(r.col2Text)}</div>`).join('') || '<div class="pair-line">—</div>'}
-          </div>
-        </div>
-        ${benchSvgHtml}
-      </div>
-    `;
-  }).join('');
+          ${legendFooterHtml}
+        </div>`;
+    })
+    .join('');
 
   return `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>GEC Mosalehosahalli - Seating Sheet (${escapeHtml(schedule?.subjectCode || '')})</title>
+  <title>${escapeHtml(docTitle)}</title>
   <style>
-    @page { size: A4 portrait; margin: 14mm; }
-    body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 12px; }
-    .header { text-align: center; border-bottom: 2px solid #111827; padding-bottom: 8px; margin-bottom: 12px; }
-    .header h1 { font-size: 18px; margin: 0 0 2px; text-transform: uppercase; letter-spacing: 0.4px; }
-    .header p { margin: 2px 0; font-size: 11px; color: #374151; }
-    .meta-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; font-weight: 600; border: 1px solid #d1d5db; padding: 6px 10px; border-radius: 4px; background: #f9fafb; }
-    .room-block { border: 1.5px solid #1f2937; border-radius: 6px; padding: 10px 12px; margin-bottom: 14px; page-break-inside: avoid; }
-    .room-meta { display: flex; justify-content: space-between; border-bottom: 1px solid #d1d5db; padding-bottom: 4px; margin-bottom: 4px; font-size: 13px; }
-    .room-ranges { font-size: 11px; color: #374151; margin-bottom: 8px; font-family: monospace; }
-    .col-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-    .col-title { font-weight: 700; text-decoration: underline; margin-bottom: 6px; font-size: 12px; }
-    .pair-line { font-family: monospace; font-size: 12px; font-weight: 700; padding: 3px 0; border-bottom: 1px solid #e5e7eb; }
-    .diagram-box { margin-top: 10px; border: 1px dashed #6b7280; padding: 8px; border-radius: 4px; }
-    .diagram-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: end; }
-    .diagram-col { display: flex; flex-direction: column; gap: 4px; }
-    .bench-box { display: flex; justify-content: space-between; border: 1px solid #374151; padding: 3px 8px; font-family: monospace; font-size: 11px; font-weight: 700; border-radius: 3px; }
-    .desk-id { color: #6b7280; font-size: 9px; }
-    .branch-footer { display: flex; justify-content: space-between; font-weight: 700; font-size: 11px; padding: 2px 6px 0; }
-    .diagram-bottom { display: flex; justify-content: space-between; margin-top: 6px; padding-top: 4px; border-top: 1px solid #e5e7eb; font-size: 11px; }
+    @page { size: A4 landscape; margin: 7mm; }
+    * { box-sizing: border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; padding: 0; font-size: 9px; }
+    .sheet-page-wrap { page-break-after: always; }
+    .sheet-page-wrap:last-child { page-break-after: auto; }
+    .sheet-page { display: grid; gap: 8px; align-items: start; }
+    .legend-strip { margin-top: 6px; padding-top: 4px; border-top: 0.8px solid #cbd5e1; font-size: 7.5px; color: #334155; }
+    .slip { width: 100%; }
+    .slip-hdr { text-align: center; margin-bottom: 3px; }
+    .col-name { font-size: 9px; font-weight: 700; letter-spacing: 0.1px; }
+    .arr-title { font-size: 8.5px; font-weight: 600; margin: 1px 0 2px; }
+    .meta-line { display: flex; justify-content: space-between; font-size: 8px; padding: 0 2px; }
+    .sem-line { font-size: 8.5px; font-weight: 700; margin-top: 2px; }
+    table.grid { width: 100%; border-collapse: collapse; border: 1.4px solid #1f2937; }
+    table.grid th, table.grid td { border: 0.8px solid #374151; padding: 2px 3px; text-align: center; height: 15px; font-size: 8.5px; }
+    table.grid th { background: #f3f4f6; font-size: 7.5px; font-weight: 700; }
+    td.sl, th.sl { width: 13%; }
+    td.usn { width: 37%; font-weight: 600; letter-spacing: 0.1px; }
+    td.div-l, th.div-l { border-left: 1.4px solid #1f2937 !important; }
+    tr.footer-start td { border-top: 1.5px solid #1f2937 !important; }
+    td.br-lbl, td.br-cnt { font-weight: 700; font-size: 8.5px; }
   </style>
 </head>
 <body>
-  <div class="header">
-    <h1>Government Engineering College, Mosalehosahalli</h1>
-    <p>Examination Hall Bench &amp; USN Seating Allocation Sheet</p>
-  </div>
-  <div class="meta-row">
-    <span>Date: ${escapeHtml(dateFormatted)} (${escapeHtml(schedule?.session || 'Morning')})</span>
-    <span>Sem: ${escapeHtml(semFormatted)}</span>
-    <span>Scheme: ${escapeHtml(schedule?.scheme || '2022')}</span>
-    <span>Type: ${escapeHtml(schedule?.examMode || 'Regular')}</span>
-    <span>Duration: ${escapeHtml(schedule?.duration || '2 Hours 30 Minutes')}</span>
-  </div>
-  <div class="meta-row">
-    <span>Subject: ${escapeHtml(schedule?.subjectCode || '')} — ${escapeHtml(schedule?.subjectName || '')}</span>
-    <span>Branches: ${escapeHtml(schedule?.department || '')}</span>
-    <span>Sections: ${escapeHtml(schedule?.sections || 'All')}</span>
-  </div>
-  ${roomsHtml}
+  ${pagesHtml}
 </body>
 </html>`;
 }
 
-export function printOfficialSeatingSheet(schedule, includeBenchDiagrams = true) {
-  const html = buildPrintableSheetHtml(schedule, includeBenchDiagrams);
+export function printOfficialSeatingSheet(schedule, opts = {}) {
+  const html = buildPrintableSheetHtml(schedule, opts);
   const iframe = document.createElement('iframe');
   iframe.style.position = 'fixed';
   iframe.style.right = '0';
@@ -199,12 +207,17 @@ export function printOfficialSeatingSheet(schedule, includeBenchDiagrams = true)
 }
 
 export default function ExamSeatingSheetModal({ schedule, onClose }) {
-  const [showDiagrams, setShowDiagrams] = useState(true);
+  const [showDiagrams, setShowDiagrams] = useState(false);
+  const [pdfTitle, setPdfTitle] = useState('');
+
+  useEffect(() => {
+    setPdfTitle(schedule?.aiAnalysis?.pdfTitle || schedule?.pdfTitle || '');
+  }, [schedule]);
+
   if (!schedule) return null;
 
-  const dateFormatted = formatSheetDate(schedule);
-  const semFormatted = formatRomanSemesters(schedule.semester);
-  const rooms = schedule.roomAllocations || [];
+  const rooms = Array.isArray(schedule.roomAllocations) ? schedule.roomAllocations : [];
+  const subjectLegend = buildBranchSubjectLegendList(schedule);
 
   return (
     <div
@@ -212,27 +225,37 @@ export default function ExamSeatingSheetModal({ schedule, onClose }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-5xl max-h-[92vh] flex flex-col rounded-3xl bg-[#07132a] border border-cyan-400/50 shadow-[0_0_50px_rgba(0,242,254,0.25)] overflow-hidden text-left"
+        className="w-full max-w-7xl max-h-[93vh] flex flex-col rounded-3xl bg-[#07132a] border border-cyan-400/50 shadow-[0_0_50px_rgba(0,242,254,0.25)] overflow-hidden text-left"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Modal Controls */}
         <div className="px-5 py-4 border-b border-cyan-500/20 bg-[#061024] flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div>
             <h2 className="text-base sm:text-lg font-black text-white">
-              Official Seating Allocation Sheet ({schedule.subjectCode})
+              Official Notice-Board Seating Sheet ({schedule.subjectCode})
             </h2>
             <p className="text-[11px] text-slate-400">
-              Government Engineering College, Mosalehosahalli • AI-Generated PDF, CSV Export &amp; Printable Sheet
+              GOVT. ENGINEERING COLLEGE, Mosalehosahalli • Landscape Side-by-Side Hall Format (AI Generated)
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 bg-[#0c1b3a] border border-cyan-500/30 rounded-xl px-2.5 py-1">
+              <span className="text-[10px] font-bold text-cyan-300">PDF Title:</span>
+              <input
+                type="text"
+                value={pdfTitle}
+                onChange={(e) => setPdfTitle(e.target.value)}
+                placeholder="Custom PDF name..."
+                className="w-36 sm:w-44 bg-transparent text-white text-xs outline-none placeholder:text-slate-500"
+              />
+            </div>
             <button
               type="button"
               onClick={() => setShowDiagrams((prev) => !prev)}
               className="px-3 py-1.5 rounded-xl bg-[#0c1b3a] border border-cyan-500/30 text-cyan-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
               <LayoutGrid className="w-3.5 h-3.5" />
-              <span>{showDiagrams ? 'Hide Bench Diagrams' : 'Show Bench Diagrams'}</span>
+              <span>{showDiagrams ? 'Hide Hall Benches' : 'Show Hall Benches'}</span>
             </button>
             <button
               type="button"
@@ -244,7 +267,7 @@ export default function ExamSeatingSheetModal({ schedule, onClose }) {
             </button>
             <button
               type="button"
-              onClick={() => triggerPdfDownload(schedule, { includeBenchDiagrams: showDiagrams })}
+              onClick={() => triggerPdfDownload(schedule, { pdfTitle })}
               className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-black flex items-center gap-1.5 shadow-md cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
@@ -252,11 +275,11 @@ export default function ExamSeatingSheetModal({ schedule, onClose }) {
             </button>
             <button
               type="button"
-              onClick={() => printOfficialSeatingSheet(schedule, showDiagrams)}
+              onClick={() => printOfficialSeatingSheet(schedule, { pdfTitle })}
               className="px-3 py-1.5 rounded-xl bg-[#0c1b3a] border border-cyan-500/30 hover:border-cyan-400 text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>Print</span>
+              <span>Print Landscape</span>
             </button>
             <button
               type="button"
@@ -268,87 +291,132 @@ export default function ExamSeatingSheetModal({ schedule, onClose }) {
           </div>
         </div>
 
-        {/* Sheet Body Preview */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 bg-[#040b19]">
-          {/* Official Header Matching Handwritten Sheet */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-[#08152e] border border-cyan-500/30 text-center space-y-2">
-            <h3 className="text-lg sm:text-xl font-black text-white uppercase tracking-wide">
-              Government Engineering College, Mosalehosahalli
-            </h3>
-            <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-bold text-cyan-300">
-              <span>Date: <strong className="text-white">{dateFormatted}</strong> ({schedule.session || 'Morning'})</span>
-              <span>Sem: <strong className="text-white">{semFormatted}</strong></span>
-              <span>Scheme: <strong className="text-white">{schedule.scheme || '2022'}</strong></span>
-              <span>Type: <strong className="text-white">{schedule.examMode || 'Regular'}</strong></span>
-              <span>Duration: <strong className="text-white">{schedule.duration}</strong></span>
-            </div>
-            <div className="text-xs text-slate-300">
-              <strong>{schedule.subjectCode}</strong> — {schedule.subjectName} • Branches: <strong className="text-cyan-200">{schedule.department}</strong>
-              {schedule.sections ? <> • Sections: <strong className="text-amber-300">{schedule.sections}</strong></> : null}
-            </div>
-          </div>
-
+        {/* Sheet Body Preview matching Official Printed Notice-Board Format */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 bg-slate-100 text-slate-900">
           {rooms.length === 0 ? (
-            <div className="p-8 text-center rounded-2xl bg-[#08152e] border border-cyan-500/20 text-xs text-slate-400">
+            <div className="p-8 text-center rounded-2xl bg-white border border-slate-300 text-xs text-slate-500">
               No rooms allocated yet for this examination schedule.
             </div>
           ) : (
-            rooms.map((room, idx) => {
-              const sheetRows = buildColumnSheetRows(room);
-              const rowsPerCol = room.rowsPerCol || Math.ceil((room.desksCount || sheetRows.length) / 2);
-
-              return (
-                <div key={room.id || idx} className="p-4 sm:p-5 rounded-2xl bg-[#08152e] border border-cyan-500/25 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-cyan-500/20">
-                    <div>
-                      <h4 className="text-base font-black text-white">
-                        {room.roomNumber} <span className="text-xs font-semibold text-cyan-300">({room.floor})</span>
-                      </h4>
-                      <div className="text-[11px] font-mono text-cyan-300 mt-0.5">
-                        {Array.isArray(room.branchUsnRanges) && room.branchUsnRanges.length > 0
-                          ? room.branchUsnRanges.map((b) => `${b.branch}: ${b.rangeDisplay} (${b.count})`).join(' | ')
-                          : room.usnRange}
+            <>
+              <div className="bg-slate-100 text-slate-900">
+                {(subjectLegend.length > 0 ||
+                (Array.isArray(schedule?.aiAnalysis?.skippedUsns) && schedule.aiAnalysis.skippedUsns.length > 0) ||
+                (Array.isArray(schedule?.aiAnalysis?.addedUsns) && schedule.aiAnalysis.addedUsns.length > 0)) ? (
+                  <div className="mb-4 p-3 rounded-xl bg-white border border-slate-300 flex flex-wrap items-center gap-4 text-[11px] text-slate-800">
+                    {subjectLegend.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className="text-slate-900">Exam Papers:</strong>
+                        {subjectLegend.map((item, idx) => (
+                          <span key={idx} className="px-2 py-0.5 rounded bg-slate-100 border border-slate-300 font-mono text-[10px]">
+                            <strong>{item.branch}</strong>: {item.subjectCode}{item.subjectName ? ` (${item.subjectName})` : ''}
+                          </span>
+                        ))}
                       </div>
-                    </div>
-                    <div className="text-xs text-rose-200 font-bold flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-rose-400" />
-                      <span>Invigilator: {room.invigilatorName || 'TBA'}</span>
-                    </div>
+                    )}
+                    {Array.isArray(schedule?.aiAnalysis?.skippedUsns) && schedule.aiAnalysis.skippedUsns.length > 0 && (
+                      <span>
+                        <strong className="text-rose-700">Skipped ({schedule.aiAnalysis.skippedUsns.length}):</strong>{' '}
+                        <span className="font-mono">{schedule.aiAnalysis.skippedUsns.join(', ')}</span>
+                      </span>
+                    )}
+                    {Array.isArray(schedule?.aiAnalysis?.addedUsns) && schedule.aiAnalysis.addedUsns.length > 0 && (
+                      <span>
+                        <strong className="text-emerald-700">Added ({schedule.aiAnalysis.addedUsns.length}):</strong>{' '}
+                        <span className="font-mono">{schedule.aiAnalysis.addedUsns.join(', ')}</span>
+                      </span>
+                    )}
                   </div>
+                ) : null}
+              </div>
 
-                  {/* Two-Column Paired USN Sheet Matching Image 2 */}
-                  {sheetRows.length > 0 && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="p-3 rounded-xl bg-[#040b19] border border-cyan-500/20 space-y-1.5">
-                        <div className="text-xs font-black text-cyan-300 underline mb-2">
-                          {room.roomNumber} — Column 1 (Desks 1–{rowsPerCol})
+              <div className={`grid gap-4 ${
+                rooms.length === 1
+                  ? 'grid-cols-1 max-w-md mx-auto'
+                  : rooms.length === 2
+                    ? 'grid-cols-1 md:grid-cols-2'
+                    : rooms.length === 3
+                      ? 'grid-cols-1 md:grid-cols-3'
+                      : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-4'
+              }`}>
+                {rooms.map((room, idx) => {
+                  const m = buildNoticeBoardRoomModel(room, schedule);
+                  return (
+                    <div
+                      key={room.id || idx}
+                      className="bg-white p-3 rounded-lg border border-slate-300 shadow-sm flex flex-col"
+                    >
+                      <div className="text-center space-y-0.5 mb-2">
+                        <div className="text-[11px] font-bold tracking-tight text-slate-900">
+                          {m.collegeName}
                         </div>
-                        {sheetRows.map((row) => row.col1Text && (
-                          <div key={`c1-${row.rowNo}`} className="font-mono text-xs font-bold text-white border-b border-cyan-500/10 py-1">
-                            {row.col1Text}
-                          </div>
-                        ))}
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-800">
+                          {m.heading}
+                        </div>
+                        <div className="flex items-center justify-between text-[10px] text-slate-700 pt-0.5">
+                          <span>Date : {m.dateDisplay}</span>
+                          <span>Time : {m.timeDisplay}</span>
+                        </div>
+                        <div className="flex items-center justify-between text-[10px] text-slate-700">
+                          <span>Sub code : {m.subCodeDisplay}</span>
+                          <span className="font-bold text-slate-900">R No : {m.roomNumber}</span>
+                        </div>
+                        <div className="text-[10.5px] font-bold text-slate-900 pt-0.5">
+                          {m.examBanner}
+                        </div>
                       </div>
 
-                      <div className="p-3 rounded-xl bg-[#040b19] border border-cyan-500/20 space-y-1.5">
-                        <div className="text-xs font-black text-cyan-300 underline mb-2">
-                          {room.roomNumber} — Column 2 (Desks {rowsPerCol + 1}–{room.desksCount || sheetRows.length})
-                        </div>
-                        {sheetRows.map((row) => row.col2Text && (
-                          <div key={`c2-${row.rowNo}`} className="font-mono text-xs font-bold text-white border-b border-cyan-500/10 py-1">
-                            {row.col2Text}
-                          </div>
-                        ))}
-                      </div>
+                      <table className="w-full border-collapse border border-slate-800 text-[10px] text-center">
+                        <thead>
+                          <tr className="bg-slate-100 text-slate-900 font-bold">
+                            <th className="border border-slate-700 py-1 px-1 w-[13%]">Sl NO</th>
+                            <th className="border border-slate-700 py-1 px-1 w-[37%]">USN</th>
+                            <th className="border border-slate-700 border-l-2 border-l-slate-900 py-1 px-1 w-[13%]">SL NO</th>
+                            <th className="border border-slate-700 py-1 px-1 w-[37%]">USN</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {m.rows.map((r) => (
+                            <tr key={r.leftSl} className="hover:bg-slate-50">
+                              <td className="border border-slate-400 py-0.5 px-1 font-medium text-slate-700">{r.leftSl}</td>
+                              <td className="border border-slate-400 py-0.5 px-1 font-mono font-semibold text-slate-900">{r.leftUsn}</td>
+                              <td className="border border-slate-400 border-l-2 border-l-slate-900 py-0.5 px-1 font-medium text-slate-700">{r.rightSl}</td>
+                              <td className="border border-slate-400 py-0.5 px-1 font-mono font-semibold text-slate-900">{r.rightUsn}</td>
+                            </tr>
+                          ))}
+                          {m.footerRows.map((f, fi) => (
+                            <tr
+                              key={`f-${fi}`}
+                              className={`bg-slate-50 font-bold text-slate-900 ${fi === 0 ? 'border-t-2 border-t-slate-900' : ''}`}
+                            >
+                              <td className="border border-slate-700 py-1 px-1">{f.c1Label}</td>
+                              <td className="border border-slate-700 py-1 px-1">{f.c1Count}</td>
+                              <td className="border border-slate-700 border-l-2 border-l-slate-900 py-1 px-1">{f.c2Label}</td>
+                              <td className="border border-slate-700 py-1 px-1">{f.c2Count}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                     </div>
-                  )}
+                  );
+                })}
+              </div>
 
-                  {showDiagrams && (
-                    <ExamRoomBenchDiagram room={room} schedule={schedule} />
-                  )}
+              {showDiagrams && (
+                <div className="space-y-4 pt-4 border-t border-slate-300">
+                  <div className="text-xs font-black uppercase tracking-wider text-slate-700">
+                    Classroom Desk Maps (Preview)
+                  </div>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    {rooms.map((room, rIdx) => (
+                      <div key={rIdx} className="p-4 rounded-2xl bg-white border border-slate-300">
+                        <ExamRoomBenchDiagram room={room} schedule={schedule} printable />
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              );
-            })
+              )}
+            </>
           )}
         </div>
       </div>

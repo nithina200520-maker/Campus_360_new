@@ -96,103 +96,280 @@ export function getUsnShortDisplay(usn = '') {
 }
 
 /**
- * Generates ordered student objects [{ usn, shortNo, branch, department, section }]
- * for a given branch configuration.
+ * Classifies a VTU/college USN into admission year, department code, roll number, and lateral-entry flag (400-499 series).
  */
-export function buildBranchStudentQueue(branchConfig = {}) {
+export function parseUsnClassification(usn = '') {
+  const clean = String(usn || '').trim().toUpperCase();
+  if (!clean) {
+    return { valid: false, usn: '', batchYear: Number.MAX_SAFE_INTEGER, deptCode: '', roll: 0, isLateral: false };
+  }
+  const m = clean.match(/^[0-9][A-Z]{2}(\d{2})([A-Z]{2,4})(\d{3,4})$/) || clean.match(/^.*?(\d{2})([A-Z]{2,4})(\d{3,4})$/);
+  if (!m) {
+    return { valid: false, usn: clean, batchYear: Number.MAX_SAFE_INTEGER, deptCode: '', roll: 0, isLateral: false };
+  }
+  const batchYear = parseInt(m[1], 10);
+  const deptCode = m[2];
+  const roll = parseInt(m[3], 10);
+  const isLateral = roll >= 400 && roll <= 499;
+  return { valid: true, usn: clean, batchYear, deptCode, roll, isLateral };
+}
+
+function compareUsnYearWise(a, b) {
+  const pa = parseUsnClassification(a);
+  const pb = parseUsnClassification(b);
+  if (pa.batchYear !== pb.batchYear) return pa.batchYear - pb.batchYear;
+  if (pa.deptCode !== pb.deptCode) return pa.deptCode.localeCompare(pb.deptCode);
+  if (pa.roll !== pb.roll) return pa.roll - pb.roll;
+  return String(a).localeCompare(String(b));
+}
+
+function resolveMainBatchYear(nonLateralUsns = [], fallbackStartUsn = '') {
+  const yearCounts = new Map();
+  for (const u of nonLateralUsns) {
+    const c = parseUsnClassification(u);
+    if (c.valid) {
+      yearCounts.set(c.batchYear, (yearCounts.get(c.batchYear) || 0) + 1);
+    }
+  }
+  if (yearCounts.size > 0) {
+    let bestYear = null;
+    let bestCount = -1;
+    for (const [yr, cnt] of yearCounts.entries()) {
+      if (cnt > bestCount) {
+        bestCount = cnt;
+        bestYear = yr;
+      }
+    }
+    if (bestYear !== null) return bestYear;
+  }
+  const fb = parseUsnClassification(fallbackStartUsn);
+  return fb.valid ? fb.batchYear : null;
+}
+
+/**
+ * Expands comma/space/newline separated USN strings, range tokens (e.g. 4HG24CV401-4HG24CV420),
+ * or shorthand roll numbers (e.g. 004, 007) relative to a branch startUsn.
+ */
+export function parseUsnTokenList(rawText = '', defaultStartUsn = '') {
+  const cleanRaw = String(rawText || '').trim();
+  if (!cleanRaw) return [];
+
+  const startParsed = parseUsnComponents(defaultStartUsn);
+  const rawTokens = cleanRaw
+    .split(/[\s,;]+/)
+    .map((t) => t.trim().toUpperCase())
+    .filter(Boolean);
+
+  const result = [];
+  const seen = new Set();
+  const pushUnique = (u) => {
+    if (u && !seen.has(u)) {
+      seen.add(u);
+      result.push(u);
+    }
+  };
+
+  for (const tok of rawTokens) {
+    // Support range inside list, e.g. 4HG24CV401-4HG24CV420 or 4HG24CV401..4HG24CV420
+    const rangeMatch = tok.match(/^([A-Z0-9]+?)(?:-|\.\.)([A-Z0-9]+)$/);
+    if (rangeMatch) {
+      const p1 = parseUsnComponents(rangeMatch[1]);
+      const p2 = parseUsnComponents(rangeMatch[2]);
+      if (p1.valid && p2.valid && p1.prefix === p2.prefix && p2.number >= p1.number && (p2.number - p1.number) <= 600) {
+        const w = Math.max(p1.width, p2.width);
+        for (let n = p1.number; n <= p2.number; n += 1) {
+          pushUnique(`${p1.prefix}${String(n).padStart(w, '0')}`);
+        }
+        continue;
+      }
+    }
+
+    // Pure numeric shorthand, e.g. "004" or "17" expanded using branch prefix
+    if (/^\d{1,4}$/.test(tok) && startParsed.valid) {
+      const num = parseInt(tok, 10);
+      pushUnique(`${startParsed.prefix}${String(num).padStart(startParsed.width, '0')}`);
+      continue;
+    }
+
+    pushUnique(tok);
+  }
+
+  return result;
+}
+
+/**
+ * Generates ordered student objects PLUS skip/add audit details for a branch configuration.
+ */
+export function buildBranchStudentQueueWithMeta(branchConfig = {}) {
   const department = String(branchConfig.department || '').trim();
   const shortCode = (branchConfig.shortCode || getBranchShortCode(department)).toUpperCase();
   const sections = String(branchConfig.sections || '').trim();
+  const branchSubjectCode = String(branchConfig.branchSubjectCode || '').trim().toUpperCase();
+  const branchSubjectName = String(branchConfig.branchSubjectName || '').trim();
+  const benchSide = ['left', 'right'].includes(branchConfig.benchSide) ? branchConfig.benchSide : 'auto';
   const count = Math.max(0, parseInt(branchConfig.studentCount, 10) || 0);
   const startUsn = String(branchConfig.startUsn || '').trim().toUpperCase() || `4HG24${shortCode}001`;
   const customListRaw = String(branchConfig.customUsns || '').trim();
+  const skipRaw = String(branchConfig.skipUsns || '').trim();
+  const addRaw = String(branchConfig.addUsns || '').trim();
+  const addPosition = branchConfig.addPosition === 'before' ? 'before' : 'after';
 
+  let baseUsns = [];
   if (customListRaw) {
-    const tokens = customListRaw
-      .split(/[\s,;]+/)
-      .map((t) => t.trim().toUpperCase())
-      .filter(Boolean);
-
-    // Guard: if a single USN (like Ending USN "4HG25CS068") was typed instead of a list,
-    // treat it as an inclusive USN range from startUsn..token instead of shrinking count to 1!
+    const tokens = parseUsnTokenList(customListRaw, startUsn);
     if (tokens.length === 1) {
       const startParsed = parseUsnComponents(startUsn);
       const endParsed = parseUsnComponents(tokens[0]);
       if (startParsed.valid && endParsed.valid && startParsed.prefix === endParsed.prefix && endParsed.number >= startParsed.number) {
         const rangeCount = endParsed.number - startParsed.number + 1;
-        const students = [];
-        for (let i = 0; i < rangeCount; i += 1) {
-          const usn = formatUsnFromStart(startUsn, i);
-          students.push({
-            usn,
-            shortNo: getUsnShortDisplay(usn),
-            branch: shortCode,
-            department,
-            sections,
-          });
-        }
-        return students;
+        baseUsns = Array.from({ length: rangeCount }, (_, i) => formatUsnFromStart(startUsn, i));
+      } else if (count > 1) {
+        baseUsns = Array.from({ length: count }, (_, i) => formatUsnFromStart(startUsn, i));
+      } else {
+        baseUsns = tokens;
       }
-      if (count > 1) {
-        // Ignore single accidental token if count > 1
-        const students = [];
-        for (let i = 0; i < count; i += 1) {
-          const usn = formatUsnFromStart(startUsn, i);
-          students.push({
-            usn,
-            shortNo: getUsnShortDisplay(usn),
-            branch: shortCode,
-            department,
-            sections,
-          });
-        }
-        return students;
+    } else if (tokens.length > 1) {
+      baseUsns = tokens;
+    }
+  }
+
+  if (baseUsns.length === 0) {
+    const explicitEndUsn = String(branchConfig.endUsn || '').trim().toUpperCase();
+    if (explicitEndUsn && count === 0) {
+      const startParsed = parseUsnComponents(startUsn);
+      const endParsed = parseUsnComponents(explicitEndUsn);
+      if (startParsed.valid && endParsed.valid && startParsed.prefix === endParsed.prefix && endParsed.number >= startParsed.number) {
+        const rangeCount = endParsed.number - startParsed.number + 1;
+        baseUsns = Array.from({ length: rangeCount }, (_, i) => formatUsnFromStart(startUsn, i));
+      }
+    } else {
+      baseUsns = Array.from({ length: count }, (_, i) => formatUsnFromStart(startUsn, i));
+    }
+  }
+
+  const skipTokens = parseUsnTokenList(skipRaw, startUsn);
+  const skipSet = new Set(skipTokens);
+
+  const skippedUsns = [];
+  const remainingBase = [];
+  for (const u of baseUsns) {
+    if (skipSet.has(u)) {
+      skippedUsns.push(u);
+    } else {
+      remainingBase.push(u);
+    }
+  }
+
+  const addTokens = parseUsnTokenList(addRaw, startUsn).filter((u) => !skipSet.has(u));
+  const baseNonLaterals = [];
+  const baseLaterals = [];
+  for (const u of remainingBase) {
+    if (parseUsnClassification(u).isLateral) baseLaterals.push(u);
+    else baseNonLaterals.push(u);
+  }
+
+  const addNonLaterals = [];
+  const addLaterals = [];
+  for (const u of addTokens) {
+    if (parseUsnClassification(u).isLateral) addLaterals.push(u);
+    else addNonLaterals.push(u);
+  }
+
+  const mainBatchYear = resolveMainBatchYear(baseNonLaterals, startUsn);
+  const allLaterals = [...baseLaterals, ...addLaterals].sort(compareUsnYearWise);
+
+  const olderYearNonLaterals = [];
+  const regularAddNonLaterals = [];
+  const regularBaseNonLaterals = [];
+  const newerNonLaterals = [];
+
+  const bucketNonLateral = (list, regularTarget) => {
+    for (const u of list) {
+      const c = parseUsnClassification(u);
+      if (mainBatchYear !== null && c.valid && c.batchYear < mainBatchYear) {
+        olderYearNonLaterals.push(u);
+      } else if (mainBatchYear !== null && c.valid && c.batchYear > mainBatchYear) {
+        newerNonLaterals.push(u);
+      } else {
+        regularTarget.push(u);
       }
     }
+  };
 
-    if (tokens.length > 0) {
-      return tokens.map((usn) => ({
-        usn,
-        shortNo: getUsnShortDisplay(usn),
-        branch: shortCode,
-        department,
-        sections,
-      }));
+  bucketNonLateral(addNonLaterals, regularAddNonLaterals);
+  bucketNonLateral(baseNonLaterals, regularBaseNonLaterals);
+
+  olderYearNonLaterals.sort(compareUsnYearWise);
+  regularAddNonLaterals.sort(compareUsnYearWise);
+  newerNonLaterals.sort(compareUsnYearWise);
+
+  const orderedCandidates = addPosition === 'before'
+    ? [
+        ...olderYearNonLaterals,
+        ...regularAddNonLaterals,
+        ...regularBaseNonLaterals,
+        ...newerNonLaterals,
+        ...allLaterals,
+      ]
+    : [
+        ...regularBaseNonLaterals,
+        ...regularAddNonLaterals,
+        ...olderYearNonLaterals,
+        ...newerNonLaterals,
+        ...allLaterals,
+      ];
+
+  const seenFinal = new Set();
+  const baseSet = new Set(baseUsns);
+  const finalUsns = [];
+  const actuallyAdded = [];
+  for (const u of orderedCandidates) {
+    if (!seenFinal.has(u)) {
+      seenFinal.add(u);
+      finalUsns.push(u);
+      if (!baseSet.has(u)) actuallyAdded.push(u);
     }
   }
 
-  // Also honor explicit endUsn if provided without customUsns
-  const explicitEndUsn = String(branchConfig.endUsn || '').trim().toUpperCase();
-  if (explicitEndUsn && count === 0) {
-    const startParsed = parseUsnComponents(startUsn);
-    const endParsed = parseUsnComponents(explicitEndUsn);
-    if (startParsed.valid && endParsed.valid && startParsed.prefix === endParsed.prefix && endParsed.number >= startParsed.number) {
-      const rangeCount = endParsed.number - startParsed.number + 1;
-      return Array.from({ length: rangeCount }, (_, i) => {
-        const usn = formatUsnFromStart(startUsn, i);
-        return { usn, shortNo: getUsnShortDisplay(usn), branch: shortCode, department, sections };
-      });
-    }
-  }
+  const students = finalUsns.map((usn) => ({
+    usn,
+    shortNo: getUsnShortDisplay(usn),
+    branch: shortCode,
+    department,
+    sections,
+    branchSubjectCode,
+    branchSubjectName,
+  }));
 
-  const students = [];
-  for (let i = 0; i < count; i += 1) {
-    const usn = formatUsnFromStart(startUsn, i);
-    students.push({
-      usn,
-      shortNo: getUsnShortDisplay(usn),
-      branch: shortCode,
-      department,
-      sections,
-    });
-  }
-  return students;
+  return {
+    students,
+    baseCount: baseUsns.length,
+    baseStartUsn: baseUsns[0] || startUsn,
+    baseEndUsn: baseUsns[baseUsns.length - 1] || '',
+    skippedCount: skippedUsns.length,
+    skippedUsns,
+    addedCount: actuallyAdded.length,
+    addedUsns: actuallyAdded,
+    netCount: students.length,
+    branchSubjectCode,
+    branchSubjectName,
+    benchSide,
+  };
 }
 
 /**
- * Partitions branches into balanced Left and Right vertical desk columns so no
- * same-branch students share a desk, matching the handwritten seating rule:
- * "1 side full CSE back to back vertically and another side vertically as ECE".
+ * Generates ordered student objects [{ usn, shortNo, branch, department, section }]
+ * for a given branch configuration.
+ */
+export function buildBranchStudentQueue(branchConfig = {}) {
+  return buildBranchStudentQueueWithMeta(branchConfig).students;
+}
+
+/**
+ * Partitions branches into Left and Right vertical desk streams:
+ * - Respects explicit admin `benchSide` ('left' / 'right') for pairings like CSE vs ECE or ECE vs CSE
+ * - For 'auto' with 3+ branches, groups branches sharing the same Subject Code on the same side
+ *   so students writing identical papers never sit next to each other when avoidable.
  */
 function partitionBranchesIntoStreams(branchQueues) {
   if (branchQueues.length === 0) {
@@ -210,29 +387,100 @@ function partitionBranchesIntoStreams(branchQueues) {
   }
   if (branchQueues.length === 2) {
     const [b1, b2] = branchQueues;
+    const s1 = b1.benchSide || 'auto';
+    const s2 = b2.benchSide || 'auto';
+
+    if (s1 === 'left' && s2 === 'left') {
+      return {
+        leftStream: [...b1.students, ...b2.students],
+        rightStream: [],
+        leftLabel: `${b1.shortCode}/${b2.shortCode}`,
+        rightLabel: '',
+        mode: 'dual',
+      };
+    }
+    if (s1 === 'right' && s2 === 'right') {
+      return {
+        leftStream: [],
+        rightStream: [...b1.students, ...b2.students],
+        leftLabel: '',
+        rightLabel: `${b1.shortCode}/${b2.shortCode}`,
+        mode: 'dual',
+      };
+    }
+
+    const swapToRightFirst = s1 === 'right' || s2 === 'left';
+    const leftBranch = swapToRightFirst ? b2 : b1;
+    const rightBranch = swapToRightFirst ? b1 : b2;
+
     return {
-      leftStream: [...b1.students],
-      rightStream: [...b2.students],
-      leftLabel: b1.shortCode,
-      rightLabel: b2.shortCode,
+      leftStream: [...leftBranch.students],
+      rightStream: [...rightBranch.students],
+      leftLabel: leftBranch.shortCode,
+      rightLabel: rightBranch.shortCode,
       mode: 'dual',
     };
   }
 
-  // 3+ branches: greedy balanced 2-partition sorted by branch count descending
-  const sorted = [...branchQueues].sort((a, b) => b.students.length - a.students.length);
+  // 3+ branches: place explicit left/right branches first, then place auto branches grouped by subject code
   const leftStream = [];
   const rightStream = [];
   const leftLabels = [];
   const rightLabels = [];
+  const autoQueues = [];
 
-  for (const q of sorted) {
-    if (leftStream.length <= rightStream.length) {
+  for (const q of branchQueues) {
+    if (q.benchSide === 'left') {
       leftStream.push(...q.students);
       leftLabels.push(q.shortCode);
-    } else {
+    } else if (q.benchSide === 'right') {
       rightStream.push(...q.students);
       rightLabels.push(q.shortCode);
+    } else {
+      autoQueues.push(q);
+    }
+  }
+
+  // Group auto branches by subject code so identical-paper branches don't face each other across the same bench
+  const conflictGroupsMap = new Map();
+  for (const q of autoQueues) {
+    const key = q.branchSubjectCode ? `SUB:${q.branchSubjectCode}` : `BR:${q.shortCode}`;
+    if (!conflictGroupsMap.has(key)) {
+      conflictGroupsMap.set(key, { key, branches: [], totalCount: 0 });
+    }
+    const grp = conflictGroupsMap.get(key);
+    grp.branches.push(q);
+    grp.totalCount += q.students.length;
+  }
+
+  const groups = Array.from(conflictGroupsMap.values()).sort((a, b) => b.totalCount - a.totalCount);
+
+  if (groups.length === 1 && leftLabels.length === 0 && rightLabels.length === 0 && groups[0].branches.length >= 2) {
+    // Only 1 conflict group across all auto branches: split by branch count greedily
+    const sortedBranches = [...groups[0].branches].sort((a, b) => b.students.length - a.students.length);
+    for (const q of sortedBranches) {
+      if (leftStream.length <= rightStream.length) {
+        leftStream.push(...q.students);
+        leftLabels.push(q.shortCode);
+      } else {
+        rightStream.push(...q.students);
+        rightLabels.push(q.shortCode);
+      }
+    }
+  } else {
+    for (const grp of groups) {
+      const targetLeft = leftStream.length <= rightStream.length;
+      if (targetLeft) {
+        for (const q of grp.branches) {
+          leftStream.push(...q.students);
+          leftLabels.push(q.shortCode);
+        }
+      } else {
+        for (const q of grp.branches) {
+          rightStream.push(...q.students);
+          rightLabels.push(q.shortCode);
+        }
+      }
     }
   }
 
@@ -257,6 +505,8 @@ function summarizeRoomUsnRanges(seats) {
         byBranch.set(side.branch, {
           branch: side.branch,
           department: side.department || side.branch,
+          branchSubjectCode: side.branchSubjectCode || '',
+          branchSubjectName: side.branchSubjectName || '',
           count: 0,
           firstUsn: side.usn,
           lastUsn: side.usn,
@@ -264,6 +514,8 @@ function summarizeRoomUsnRanges(seats) {
         });
       }
       const entry = byBranch.get(side.branch);
+      if (!entry.branchSubjectCode && side.branchSubjectCode) entry.branchSubjectCode = side.branchSubjectCode;
+      if (!entry.branchSubjectName && side.branchSubjectName) entry.branchSubjectName = side.branchSubjectName;
       entry.count += 1;
       entry.lastUsn = side.usn;
       entry.usns.push(side.usn);
@@ -272,6 +524,8 @@ function summarizeRoomUsnRanges(seats) {
   return Array.from(byBranch.values()).map((entry) => ({
     branch: entry.branch,
     department: entry.department,
+    branchSubjectCode: entry.branchSubjectCode,
+    branchSubjectName: entry.branchSubjectName,
     count: entry.count,
     startUsn: entry.firstUsn,
     endUsn: entry.lastUsn,
@@ -324,15 +578,25 @@ export function analyzeAndAllocateExamSeats({
     .filter((b) => b && (b.department || b.shortCode))
     .map((b) => {
       const shortCode = (b.shortCode || getBranchShortCode(b.department)).toUpperCase();
-      const students = buildBranchStudentQueue({ ...b, shortCode });
+      const meta = buildBranchStudentQueueWithMeta({ ...b, shortCode });
       return {
         department: b.department || shortCode,
         shortCode,
-        studentCount: students.length,
-        startUsn: students[0]?.usn || (b.startUsn || '').toUpperCase(),
-        endUsn: students[students.length - 1]?.usn || '',
+        branchSubjectCode: meta.branchSubjectCode,
+        branchSubjectName: meta.branchSubjectName,
+        benchSide: meta.benchSide,
+        baseCount: meta.baseCount,
+        baseStartUsn: meta.baseStartUsn,
+        baseEndUsn: meta.baseEndUsn,
+        skippedCount: meta.skippedCount,
+        skippedUsns: meta.skippedUsns,
+        addedCount: meta.addedCount,
+        addedUsns: meta.addedUsns,
+        studentCount: meta.netCount,
+        startUsn: meta.students[0]?.usn || (b.startUsn || '').toUpperCase(),
+        endUsn: meta.students[meta.students.length - 1]?.usn || '',
         sections: b.sections || '',
-        students,
+        students: meta.students,
       };
     });
 
@@ -442,8 +706,10 @@ export function analyzeAndAllocateExamSeats({
               shortNo: leftStudent.shortNo,
               branch: leftStudent.branch,
               department: leftStudent.department,
+              branchSubjectCode: leftStudent.branchSubjectCode || '',
+              branchSubjectName: leftStudent.branchSubjectName || '',
             }
-          : { occupied: false, usn: null, shortNo: '', branch: leftLabel, department: '' },
+          : { occupied: false, usn: null, shortNo: '', branch: leftLabel, department: '', branchSubjectCode: '', branchSubjectName: '' },
         rightSeat: rightStudent
           ? {
               occupied: true,
@@ -451,8 +717,10 @@ export function analyzeAndAllocateExamSeats({
               shortNo: rightStudent.shortNo,
               branch: rightStudent.branch,
               department: rightStudent.department,
+              branchSubjectCode: rightStudent.branchSubjectCode || '',
+              branchSubjectName: rightStudent.branchSubjectName || '',
             }
-          : { occupied: false, usn: null, shortNo: '', branch: rightLabel, department: '' },
+          : { occupied: false, usn: null, shortNo: '', branch: rightLabel, department: '', branchSubjectCode: '', branchSubjectName: '' },
       });
     }
 
@@ -469,6 +737,8 @@ export function analyzeAndAllocateExamSeats({
             shortNo: st.shortNo,
             branch: st.branch,
             department: st.department,
+            branchSubjectCode: st.branchSubjectCode || '',
+            branchSubjectName: st.branchSubjectName || '',
           };
         }
       }
@@ -492,6 +762,22 @@ export function analyzeAndAllocateExamSeats({
       .map((r) => `${r.branch}: ${r.rangeDisplay}`)
       .join(' | ');
 
+    const roomSubjectCodes = Array.from(
+      new Set(
+        desks.flatMap((d) => [
+          d.leftSeat?.occupied ? d.leftSeat.branchSubjectCode : '',
+          d.rightSeat?.occupied ? d.rightSeat.branchSubjectCode : '',
+        ]).filter(Boolean)
+      )
+    );
+
+    const roomSubjectDetails = branchUsnRanges.map((b) => ({
+      branch: b.branch,
+      subjectCode: b.branchSubjectCode || '',
+      subjectName: b.branchSubjectName || '',
+      count: b.count,
+    }));
+
     allocatedRooms.push({
       ...room,
       rowsPerCol,
@@ -505,12 +791,10 @@ export function analyzeAndAllocateExamSeats({
       allEndUsns: endUsn,
       usnRangeSummary: summaryRangeText || 'Unassigned / Reserve',
       branchUsnRanges,
+      roomSubjectCodes,
+      roomSubjectDetails,
       seatMatrix: desks,
-      additionalInstructions: room.additionalInstructions || (
-        room.invigilatorName
-          ? `Invigilator: ${room.invigilatorName}${summaryRangeText ? ` • ${summaryRangeText}` : ''}`
-          : summaryRangeText
-      ),
+      additionalInstructions: room.additionalInstructions || summaryRangeText,
     });
   }
 
@@ -522,11 +806,22 @@ export function analyzeAndAllocateExamSeats({
   const assignedStudentsTotal = totalStudents - unassignedStudents.length;
   const deficitDesks = Math.max(0, requiredDesks - totalDesksConfigured);
 
+  const totalBaseStudents = normalizedBranches.reduce((sum, b) => sum + (b.baseCount || 0), 0);
+  const totalSkipped = normalizedBranches.reduce((sum, b) => sum + (b.skippedCount || 0), 0);
+  const totalAdded = normalizedBranches.reduce((sum, b) => sum + (b.addedCount || 0), 0);
+  const skippedUsns = normalizedBranches.flatMap((b) => b.skippedUsns || []);
+  const addedUsns = normalizedBranches.flatMap((b) => b.addedUsns || []);
+
   return {
     feasible: totalStudents > 0 && cleanRooms.length > 0 && unassignedStudents.length === 0,
     mode,
     leftLabel,
     rightLabel,
+    totalBaseStudents,
+    totalSkipped,
+    totalAdded,
+    skippedUsns,
+    addedUsns,
     totalStudents,
     assignedStudentsTotal,
     unassignedCount: unassignedStudents.length,
@@ -559,6 +854,8 @@ export function findStudentSeatInRoom(roomAllocation, studentUsn = '') {
         side: 'Left Seat',
         branch: desk.leftSeat.branch,
         usn: desk.leftSeat.usn,
+        branchSubjectCode: desk.leftSeat.branchSubjectCode || '',
+        branchSubjectName: desk.leftSeat.branchSubjectName || '',
       };
     }
     if (desk.rightSeat?.occupied && String(desk.rightSeat.usn || '').toUpperCase() === cleanUsn) {
@@ -568,6 +865,8 @@ export function findStudentSeatInRoom(roomAllocation, studentUsn = '') {
         side: 'Right Seat',
         branch: desk.rightSeat.branch,
         usn: desk.rightSeat.usn,
+        branchSubjectCode: desk.rightSeat.branchSubjectCode || '',
+        branchSubjectName: desk.rightSeat.branchSubjectName || '',
       };
     }
   }
@@ -583,7 +882,15 @@ export function findStudentSeatInRoom(roomAllocation, studentUsn = '') {
     if (!start && !end) continue;
     if (start && cleanUsn < start) continue;
     if (end && cleanUsn > end) continue;
-    return { deskNo: null, columnIndex: null, side: '', branch: rng.branch || '', usn: cleanUsn };
+    return {
+      deskNo: null,
+      columnIndex: null,
+      side: '',
+      branch: rng.branch || '',
+      usn: cleanUsn,
+      branchSubjectCode: rng.branchSubjectCode || '',
+      branchSubjectName: rng.branchSubjectName || '',
+    };
   }
 
   return null;
@@ -619,23 +926,213 @@ export function buildColumnSheetRows(roomAllocation) {
 }
 
 /**
- * Exports full exam seating arrangement matching the GEC Mosalehosahalli column sheet + student roster as CSV.
+ * Builds the exact GEC Mosalehosahalli Notice-Board Seating Slip data model for one hall
+ * matching the official printed board format:
+ * - Header: GOVT. ENGINEERING COLLEGE, Mosalehosahalli / SEATING ARRANGEMENT / Date & Time / Sub code & R No / Sem Examination
+ * - Rows: Sl NO | USN | SL NO | USN (Left Branch 1..halfRows, Right Branch halfRows+1..2*halfRows)
+ * - Footer Grid: CS, CV, EC, EE, ME counts + Room Number
+ */
+export function buildNoticeBoardRoomModel(roomAllocation, schedule = {}) {
+  const matrix = Array.isArray(roomAllocation?.seatMatrix) ? roomAllocation.seatMatrix : [];
+  const rawDate = String(schedule?.examDate || '');
+  let dateDisplay = schedule?.dateDisplay || rawDate || '-';
+  let examSeason = 'Dec/Jan 2026';
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+    const [yyyy, mm, dd] = rawDate.split('-');
+    dateDisplay = `${dd}-${mm}-${yyyy}`;
+    const mNum = parseInt(mm, 10);
+    if (mNum === 11 || mNum === 12) examSeason = `Dec/Jan ${yyyy}`;
+    else if (mNum === 1 || mNum === 2) examSeason = `Jan/Feb ${yyyy}`;
+    else if (mNum >= 5 && mNum <= 7) examSeason = `May/June ${yyyy}`;
+    else examSeason = `${new Date(`${rawDate}T00:00:00`).toLocaleString('en-US', { month: 'short' })} ${yyyy}`;
+  }
+
+  const semTokens = String(schedule?.semester || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => ROMAN_SEM_MAP[s] || s);
+  const semRoman = semTokens.length > 0 ? semTokens.join(', ') : 'All';
+  const customSeason = String(schedule?.examSeason || schedule?.aiAnalysis?.examSeason || '').trim();
+  const examBanner = `${semRoman} Semester Examination ${customSeason || examSeason}`;
+
+  const startStr = String(schedule?.startTime || '09:30 AM').trim();
+  const endStr = String(schedule?.endTime || '12:00 PM').trim();
+  const timeDisplay = `${startStr}-${endStr}`.replace(/\s+/g, '');
+
+  const branchCounts = {};
+  const leftSeats = [];
+  const rightSeats = [];
+
+  for (const desk of matrix) {
+    if (desk.leftSeat?.occupied && desk.leftSeat.usn) {
+      const br = String(desk.leftSeat.branch || '').toUpperCase();
+      if (br) branchCounts[br] = (branchCounts[br] || 0) + 1;
+      leftSeats.push(desk.leftSeat.usn);
+    } else {
+      leftSeats.push('');
+    }
+    if (desk.rightSeat?.occupied && desk.rightSeat.usn) {
+      const br = String(desk.rightSeat.branch || '').toUpperCase();
+      if (br) branchCounts[br] = (branchCounts[br] || 0) + 1;
+      rightSeats.push(desk.rightSeat.usn);
+    } else {
+      rightSeats.push('');
+    }
+  }
+
+  // Fallback for rooms without precomputed matrix
+  if (matrix.length === 0 && roomAllocation?.startUsn) {
+    const p1 = parseUsnComponents(roomAllocation.startUsn);
+    const p2 = parseUsnComponents(roomAllocation.endUsn || roomAllocation.startUsn);
+    if (p1.valid && p2.valid && p1.prefix === p2.prefix && p2.number >= p1.number) {
+      const cnt = Math.min(80, p2.number - p1.number + 1);
+      for (let i = 0; i < cnt; i += 1) {
+        const u = formatUsnFromStart(roomAllocation.startUsn, i);
+        if (i < Math.ceil(cnt / 2)) leftSeats.push(u);
+        else rightSeats.push(u);
+      }
+    }
+  }
+
+  const desksCount = Math.max(
+    parseInt(roomAllocation?.desksCount, 10) || 0,
+    matrix.length,
+    leftSeats.length,
+    rightSeats.length,
+    10
+  );
+  const halfRows = desksCount;
+
+  const rows = Array.from({ length: halfRows }, (_, idx) => ({
+    leftSl: idx + 1,
+    leftUsn: leftSeats[idx] || '',
+    rightSl: halfRows + idx + 1,
+    rightUsn: rightSeats[idx] || '',
+  }));
+
+  // Map branch summary slots (CS, CV, EC on left col; EE, ME on right col; AD/IS substituted into unused slots if present)
+  const baseLeftSlots = ['CS', 'CV', 'EC'];
+  const baseRightSlots = ['EE', 'ME'];
+  const extraBranches = Object.keys(branchCounts).filter(
+    (b) => !baseLeftSlots.includes(b) && !baseRightSlots.includes(b) && branchCounts[b] > 0
+  );
+
+  const slots = [...baseLeftSlots, ...baseRightSlots];
+  for (const extra of extraBranches) {
+    const unusedIdx = slots.findIndex((s) => !branchCounts[s]);
+    if (unusedIdx >= 0) slots[unusedIdx] = extra;
+  }
+
+  const footerRows = [
+    {
+      c1Label: slots[0],
+      c1Count: branchCounts[slots[0]] || '',
+      c2Label: slots[3],
+      c2Count: branchCounts[slots[3]] || '',
+    },
+    {
+      c1Label: slots[1],
+      c1Count: branchCounts[slots[1]] || '',
+      c2Label: slots[4],
+      c2Count: branchCounts[slots[4]] || '',
+    },
+    {
+      c1Label: slots[2],
+      c1Count: branchCounts[slots[2]] || '',
+      c2Label: '',
+      c2Count: roomAllocation?.roomNumber || 'Room',
+      isRoomCell: true,
+    },
+  ];
+
+  const activeBranches = Object.keys(branchCounts).filter((b) => branchCounts[b] > 0);
+  const cfgList = Array.isArray(schedule?.branchConfigs) ? schedule.branchConfigs : [];
+  const roomSpecificCodes = Array.isArray(roomAllocation?.roomSubjectCodes) && roomAllocation.roomSubjectCodes.length > 0
+    ? roomAllocation.roomSubjectCodes
+    : Array.from(
+        new Set([
+          ...matrix
+            .flatMap((d) => [d.leftSeat?.branchSubjectCode, d.rightSeat?.branchSubjectCode])
+            .filter(Boolean),
+          ...activeBranches
+            .map((br) => cfgList.find((c) => String(c.shortCode || getBranchShortCode(c.department)).toUpperCase() === br)?.branchSubjectCode || '')
+            .filter(Boolean),
+        ])
+      );
+  const subCodeDisplay = roomSpecificCodes.length > 0
+    ? roomSpecificCodes.join(', ')
+    : (schedule?.subjectCode || (activeBranches.length > 0 ? activeBranches.join(',') : 'EXAM'));
+
+  const branchSubjectDetails = activeBranches.map((br) => {
+    const cfg = cfgList.find((c) => String(c.shortCode || getBranchShortCode(c.department)).toUpperCase() === br);
+    const seatSample = matrix.find(
+      (d) => (d.leftSeat?.occupied && d.leftSeat.branch === br) || (d.rightSeat?.occupied && d.rightSeat.branch === br)
+    );
+    const seatObj = seatSample?.leftSeat?.branch === br ? seatSample.leftSeat : seatSample?.rightSeat;
+    return {
+      branch: br,
+      subjectCode: seatObj?.branchSubjectCode || cfg?.branchSubjectCode || schedule?.subjectCode || '',
+      subjectName: seatObj?.branchSubjectName || cfg?.branchSubjectName || schedule?.subjectName || '',
+      count: branchCounts[br] || 0,
+    };
+  });
+
+  return {
+    collegeName: 'GOVT. ENGINEERING COLLEGE, Mosalehosahalli',
+    heading: 'SEATING ARRANGEMENT',
+    dateDisplay,
+    timeDisplay,
+    subCodeDisplay,
+    branchSubjectDetails,
+    roomNumber: roomAllocation?.roomNumber || 'Hall',
+    floor: roomAllocation?.floor || '',
+    examBanner,
+    halfRows,
+    rows,
+    branchCounts,
+    footerRows,
+    totalSeated: Object.values(branchCounts).reduce((a, b) => a + b, 0) || roomAllocation?.assignedCount || 0,
+  };
+}
+
+/**
+ * Exports full exam seating arrangement matching the GEC Mosalehosahalli notice-board sheet + roster as CSV.
  */
 export function generateAllocationCsvString(schedule) {
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const rows = [];
+  const rooms = Array.isArray(schedule?.roomAllocations) ? schedule.roomAllocations : [];
 
-  rows.push(['Government Engineering College, Mosalehosahalli']);
-  rows.push(['Official Examination Hall & Bench Seating Allocation Sheet']);
+  rows.push(['GOVT. ENGINEERING COLLEGE, Mosalehosahalli']);
+  rows.push(['SEATING ARRANGEMENT']);
   rows.push(['Subject Code', schedule.subjectCode || '', 'Subject Name', schedule.subjectName || '']);
-  rows.push(['Date', schedule.dateDisplay || schedule.examDate || '', 'Duration', schedule.duration || '']);
+  rows.push(['Date', schedule.dateDisplay || schedule.examDate || '', 'Time', `${schedule.startTime || '09:30 AM'} - ${schedule.endTime || '12:00 PM'}`, 'Duration', schedule.duration || '']);
   rows.push(['Semester', schedule.semester || '', 'Scheme', schedule.scheme || '2022', 'Type', schedule.examMode || schedule.examType || 'Regular']);
-  rows.push(['Sections', schedule.sections || 'All', 'Branches', schedule.department || '']);
   rows.push([]);
 
+  for (const room of rooms) {
+    const model = buildNoticeBoardRoomModel(room, schedule);
+    rows.push([model.collegeName]);
+    rows.push([model.heading]);
+    rows.push(['Date', model.dateDisplay, 'Time', model.timeDisplay]);
+    rows.push(['Sub code', model.subCodeDisplay, 'R No', model.roomNumber]);
+    rows.push([model.examBanner]);
+    rows.push(['Sl NO', 'USN', 'SL NO', 'USN']);
+    for (const r of model.rows) {
+      rows.push([r.leftSl, r.leftUsn, r.rightSl, r.rightUsn]);
+    }
+    for (const f of model.footerRows) {
+      rows.push([f.c1Label, f.c1Count, f.c2Label, f.c2Count]);
+    }
+    rows.push([]);
+  }
+
   rows.push(['ROOM SUMMARY & USN RANGES']);
-  rows.push(['Room No', 'Floor', 'Desks', 'Students Seated', 'Invigilator', 'Branch-Wise USN Ranges']);
-  for (const room of schedule.roomAllocations || []) {
+  rows.push(['Room No', 'Floor', 'Desks', 'Students Seated', 'Hall Subject Codes', 'Branch-Wise USN Ranges']);
+  for (const room of rooms) {
+    const model = buildNoticeBoardRoomModel(room, schedule);
     const ranges = Array.isArray(room.branchUsnRanges) && room.branchUsnRanges.length > 0
       ? room.branchUsnRanges.map((b) => `${b.branch}: ${b.rangeDisplay} (${b.count})`).join(' | ')
       : room.usnRange || '';
@@ -644,41 +1141,41 @@ export function generateAllocationCsvString(schedule) {
       room.floor || '',
       room.desksCount || '',
       room.assignedCount || '',
-      room.invigilatorName || 'TBA',
+      model.subCodeDisplay || '',
       ranges,
     ]);
   }
-  rows.push([]);
 
-  for (const room of schedule.roomAllocations || []) {
-    const sheetRows = buildColumnSheetRows(room);
-    if (sheetRows.length === 0) continue;
-    rows.push([`${room.roomNumber} (${room.floor || ''})`, `Invigilator: ${room.invigilatorName || 'TBA'}`]);
-    rows.push([
-      `${room.roomNumber} - Bench Column 1 (Desks 1-${room.rowsPerCol || Math.ceil((room.desksCount || 0) / 2)})`,
-      `${room.roomNumber} - Bench Column 2 (Desks ${(room.rowsPerCol || Math.ceil((room.desksCount || 0) / 2)) + 1}-${room.desksCount || ''})`,
-    ]);
-    for (const sr of sheetRows) {
-      rows.push([sr.col1Text, sr.col2Text]);
-    }
+  const branchSummary = schedule?.aiAnalysis?.branchSummary || schedule?.branchConfigs || [];
+  if (branchSummary.length > 0) {
     rows.push([]);
-  }
-
-  rows.push(['FLAT STUDENT DESK ROSTER']);
-  rows.push(['Room No', 'Floor', 'Column', 'Desk No', 'Left Seat Branch', 'Left Seat USN', 'Right Seat Branch', 'Right Seat USN', 'Invigilator']);
-  for (const room of schedule.roomAllocations || []) {
-    for (const desk of room.seatMatrix || []) {
-      if (!desk.leftSeat?.occupied && !desk.rightSeat?.occupied) continue;
+    rows.push(['BRANCH-WISE EXAM PAPER, BENCH SIDE & SKIP/ADD USN AUDIT']);
+    rows.push([
+      'Branch',
+      'Subject Code',
+      'Subject Name',
+      'Bench Side',
+      'Base Count',
+      'Skipped Count',
+      'Skipped USNs (Excluded)',
+      'Added Count',
+      'Added USNs (Additional)',
+      'Net Active Students',
+    ]);
+    for (const b of branchSummary) {
+      const sUsns = Array.isArray(b.skippedUsns) ? b.skippedUsns : parseUsnTokenList(b.skipUsns, b.startUsn);
+      const aUsns = Array.isArray(b.addedUsns) ? b.addedUsns : parseUsnTokenList(b.addUsns, b.startUsn);
       rows.push([
-        room.roomNumber,
-        room.floor || '',
-        desk.columnIndex || 1,
-        desk.deskNo,
-        desk.leftSeat?.occupied ? desk.leftSeat.branch : '',
-        desk.leftSeat?.occupied ? desk.leftSeat.usn : '',
-        desk.rightSeat?.occupied ? desk.rightSeat.branch : '',
-        desk.rightSeat?.occupied ? desk.rightSeat.usn : '',
-        room.invigilatorName || 'TBA',
+        b.shortCode || b.department || '',
+        b.branchSubjectCode || schedule.subjectCode || '',
+        b.branchSubjectName || schedule.subjectName || '',
+        b.benchSide && b.benchSide !== 'auto' ? b.benchSide.toUpperCase() : 'AUTO',
+        b.baseCount ?? b.studentCount ?? 0,
+        b.skippedCount ?? sUsns.length,
+        sUsns.join(', ') || 'None',
+        b.addedCount ?? aUsns.length,
+        aUsns.join(', ') || 'None',
+        b.studentCount ?? 0,
       ]);
     }
   }

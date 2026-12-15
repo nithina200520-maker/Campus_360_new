@@ -163,7 +163,7 @@ export function buildRoomBenchLayout(room, schedule, studentUsn = '', benchOverr
  * - Two vertical columns filled bottom-to-top (Right col: 01..04, Left col: 05..08)
  * - Left vertical side of every desk = Branch 1 (CS) back-to-back
  * - Right vertical side of every desk = Branch 2 (EC) back-to-back
- * - Invigilator spot at bottom-left, Door at bottom-right
+ * - Door at bottom-right
  */
 export default function ExamRoomBenchDiagram({
   room,
@@ -182,7 +182,6 @@ export default function ExamRoomBenchDiagram({
     [room, schedule, studentUsn, customBenches, hasStoredMatrix]
   );
 
-  const invigilatorDisplay = room?.invigilatorName || 'TBA';
   const showBranchPairLabels = layout.leftLabel !== layout.rightLabel || layout.rightColumn.some((d) => d.rightSeat.occupied);
 
   const renderBenchBox = (bench) => {
@@ -341,7 +340,7 @@ export default function ExamRoomBenchDiagram({
         </div>
       )}
 
-      {/* Room Outer Walls + 2 Vertical Bench Columns (Left Col: Benches N..half+1, Right Col: Benches half..1) + Bottom-Left Invigilator + Bottom-Right Door */}
+      {/* Room Outer Walls + 2 Vertical Bench Columns (Left Col: Benches N..half+1, Right Col: Benches half..1) + Bottom-Right Door */}
       <div className={`relative rounded-2xl border-2 p-3 sm:p-5 pb-10 ${
         printable
           ? 'border-slate-700 bg-white'
@@ -367,16 +366,10 @@ export default function ExamRoomBenchDiagram({
           </div>
         </div>
 
-        {/* Bottom-Left Invigilator Spot (matches sketch "● Invigilator") */}
+        {/* Bottom Column Mapping Guide */}
         <div className={`mt-4 pt-2 border-t flex items-center justify-between gap-2 ${printable ? 'border-slate-200' : 'border-cyan-500/20'}`}>
-          <div className="flex items-center gap-2 text-xs">
-            <span className={`inline-block w-2.5 h-2.5 rounded-full ${printable ? 'bg-slate-900' : 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.9)]'}`} />
-            <span className={`font-bold ${printable ? 'text-slate-900' : 'text-rose-200'}`}>
-              Invigilator: {invigilatorDisplay}
-            </span>
-          </div>
           <span className={`text-[10px] font-mono ${printable ? 'text-slate-500' : 'text-slate-400'}`}>
-            Left column side = {layout.leftLabel} • Right column side = {showBranchPairLabels ? layout.rightLabel : 'Single Seat'}
+            Left column side = {layout.leftLabel} • Right column side = {showBranchPairLabels ? layout.rightLabel : 'Single Seat'} • D1–Dn = Desks
           </span>
         </div>
 

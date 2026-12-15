@@ -62,8 +62,6 @@ export default function ExamScheduleModal({
 }) {
   const isEdit = mode === 'edit' && Boolean(initialSchedule);
 
-  const [subjectCodes, setSubjectCodes] = useState(['', '', '']);
-  const [subjectName, setSubjectName] = useState('');
   const [scheme, setScheme] = useState('2022');
   const [examMode, setExamMode] = useState('Regular');
   const [examType, setExamType] = useState(examTypes[0] || 'Semester End Exam (SEE)');
@@ -83,6 +81,8 @@ export default function ExamScheduleModal({
   const [startTime, setStartTime] = useState('09:30 AM');
   const [endTime, setEndTime] = useState('12:00 PM');
   const [duration, setDuration] = useState('2 Hours 30 Minutes');
+  const [examSeason, setExamSeason] = useState('Dec/Jan 2026');
+  const [pdfTitle, setPdfTitle] = useState('');
   const [instructions, setInstructions] = useState('');
 
   // Selected Blueprint Exam Rooms
@@ -104,12 +104,18 @@ export default function ExamScheduleModal({
   // Prefill when editing existing schedule
   useEffect(() => {
     if (!isEdit || !initialSchedule) return;
-    const codes = String(initialSchedule.subjectCode || '')
+    const legacyCodes = String(initialSchedule.subjectCode || '')
       .split(/[,/]+/)
-      .map((c) => c.trim())
+      .map((c) => c.trim().toUpperCase())
       .filter(Boolean);
-    setSubjectCodes([codes[0] || '', codes[1] || '', codes[2] || '']);
-    setSubjectName(initialSchedule.subjectName || '');
+    const legacySubjectName = String(initialSchedule.subjectName || '').trim();
+    const parsedNameMap = {};
+    if (legacySubjectName.includes('|')) {
+      for (const part of legacySubjectName.split('|')) {
+        const m = part.trim().match(/^([A-Z0-9]{2,6})\s*:\s*(.+)$/);
+        if (m) parsedNameMap[m[1]] = m[2].trim();
+      }
+    }
     setScheme(initialSchedule.scheme || '2022');
     setExamMode(initialSchedule.examMode || 'Regular');
     setExamType(initialSchedule.examType || examTypes[0] || 'Semester End Exam (SEE)');
@@ -129,29 +135,41 @@ export default function ExamScheduleModal({
 
     const nextBranchMap = {};
     if (Array.isArray(initialSchedule.branchConfigs) && initialSchedule.branchConfigs.length > 0) {
-      for (const b of initialSchedule.branchConfigs) {
+      initialSchedule.branchConfigs.forEach((b, idx) => {
         if (b?.department) {
+          const sc = (b.shortCode || getBranchShortCode(b.department)).toUpperCase();
           nextBranchMap[b.department] = {
             department: b.department,
-            shortCode: b.shortCode || getBranchShortCode(b.department),
-            studentCount: b.studentCount ?? 0,
+            shortCode: sc,
+            branchSubjectCode: b.branchSubjectCode || legacyCodes[idx] || legacyCodes[0] || '',
+            branchSubjectName: b.branchSubjectName || parsedNameMap[sc] || (!legacySubjectName.includes('|') ? legacySubjectName : ''),
+            benchSide: b.benchSide || 'auto',
+            studentCount: b.baseCount ?? b.studentCount ?? 0,
             startUsn: b.startUsn || buildDefaultStartUsn(b.department, sems[0] || '', initialSchedule.scheme || '2022', initialSchedule.examDate),
+            skipUsns: b.skipUsns || (Array.isArray(b.skippedUsns) ? b.skippedUsns.join(', ') : ''),
+            addUsns: b.addUsns || (Array.isArray(b.addedUsns) ? b.addedUsns.join(', ') : ''),
+            addPosition: b.addPosition || 'after',
             customUsns: b.customUsns || '',
           };
         }
-      }
+      });
     }
-    for (const d of depts) {
+    depts.forEach((d, idx) => {
       if (!nextBranchMap[d]) {
+        const sc = getBranchShortCode(d).toUpperCase();
         nextBranchMap[d] = {
           department: d,
-          shortCode: getBranchShortCode(d),
-          studentCount: 30,
-          startUsn: buildDefaultStartUsn(d, sems[0] || '', initialSchedule.scheme || '2022', initialSchedule.examDate),
+          shortCode: sc,
+          branchSubjectCode: legacyCodes[idx] || legacyCodes[0] || '',
+          branchSubjectName: parsedNameMap[sc] || (!legacySubjectName.includes('|') ? legacySubjectName : ''),
+          benchSide: 'auto',
+          studentCount: '',
+          startUsn: '',
+          endUsn: '',
           customUsns: '',
         };
       }
-    }
+    });
     setBranchConfigMap(nextBranchMap);
 
     setExamDate(initialSchedule.examDate || '2026-11-26');
@@ -159,6 +177,8 @@ export default function ExamScheduleModal({
     setStartTime(initialSchedule.startTime || '09:30 AM');
     setEndTime(initialSchedule.endTime || '12:00 PM');
     setDuration(initialSchedule.duration || '2 Hours 30 Minutes');
+    setExamSeason(initialSchedule.aiAnalysis?.examSeason || initialSchedule.examSeason || 'Dec/Jan 2026');
+    setPdfTitle(initialSchedule.aiAnalysis?.pdfTitle || initialSchedule.pdfTitle || '');
     setInstructions(initialSchedule.instructions || '');
 
     const hydratedRooms = Array.isArray(initialSchedule.roomAllocations)
@@ -230,14 +250,34 @@ export default function ExamScheduleModal({
           [dept]: {
             department: dept,
             shortCode: getBranchShortCode(dept),
-            studentCount: 60,
-            startUsn: buildDefaultStartUsn(dept, selectedSemesters[0] || '3rd Semester', scheme, examDate),
+            branchSubjectCode: '',
+            branchSubjectName: '',
+            benchSide: 'auto',
+            studentCount: '',
+            startUsn: '',
+            endUsn: '',
+            skipUsns: '',
+            addUsns: '',
+            addPosition: 'after',
             customUsns: '',
           },
         };
       });
       return [...prev, dept];
     });
+  };
+
+  const swapTwoBranchSides = () => {
+    if (selectedDepts.length !== 2) return;
+    const [d1, d2] = selectedDepts;
+    const currentLeft = aiAnalysis.leftLabel;
+    const d1Short = getBranchShortCode(d1);
+    const putD2Left = currentLeft === d1Short;
+    setBranchConfigMap((prev) => ({
+      ...prev,
+      [d1]: { ...(prev[d1] || { department: d1, shortCode: d1Short }), benchSide: putD2Left ? 'right' : 'left' },
+      [d2]: { ...(prev[d2] || { department: d2, shortCode: getBranchShortCode(d2) }), benchSide: putD2Left ? 'left' : 'right' },
+    }));
   };
 
   const updateBranchConfig = (dept, field, value) => {
@@ -247,8 +287,12 @@ export default function ExamScheduleModal({
         ...(prev[dept] || {
           department: dept,
           shortCode: getBranchShortCode(dept),
-          studentCount: 0,
-          startUsn: buildDefaultStartUsn(dept, selectedSemesters[0] || '', scheme, examDate),
+          branchSubjectCode: '',
+          branchSubjectName: '',
+          benchSide: 'auto',
+          studentCount: '',
+          startUsn: '',
+          endUsn: '',
           customUsns: '',
         }),
         [field]: value,
@@ -258,17 +302,51 @@ export default function ExamScheduleModal({
 
   const activeBranchConfigs = useMemo(
     () =>
-      selectedDepts.map((dept) => ({
-        department: dept,
-        shortCode: getBranchShortCode(dept),
-        studentCount: 60,
-        startUsn: buildDefaultStartUsn(dept, selectedSemesters[0] || '3rd Semester', scheme, examDate),
-        customUsns: '',
-        ...(branchConfigMap[dept] || {}),
-        sections,
-      })),
-    [selectedDepts, branchConfigMap, selectedSemesters, scheme, examDate, sections]
+      selectedDepts.map((dept) => {
+        const cfg = branchConfigMap[dept] || {};
+        const parsedCount = Math.max(0, parseInt(cfg.studentCount, 10) || 0);
+        return {
+          department: dept,
+          shortCode: getBranchShortCode(dept),
+          branchSubjectCode: String(cfg.branchSubjectCode || '').trim().toUpperCase(),
+          branchSubjectName: String(cfg.branchSubjectName || '').trim(),
+          benchSide: cfg.benchSide || 'auto',
+          customUsns: '',
+          ...cfg,
+          studentCount: parsedCount,
+          startUsn: String(cfg.startUsn || '').trim().toUpperCase(),
+          endUsn: String(cfg.endUsn || '').trim().toUpperCase(),
+          sections,
+        };
+      }),
+    [selectedDepts, branchConfigMap, sections]
   );
+
+  const resolvedScheduleSubjectCode = useMemo(() => {
+    const branchCodes = activeBranchConfigs
+      .map((b) => String(b.branchSubjectCode || '').trim().toUpperCase())
+      .filter(Boolean);
+    const combined = Array.from(new Set(branchCodes));
+    return combined.join(', ') || (isEdit ? String(initialSchedule?.subjectCode || '').trim().toUpperCase() : '');
+  }, [activeBranchConfigs, isEdit, initialSchedule]);
+
+  const resolvedScheduleSubjectName = useMemo(() => {
+    const rawNames = activeBranchConfigs
+      .map((b) => String(b.branchSubjectName || '').trim())
+      .filter(Boolean);
+    const uniqueRawNames = Array.from(new Set(rawNames));
+    if (uniqueRawNames.length === 1) return uniqueRawNames[0];
+
+    const branchNames = activeBranchConfigs
+      .map((b) => {
+        const name = String(b.branchSubjectName || '').trim();
+        if (!name) return '';
+        return activeBranchConfigs.length > 1 ? `${b.shortCode}: ${name}` : name;
+      })
+      .filter(Boolean);
+    if (branchNames.length > 0) return branchNames.join(' | ');
+    return isEdit ? String(initialSchedule?.subjectName || '').trim() : '';
+  }, [activeBranchConfigs, isEdit, initialSchedule]);
 
   // Live AI Analysis & Bench Allocation preview
   const aiAnalysis = useMemo(
@@ -283,21 +361,24 @@ export default function ExamScheduleModal({
   );
 
   const handleStudentCountChange = (dept, rawValue) => {
-    const count = Math.max(0, parseInt(rawValue, 10) || 0);
+    const trimmed = String(rawValue ?? '').trim();
+    const count = trimmed === '' ? '' : Math.max(0, parseInt(trimmed, 10) || 0);
     setBranchConfigMap((prev) => {
       const current = prev[dept] || {
         department: dept,
         shortCode: getBranchShortCode(dept),
         studentCount: count,
-        startUsn: buildDefaultStartUsn(dept, selectedSemesters[0] || '3rd Semester', scheme, examDate),
+        startUsn: '',
+        endUsn: '',
         customUsns: '',
       };
+      const numCount = count === '' ? 0 : count;
       return {
         ...prev,
         [dept]: {
           ...current,
           studentCount: count,
-          endUsn: count > 0 ? formatUsnFromStart(current.startUsn, count - 1) : '',
+          endUsn: numCount > 0 && current.startUsn ? formatUsnFromStart(current.startUsn, numCount - 1) : '',
           customUsns: '',
         },
       };
@@ -310,17 +391,30 @@ export default function ExamScheduleModal({
       const current = prev[dept] || {
         department: dept,
         shortCode: getBranchShortCode(dept),
-        studentCount: 60,
+        studentCount: '',
         startUsn: start,
+        endUsn: '',
         customUsns: '',
       };
       const cnt = Math.max(0, parseInt(current.studentCount, 10) || 0);
+      const startParsed = parseUsnComponents(start);
+      const existingEndParsed = parseUsnComponents(current.endUsn || '');
+
+      let nextCount = current.studentCount;
+      let nextEndUsn = current.endUsn || '';
+      if (cnt > 0 && startParsed.valid) {
+        nextEndUsn = formatUsnFromStart(start, cnt - 1);
+      } else if (cnt === 0 && startParsed.valid && existingEndParsed.valid && startParsed.prefix === existingEndParsed.prefix && existingEndParsed.number >= startParsed.number) {
+        nextCount = existingEndParsed.number - startParsed.number + 1;
+      }
+
       return {
         ...prev,
         [dept]: {
           ...current,
           startUsn: start,
-          endUsn: cnt > 0 ? formatUsnFromStart(start, cnt - 1) : '',
+          studentCount: nextCount,
+          endUsn: nextEndUsn,
           customUsns: '',
         },
       };
@@ -333,11 +427,12 @@ export default function ExamScheduleModal({
       const current = prev[dept] || {
         department: dept,
         shortCode: getBranchShortCode(dept),
-        studentCount: 60,
-        startUsn: buildDefaultStartUsn(dept, selectedSemesters[0] || '3rd Semester', scheme, examDate),
+        studentCount: '',
+        startUsn: '',
+        endUsn: '',
         customUsns: '',
       };
-      const startParsed = parseUsnComponents(current.startUsn);
+      const startParsed = parseUsnComponents(current.startUsn || '');
       const endParsed = parseUsnComponents(endVal);
       let nextCount = current.studentCount;
       if (startParsed.valid && endParsed.valid && startParsed.prefix === endParsed.prefix && endParsed.number >= startParsed.number) {
@@ -481,8 +576,8 @@ export default function ExamScheduleModal({
 
   const buildPreviewScheduleObject = (overrideId = null) => ({
     id: overrideId || initialSchedule?.id || 'preview',
-    subjectCode: subjectCodes.map((c) => c.trim()).filter(Boolean).join(', ') || 'EXAM',
-    subjectName: subjectName || 'Examination Schedule',
+    subjectCode: resolvedScheduleSubjectCode || 'EXAM',
+    subjectName: resolvedScheduleSubjectName || 'Examination Schedule',
     semester: selectedSemesters.join(', '),
     department: selectedDepts.join(', '),
     scheme,
@@ -494,6 +589,12 @@ export default function ExamScheduleModal({
     startTime,
     endTime,
     duration,
+    examSeason,
+    pdfTitle: pdfTitle.trim(),
+    aiAnalysis: {
+      ...aiAnalysis,
+      pdfTitle: pdfTitle.trim(),
+    },
     roomAllocations: aiAnalysis.allocatedRooms,
   });
 
@@ -502,6 +603,10 @@ export default function ExamScheduleModal({
     setFormError('');
     setFormSuccess('');
 
+    if (selectedDepts.length > 0 && aiAnalysis.totalStudents <= 0) {
+      setFormError('Enter Base Students, Starting–Ending USN range, or Extra/Explicit USNs for at least one selected branch before generating seating.');
+      return;
+    }
     if (selectedDepts.length > 0 && aiAnalysis.totalStudents > 0 && selectedRooms.length === 0) {
       setFormError('Select at least one Campus Blueprint Exam Room before publishing.');
       return;
@@ -517,8 +622,8 @@ export default function ExamScheduleModal({
     try {
       const token = localStorage.getItem('campus360_token');
       const payload = {
-        subjectCode: subjectCodes.map((c) => c.trim()).filter(Boolean).join(', '),
-        subjectName,
+        subjectCode: resolvedScheduleSubjectCode,
+        subjectName: resolvedScheduleSubjectName,
         semester: selectedSemesters.join(', '),
         department: selectedDepts.join(', '),
         scheme,
@@ -531,6 +636,13 @@ export default function ExamScheduleModal({
           mode: aiAnalysis.mode,
           leftLabel: aiAnalysis.leftLabel,
           rightLabel: aiAnalysis.rightLabel,
+          examSeason,
+          pdfTitle: pdfTitle.trim(),
+          totalBaseStudents: aiAnalysis.totalBaseStudents,
+          totalSkipped: aiAnalysis.totalSkipped,
+          totalAdded: aiAnalysis.totalAdded,
+          skippedUsns: aiAnalysis.skippedUsns,
+          addedUsns: aiAnalysis.addedUsns,
           totalStudents: aiAnalysis.totalStudents,
           assignedStudentsTotal: aiAnalysis.assignedStudentsTotal,
           unassignedCount: aiAnalysis.unassignedCount,
@@ -610,7 +722,7 @@ export default function ExamScheduleModal({
                 {isEdit ? `Edit Schedule: ${initialSchedule.subjectCode}` : 'Publish Examination Schedule & AI Bench Allocator'}
               </h2>
               <p className="text-xs text-slate-400">
-                Enter branch counts, scheme, exam rooms from Campus Blueprint &amp; invigilators — AI pairs vertical CSE/ECE benches and generates CSV/PDF sheets.
+                Enter branch counts, scheme, exam rooms from Campus Blueprint — AI pairs vertical benches and generates official CSV/PDF seating sheets.
               </p>
             </div>
           </div>
@@ -636,49 +748,17 @@ export default function ExamScheduleModal({
             </div>
           )}
 
-          {/* 1. SUBJECT, SCHEME, SEMESTERS, TYPE & BRANCHES */}
+          {/* 1. SCHEME, EXAM MODE, SEMESTERS, TYPE & BRANCHES */}
           <div className="p-4 rounded-2xl bg-[#040b19] border border-cyan-500/20 space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-black uppercase tracking-wider text-cyan-300">
-                1. Subject, Scheme, Semester, Sections &amp; Branches
+                1. Scheme, Exam Mode, Semester, Sections &amp; Branches
               </span>
               <span className="text-[10px] text-cyan-400/80 font-mono">Allotted Admin Entry</span>
             </div>
 
-            {/* Subject Codes */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {[0, 1, 2].map((slot) => (
-                <div key={slot}>
-                  <label className="block text-[10px] text-slate-400 mb-1">
-                    {slot === 0 ? 'Subject Code 1 (e.g. BCS503)' : `Subject Code ${slot + 1} (Optional)`}
-                  </label>
-                  <input
-                    type="text"
-                    placeholder={slot === 0 ? 'e.g. BCS503' : slot === 1 ? 'e.g. BEC501' : 'Optional'}
-                    value={subjectCodes[slot]}
-                    onChange={(e) => {
-                      const val = e.target.value.toUpperCase();
-                      setSubjectCodes((prev) => prev.map((c, idx) => (idx === slot ? val : c)));
-                    }}
-                    className="w-full px-3 py-2 rounded-xl bg-[#08152e] border border-cyan-500/30 text-white text-xs font-mono uppercase outline-none focus:border-cyan-400"
-                  />
-                </div>
-              ))}
-            </div>
-
-            {/* Subject Name, Scheme, Exam Mode (Regular / Arrears), Exam Category */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="lg:col-span-2">
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">Subject Name</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Theory of Computation"
-                  value={subjectName}
-                  onChange={(e) => setSubjectName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#08152e] border border-cyan-500/30 text-white text-xs outline-none focus:border-cyan-400"
-                />
-              </div>
-
+            {/* Scheme & Exam Mode (Regular / Arrears) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-semibold text-slate-300 mb-1">Scheme</label>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -847,15 +927,43 @@ export default function ExamScheduleModal({
                 <div>
                   <span className="text-[11px] font-black uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
                     <Users className="w-3.5 h-3.5" />
-                    2. Number of Students &amp; Starting USN per Selected Branch
+                    2. Per-Branch Subject Paper, Bench Side &amp; USN Ranges
                   </span>
                   <p className="text-[10px] text-slate-400">
-                    Enter counts (e.g., CS: 69, EC: 72) and starting USN prefix (e.g., 4HG24CS001, 4HG24EC001).
+                    For multi-subject exams in the same hall &amp; time (e.g. CSE BCS503 vs ECE BEC502), enter each branch&apos;s Subject Code, Subject Name &amp; Desk Side.
                   </p>
                 </div>
-                <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-black">
-                  Total Students: {aiAnalysis.totalStudents}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {selectedDepts.length >= 2 && (
+                    <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 text-[10px] font-mono">
+                      <span>
+                        Desks: <strong>{aiAnalysis.leftLabel}</strong> (L) vs <strong>{aiAnalysis.rightLabel}</strong> (R)
+                      </span>
+                      {selectedDepts.length === 2 && (
+                        <button
+                          type="button"
+                          onClick={swapTwoBranchSides}
+                          className="ml-1 px-1.5 py-0.5 rounded bg-cyan-500 text-black font-sans font-black hover:bg-cyan-400 cursor-pointer"
+                          title="Swap Left and Right bench columns (e.g. CSE vs ECE <-> ECE vs CSE)"
+                        >
+                          Swap L/R
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(aiAnalysis.totalBaseStudents > 0 || aiAnalysis.totalSkipped > 0 || aiAnalysis.totalAdded > 0) && (
+                      <span className="px-2 py-1 rounded-full bg-[#08152e] border border-cyan-500/30 text-[10px] font-mono text-slate-300">
+                        Base: <strong className="text-cyan-200">{aiAnalysis.totalBaseStudents}</strong>
+                        {aiAnalysis.totalSkipped > 0 && <span className="text-rose-300"> − Skip: {aiAnalysis.totalSkipped}</span>}
+                        {aiAnalysis.totalAdded > 0 && <span className="text-emerald-300"> + Add: {aiAnalysis.totalAdded}</span>}
+                      </span>
+                    )}
+                    <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-black">
+                      Total Active Students: {aiAnalysis.totalStudents}
+                    </span>
+                  </div>
+                </div>
               </div>
 
               {selectedDepts.length === 1 && (
@@ -883,18 +991,23 @@ export default function ExamScheduleModal({
 
               <div className="space-y-2.5">
                 {activeBranchConfigs.map((cfg) => {
-                  const computedEndUsn = cfg.studentCount > 0
+                  const rawCfg = branchConfigMap[cfg.department] || {};
+                  const exampleStart = buildDefaultStartUsn(cfg.department, selectedSemesters[0] || '3rd Semester', scheme, examDate);
+                  const exampleEnd = formatUsnFromStart(exampleStart, 59);
+                  const computedEndUsn = cfg.studentCount > 0 && cfg.startUsn
                     ? formatUsnFromStart(cfg.startUsn, cfg.studentCount - 1)
                     : '';
-                  const displayEndUsn = cfg.endUsn !== undefined ? cfg.endUsn : computedEndUsn;
+                  const displayEndUsn = rawCfg.endUsn !== undefined ? rawCfg.endUsn : computedEndUsn;
+                  const branchStats = aiAnalysis.branchSummary.find((b) => b.department === cfg.department);
                   const customOpen = Boolean(showCustomUsnsMap[cfg.department] || examMode === 'Arrears' || (cfg.customUsns && cfg.customUsns.includes(',')));
                   return (
                     <div
                       key={cfg.department}
-                      className="p-3 rounded-xl bg-[#08152e] border border-cyan-500/20 space-y-2"
+                      className="p-3 rounded-xl bg-[#08152e] border border-cyan-500/20 space-y-2.5"
                     >
+                      {/* Row 1: Branch + Per-Branch Subject Code + Subject Name + Bench Side */}
                       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-                        <div className="sm:col-span-4">
+                        <div className="sm:col-span-3">
                           <div className="text-[10px] text-slate-400">Branch</div>
                           <div className="text-xs font-black text-white flex items-center gap-1.5 mt-0.5">
                             <span className="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono text-[10px]">
@@ -905,33 +1018,73 @@ export default function ExamScheduleModal({
                         </div>
 
                         <div className="sm:col-span-2">
-                          <label className="block text-[10px] text-slate-400 mb-0.5">No. of Students</label>
+                          <label className="block text-[10px] text-cyan-300 font-semibold mb-0.5">Subject Code</label>
+                          <input
+                            type="text"
+                            placeholder={`e.g. ${cfg.shortCode === 'EC' ? 'BEC502' : 'BCS503'}`}
+                            value={rawCfg.branchSubjectCode ?? ''}
+                            onChange={(e) => updateBranchConfig(cfg.department, 'branchSubjectCode', e.target.value.toUpperCase())}
+                            className="w-full px-2 py-1.5 rounded-lg bg-[#040b19] border border-cyan-500/30 text-white font-mono text-xs uppercase outline-none"
+                          />
+                        </div>
+
+                        <div className="sm:col-span-4">
+                          <label className="block text-[10px] text-cyan-300 font-semibold mb-0.5">Subject Name (For This Branch)</label>
+                          <input
+                            type="text"
+                            placeholder={cfg.shortCode === 'EC' ? 'e.g. Digital Signal Processing' : 'e.g. Theory of Computation'}
+                            value={rawCfg.branchSubjectName ?? ''}
+                            onChange={(e) => updateBranchConfig(cfg.department, 'branchSubjectName', e.target.value)}
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#040b19] border border-cyan-500/30 text-white text-xs outline-none"
+                          />
+                        </div>
+
+                        <div className="sm:col-span-3">
+                          <label className="block text-[10px] text-slate-400 mb-0.5">Desk Pairing Side</label>
+                          <select
+                            value={cfg.benchSide || 'auto'}
+                            onChange={(e) => updateBranchConfig(cfg.department, 'benchSide', e.target.value)}
+                            disabled={selectedDepts.length <= 1}
+                            className="w-full px-2 py-1.5 rounded-lg bg-[#040b19] border border-cyan-500/25 text-white text-[11px] outline-none disabled:opacity-50"
+                          >
+                            <option value="auto">Auto Anti-Copy</option>
+                            <option value="left">Left Bench Column</option>
+                            <option value="right">Right Bench Column</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Row 2: Base Students + Starting USN + Ending USN */}
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                        <div className="sm:col-span-3">
+                          <label className="block text-[10px] text-slate-400 mb-0.5">Base Students</label>
                           <input
                             type="number"
                             min="0"
                             max="600"
-                            value={cfg.studentCount}
+                            placeholder="e.g. 60"
+                            value={rawCfg.studentCount ?? ''}
                             onChange={(e) => handleStudentCountChange(cfg.department, e.target.value)}
                             className="w-full px-2.5 py-1.5 rounded-lg bg-[#040b19] border border-cyan-500/30 text-white font-bold text-xs outline-none"
                           />
                         </div>
 
-                        <div className="sm:col-span-3">
+                        <div className="sm:col-span-4">
                           <label className="block text-[10px] text-slate-400 mb-0.5">Starting USN</label>
                           <input
                             type="text"
-                            placeholder={`4HG25${cfg.shortCode}001`}
-                            value={cfg.startUsn}
+                            placeholder={`e.g. ${exampleStart}`}
+                            value={rawCfg.startUsn ?? ''}
                             onChange={(e) => handleStartUsnChange(cfg.department, e.target.value)}
                             className="w-full px-2.5 py-1.5 rounded-lg bg-[#040b19] border border-cyan-500/30 text-cyan-300 font-mono text-xs uppercase outline-none"
                           />
                         </div>
 
-                        <div className="sm:col-span-3">
+                        <div className="sm:col-span-5">
                           <label className="block text-[10px] text-slate-400 mb-0.5">Ending USN (Inclusive)</label>
                           <input
                             type="text"
-                            placeholder={computedEndUsn || `4HG25${cfg.shortCode}060`}
+                            placeholder={computedEndUsn || `e.g. ${exampleEnd}`}
                             value={displayEndUsn}
                             onChange={(e) => handleEndingUsnChange(cfg.department, e.target.value)}
                             className="w-full px-2.5 py-1.5 rounded-lg bg-[#040b19] border border-emerald-500/30 text-emerald-300 font-mono text-xs uppercase outline-none"
@@ -939,23 +1092,85 @@ export default function ExamScheduleModal({
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-cyan-500/10">
-                        <span className="text-[10px] text-slate-400 font-mono">
-                          Range: <strong className="text-cyan-200">{cfg.startUsn}</strong> → <strong className="text-emerald-300">{computedEndUsn || 'None'}</strong> ({cfg.studentCount} students)
-                        </span>
+                      {/* Skip & Additional Extra USNs Row */}
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                        <div className="sm:col-span-5">
+                          <label className="block text-[10px] text-rose-300 font-semibold mb-0.5">
+                            Skip USNs (Absent / Non-Existing — Invisible on Sheet)
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. 4HG23CS004, 4HG23CS007, 017, 020"
+                            value={cfg.skipUsns || ''}
+                            onChange={(e) => updateBranchConfig(cfg.department, 'skipUsns', e.target.value.toUpperCase())}
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#040b19] border border-rose-500/30 text-rose-200 font-mono text-xs uppercase outline-none"
+                          />
+                        </div>
+
+                        <div className="sm:col-span-5">
+                          <label className="block text-[10px] text-emerald-300 font-semibold mb-0.5">
+                            Add Extra USNs (Backlog Year-Wise &amp; Laterals After Regulars)
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. 4HG22CV004, 4HG24CS400-4HG24CS402"
+                            value={cfg.addUsns || ''}
+                            onChange={(e) => updateBranchConfig(cfg.department, 'addUsns', e.target.value.toUpperCase())}
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#040b19] border border-emerald-500/30 text-emerald-200 font-mono text-xs uppercase outline-none"
+                          />
+                        </div>
+
+                        <div className="sm:col-span-2">
+                          <label className="block text-[10px] text-slate-400 mb-0.5">Add Order</label>
+                          <select
+                            value={cfg.addPosition || 'after'}
+                            onChange={(e) => updateBranchConfig(cfg.department, 'addPosition', e.target.value)}
+                            className="w-full px-2 py-1.5 rounded-lg bg-[#040b19] border border-cyan-500/20 text-white text-[11px] outline-none"
+                            title="After Batch: regulars then extras/laterals. Before Batch: older years ascending -> regulars -> laterals last."
+                          >
+                            <option value="after">After Batch</option>
+                            <option value="before">Before Batch (Year-Wise)</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-cyan-500/10 text-[10px]">
+                        <div className="flex flex-wrap items-center gap-2 font-mono">
+                          <span className="text-slate-300">
+                            Base: <strong className="text-cyan-200">{branchStats?.baseCount ?? cfg.studentCount}</strong>
+                          </span>
+                          {branchStats?.skippedCount > 0 && (
+                            <span className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                              Skipped {branchStats.skippedCount}: {branchStats.skippedUsns.join(', ')}
+                            </span>
+                          )}
+                          {branchStats?.addedCount > 0 && (
+                            <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                              Added {branchStats.addedCount}: {branchStats.addedUsns.slice(0, 5).join(', ')}{branchStats.addedCount > 5 ? ` +${branchStats.addedCount - 5} more` : ''}
+                            </span>
+                          )}
+                          <span className="px-1.5 py-0.5 rounded bg-cyan-500/20 text-white font-black">
+                            Active Students: {branchStats?.studentCount ?? cfg.studentCount}
+                            {branchStats?.studentCount > 0 && branchStats?.startUsn ? (
+                              <span className="font-normal text-cyan-200 ml-1">
+                                ({branchStats.startUsn}{branchStats.endUsn && branchStats.endUsn !== branchStats.startUsn ? ` → ${branchStats.endUsn}` : ''})
+                              </span>
+                            ) : null}
+                          </span>
+                        </div>
                         <button
                           type="button"
                           onClick={() => setShowCustomUsnsMap((prev) => ({ ...prev, [cfg.department]: !prev[cfg.department] }))}
                           className="text-[10px] text-amber-300 hover:underline font-semibold cursor-pointer"
                         >
-                          {customOpen ? 'Hide Arrears Custom List' : '+ Specific Arrears / Irregular USNs'}
+                          {customOpen ? 'Hide Explicit USN Override' : '+ Replace Batch With Explicit List'}
                         </button>
                       </div>
 
                       {customOpen && (
                         <div>
                           <label className="block text-[10px] text-amber-300 mb-0.5">
-                            Comma-Separated Arrears / Specific USNs (Optional — enter 2+ USNs to override sequential range)
+                            Explicit Comma-Separated USNs (Optional — enter 2+ USNs to replace entire sequential base range)
                           </label>
                           <input
                             type="text"
@@ -970,13 +1185,63 @@ export default function ExamScheduleModal({
                   );
                 })}
               </div>
+
+              {/* Consolidated Live AI Student Summary after Base/Range/Skip/Add inputs */}
+              <div className="p-3 rounded-xl bg-[#08152e]/90 border border-emerald-500/25 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="flex flex-wrap items-center gap-3 font-mono">
+                  <span className="text-slate-400">
+                    Base: <strong className="text-white">{aiAnalysis.totalBaseStudents}</strong>
+                  </span>
+                  <span className="text-rose-300">
+                    Skipped: <strong>{aiAnalysis.totalSkipped}</strong>
+                  </span>
+                  <span className="text-emerald-300">
+                    Added: <strong>{aiAnalysis.totalAdded}</strong>
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 font-black">
+                    Final Total Active Students: {aiAnalysis.totalStudents}
+                  </span>
+                </div>
+                <div className="text-[10px] text-slate-400">
+                  {aiAnalysis.totalStudents > 0
+                    ? `${aiAnalysis.requiredDesks} desks needed (${aiAnalysis.mode === 'single' ? 'Single-branch' : `${aiAnalysis.leftLabel} vs ${aiAnalysis.rightLabel}`})`
+                    : 'Enter Base Students, USN range, or Extra USNs above to calculate Total Active Students.'}
+                </div>
+              </div>
             </div>
           )}
 
           {/* 3. DATE, TIMINGS & DURATION */}
           <div className="p-4 rounded-2xl bg-[#040b19] border border-cyan-500/20 space-y-3">
-            <div className="text-[11px] font-black uppercase tracking-wider text-cyan-300">
-              3. Exam Date, Timings &amp; Duration
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[11px] font-black uppercase tracking-wider text-cyan-300">
+                3. Exam Date, Timings &amp; Duration
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                {[
+                  { label: '09:30 AM – 12:30 PM (3 Hrs)', ses: 'Morning', st: '09:30 AM', et: '12:30 PM', dur: '3 Hours 00 Minutes' },
+                  { label: '09:30 AM – 12:00 PM (2.5 Hrs)', ses: 'Morning', st: '09:30 AM', et: '12:00 PM', dur: '2 Hours 30 Minutes' },
+                  { label: '02:00 PM – 05:00 PM (3 Hrs)', ses: 'Afternoon', st: '02:00 PM', et: '05:00 PM', dur: '3 Hours 00 Minutes' },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      setSession(preset.ses);
+                      setStartTime(preset.st);
+                      setEndTime(preset.et);
+                      setDuration(preset.dur);
+                    }}
+                    className={`px-2 py-1 rounded-lg border font-bold cursor-pointer ${
+                      startTime === preset.st && endTime === preset.et
+                        ? 'bg-cyan-500 text-white border-cyan-400'
+                        : 'bg-[#08152e] text-slate-300 border-cyan-500/20 hover:border-cyan-400/50'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
@@ -1025,20 +1290,42 @@ export default function ExamScheduleModal({
                   className="w-full px-3 py-2 rounded-xl bg-[#08152e] border border-cyan-500/30 text-cyan-300 font-bold text-xs outline-none"
                 />
               </div>
-              <div className="sm:col-span-2">
-                <label className="block text-[11px] font-semibold text-slate-300 mb-1">Special Instructions (Optional)</label>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">Exam Season Banner</label>
                 <input
                   type="text"
-                  placeholder="e.g. Non-programmable calculators permitted"
+                  placeholder="e.g. Dec/Jan 2026"
+                  value={examSeason}
+                  onChange={(e) => setExamSeason(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#08152e] border border-cyan-500/30 text-white text-xs outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-300 mb-1">Special Instructions (Opt)</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Calculators permitted"
                   value={instructions}
                   onChange={(e) => setInstructions(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl bg-[#08152e] border border-cyan-500/30 text-white text-xs outline-none"
                 />
               </div>
+              <div className="sm:col-span-2 lg:col-span-4">
+                <label className="block text-[11px] font-semibold text-cyan-300 mb-1">
+                  PDF Title / File Name <span className="text-[10px] text-slate-400 font-normal">(Optional — custom name for your AI-generated PDF)</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder={resolvedScheduleSubjectCode ? `e.g. GEC_Seating_${resolvedScheduleSubjectCode.replace(/[^A-Z0-9]+/gi, '_')}_${examDate}` : 'e.g. 5th_Sem_Morning_Seating (leave blank for auto-name)'}
+                  value={pdfTitle}
+                  onChange={(e) => setPdfTitle(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#08152e] border border-cyan-500/30 text-white text-xs outline-none focus:border-cyan-400"
+                />
+              </div>
             </div>
           </div>
 
-          {/* 4. CAMPUS BLUEPRINT EXAM ROOMS PICKER + DESKS + INVIGILATORS */}
+          {/* 4. CAMPUS BLUEPRINT EXAM ROOMS PICKER + DESKS */}
           <div className="p-4 rounded-2xl bg-[#040b19] border border-cyan-500/20 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -1194,7 +1481,7 @@ export default function ExamScheduleModal({
             {selectedRooms.length > 0 && (
               <div className="space-y-2.5 pt-2 border-t border-cyan-500/15">
                 <div className="text-[11px] font-bold text-cyan-200">
-                  Selected Hall Desks &amp; Invigilator Assignments
+                  Selected Hall Bench / Desk Counts
                 </div>
                 {selectedRooms.map((room, idx) => {
                   const allocatedPreview = aiAnalysis.allocatedRooms[idx];
@@ -1246,8 +1533,8 @@ export default function ExamScheduleModal({
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <div>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <div className="w-48">
                           <label className="block text-[10px] text-slate-400 mb-0.5">Number of Desks in Room</label>
                           <input
                             type="number"
@@ -1258,32 +1545,8 @@ export default function ExamScheduleModal({
                             className="w-full px-2.5 py-1.5 rounded-lg bg-[#040b19] border border-cyan-500/30 text-white font-bold text-xs outline-none"
                           />
                         </div>
-
-                        <div>
-                          <label className="block text-[10px] text-slate-400 mb-0.5">Select Registered Invigilator</label>
-                          <select
-                            value={eligibleUsers.some((u) => u.name === room.invigilatorName) ? room.invigilatorName : ''}
-                            onChange={(e) => updateSelectedRoom(idx, 'invigilatorName', e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#040b19] border border-cyan-500/30 text-white text-xs outline-none"
-                          >
-                            <option value="">-- Choose Faculty Invigilator --</option>
-                            {eligibleUsers.map((u) => (
-                              <option key={u.id} value={u.name}>
-                                {u.name} ({u.department || u.role})
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="block text-[10px] text-slate-400 mb-0.5">Or Type Invigilator Name</label>
-                          <input
-                            type="text"
-                            placeholder="e.g. Prof. Mahesh S"
-                            value={room.invigilatorName}
-                            onChange={(e) => updateSelectedRoom(idx, 'invigilatorName', e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg bg-[#040b19] border border-cyan-500/30 text-white text-xs outline-none"
-                          />
+                        <div className="text-[11px] text-slate-400 pt-4">
+                          Capacity: <strong className="text-cyan-300">{selectedDepts.length <= 1 && singleBranchMode === 'one-per-desk' ? room.desksCount : room.desksCount * 2} seats</strong>
                         </div>
                       </div>
 
@@ -1370,6 +1633,29 @@ export default function ExamScheduleModal({
             {/* AI Math Formula & Equal Room-Wise Division Preview */}
             {aiAnalysis.totalStudents > 0 && (
               <div className="p-3 rounded-xl bg-[#040b19] border border-cyan-500/25 space-y-2 text-[11px]">
+                {(aiAnalysis.totalSkipped > 0 || aiAnalysis.totalAdded > 0) && (
+                  <div className="p-2.5 rounded-lg bg-[#08152e] border border-cyan-500/20 flex flex-wrap items-center gap-3 text-[11px]">
+                    <span>
+                      Base Pool: <strong className="text-white">{aiAnalysis.totalBaseStudents}</strong>
+                    </span>
+                    {aiAnalysis.totalSkipped > 0 && (
+                      <span className="text-rose-300">
+                        <strong>Skipped ({aiAnalysis.totalSkipped}):</strong>{' '}
+                        <span className="font-mono">{aiAnalysis.skippedUsns.join(', ')}</span>
+                      </span>
+                    )}
+                    {aiAnalysis.totalAdded > 0 && (
+                      <span className="text-emerald-300">
+                        <strong>Added ({aiAnalysis.totalAdded}):</strong>{' '}
+                        <span className="font-mono">{aiAnalysis.addedUsns.join(', ')}</span>
+                      </span>
+                    )}
+                    <span className="ml-auto font-black text-cyan-300">
+                      Net Students: {aiAnalysis.totalStudents}
+                    </span>
+                  </div>
+                )}
+
                 <div className="flex flex-wrap items-center justify-between gap-2 text-cyan-200 font-bold">
                   <span>
                     AI Room Division Summary ({distributionMode === 'balanced' ? 'Equal Split' : 'Sequential'}):
@@ -1454,10 +1740,22 @@ export default function ExamScheduleModal({
                 </div>
               </div>
 
+              <div className="flex flex-wrap items-center gap-2 bg-[#040b19]/80 p-2.5 rounded-xl border border-cyan-500/25">
+                <label className="text-[11px] font-bold text-cyan-300 shrink-0">Generated PDF Title:</label>
+                <input
+                  type="text"
+                  value={pdfTitle}
+                  onChange={(e) => setPdfTitle(e.target.value)}
+                  placeholder="Enter custom PDF name (leave blank for default)..."
+                  className="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg bg-[#08152e] border border-cyan-500/30 text-white text-xs outline-none focus:border-cyan-400"
+                />
+                <span className="text-[10px] font-mono text-emerald-300">.pdf</span>
+              </div>
+
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => triggerPdfDownload(publishedResult.schedule, { includeBenchDiagrams: true })}
+                  onClick={() => triggerPdfDownload(publishedResult.schedule, { includeBenchDiagrams: true, pdfTitle })}
                   className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-black text-xs flex items-center gap-2 shadow-lg cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
@@ -1473,7 +1771,7 @@ export default function ExamScheduleModal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => printOfficialSeatingSheet(publishedResult.schedule, true)}
+                  onClick={() => printOfficialSeatingSheet(publishedResult.schedule, { pdfTitle })}
                   className="px-3.5 py-2.5 rounded-xl bg-[#040b19] border border-cyan-500/35 hover:border-cyan-400 text-cyan-200 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />

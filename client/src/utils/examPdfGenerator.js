@@ -1,8 +1,13 @@
-import { ROMAN_SEM_MAP, buildColumnSheetRows, getUsnShortDisplay } from './examAllocator.js';
+import {
+  buildNoticeBoardRoomModel,
+  buildBranchStudentQueueWithMeta,
+  getBranchShortCode,
+} from './examAllocator.js';
 
-const PAGE_W = 595.28;
-const PAGE_H = 841.89;
-const MARGIN = 36;
+// A4 Landscape dimensions (841.89 x 595.28 pt) matching 3-4 side-by-side Notice-Board Slips
+const PAGE_W = 841.89;
+const PAGE_H = 595.28;
+const MARGIN = 18;
 const CONTENT_W = PAGE_W - MARGIN * 2;
 
 function toPdfAscii(value) {
@@ -21,51 +26,16 @@ function escPdfText(value) {
     .replace(/\)/g, '\\)');
 }
 
-function formatPdfDate(schedule) {
-  const raw = String(schedule?.examDate || '');
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-    const [y, m, d] = raw.split('-');
-    return `${d}/${m}/${y}`;
-  }
-  return schedule?.dateDisplay || raw || '-';
+function estimateWidth(str, font, size) {
+  const clean = toPdfAscii(str);
+  const factor = font === 'F3' ? 0.6 : font === 'F2' ? 0.54 : 0.5;
+  return clean.length * size * factor;
 }
 
-function formatRomanSem(semesterStr = '') {
-  return (
-    String(semesterStr || '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((s) => ROMAN_SEM_MAP[s] || s)
-      .join(', ') || 'All'
-  );
-}
-
-function wrapLines(text, maxChars = 90) {
-  const clean = toPdfAscii(text).trim();
-  if (!clean) return [''];
-  const words = clean.split(/\s+/);
-  const lines = [];
-  let current = '';
-  for (const w of words) {
-    if (!current) {
-      current = w;
-    } else if (current.length + 1 + w.length <= maxChars) {
-      current += ` ${w}`;
-    } else {
-      lines.push(current);
-      current = w;
-    }
-  }
-  if (current) lines.push(current);
-  return lines;
-}
-
-class PdfDocBuilder {
+class LandscapePdfBuilder {
   constructor() {
     this.pages = [];
     this.currentOps = [];
-    this.cursorY = MARGIN;
     this.newPage();
   }
 
@@ -74,61 +44,52 @@ class PdfDocBuilder {
   }
 
   newPage() {
-    if (this.currentOps.length > 0 || this.pages.length === 0) {
-      const ops = [];
-      this.pages.push(ops);
-      this.currentOps = ops;
-    }
-    this.cursorY = MARGIN;
+    const ops = [];
+    this.pages.push(ops);
+    this.currentOps = ops;
   }
 
-  ensureSpace(neededHeight, contHeaderText = '') {
-    if (this.cursorY + neededHeight <= PAGE_H - MARGIN - 16) return false;
-    this.newPage();
-    if (contHeaderText) {
-      this.text(MARGIN, this.cursorY, contHeaderText, {
-        font: 'F2',
-        size: 8.5,
-        color: [0.35, 0.42, 0.52],
-      });
-      this.line(MARGIN, this.cursorY + 12, PAGE_W - MARGIN, this.cursorY + 12, {
-        width: 0.5,
-        color: [0.8, 0.84, 0.9],
-      });
-      this.cursorY += 20;
-    }
-    return true;
-  }
-
-  text(x, topY, str, { font = 'F1', size = 10, color = [0.08, 0.11, 0.18] } = {}) {
+  text(x, topY, str, { font = 'F1', size = 8, color = [0.06, 0.08, 0.12] } = {}) {
     const safe = escPdfText(str);
     const [r, g, b] = color;
     this.currentOps.push(
-      `BT /${font} ${size} Tf ${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)} rg 1 0 0 1 ${x.toFixed(2)} ${this.py(topY + size * 0.8)} Tm (${safe}) Tj ET`
+      `BT /${font} ${size} Tf ${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)} rg 1 0 0 1 ${x.toFixed(2)} ${this.py(topY + size * 0.82)} Tm (${safe}) Tj ET`
     );
   }
 
-  centeredText(centerX, topY, str, opts = {}) {
-    const font = opts.font || 'F1';
-    const size = opts.size || 10;
+  centeredText(centerX, topY, str, { font = 'F1', size = 8, maxW = null, color = [0.06, 0.08, 0.12] } = {}) {
     const clean = toPdfAscii(str);
-    const avgFactor = font === 'F3' ? 0.6 : font === 'F2' ? 0.54 : 0.5;
-    const estWidth = clean.length * size * avgFactor;
-    this.text(centerX - estWidth / 2, topY, clean, opts);
+    let finalSize = size;
+    if (maxW && maxW > 10) {
+      const est = estimateWidth(clean, font, size);
+      if (est > maxW) {
+        finalSize = Math.max(5.2, Number(((size * maxW) / est).toFixed(2)));
+      }
+    }
+    const w = estimateWidth(clean, font, finalSize);
+    this.text(centerX - w / 2, topY + (size - finalSize) * 0.35, clean, { font, size: finalSize, color });
   }
 
-  line(x1, topY1, x2, topY2, { width = 0.75, color = [0.2, 0.25, 0.35], dash = null } = {}) {
+  fitText(x, topY, str, { font = 'F1', size = 8, maxW = 100, color = [0.06, 0.08, 0.12] } = {}) {
+    const clean = toPdfAscii(str);
+    let finalSize = size;
+    const est = estimateWidth(clean, font, size);
+    if (est > maxW && maxW > 10) {
+      finalSize = Math.max(5.2, Number(((size * maxW) / est).toFixed(2)));
+    }
+    this.text(x, topY + (size - finalSize) * 0.35, clean, { font, size: finalSize, color });
+  }
+
+  line(x1, topY1, x2, topY2, { width = 0.65, color = [0.15, 0.2, 0.28] } = {}) {
     const [r, g, b] = color;
-    const dashCmd = dash ? `[${dash.join(' ')}] 0 d` : '[] 0 d';
     this.currentOps.push(
-      `q ${width.toFixed(2)} w ${dashCmd} ${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)} RG ${x1.toFixed(2)} ${this.py(topY1)} m ${x2.toFixed(2)} ${this.py(topY2)} l S Q`
+      `q ${width.toFixed(2)} w ${r.toFixed(3)} ${g.toFixed(3)} ${b.toFixed(3)} RG ${x1.toFixed(2)} ${this.py(topY1)} m ${x2.toFixed(2)} ${this.py(topY2)} l S Q`
     );
   }
 
-  rect(x, topY, w, h, { stroke = [0.2, 0.25, 0.35], fill = null, lineWidth = 0.75, dash = null } = {}) {
+  rect(x, topY, w, h, { stroke = [0.15, 0.2, 0.28], fill = null, lineWidth = 0.7 } = {}) {
     const bottomY = Number(this.py(topY + h));
-    const dashCmd = dash ? `[${dash.join(' ')}] 0 d` : '[] 0 d';
-    const parts = ['q', `${lineWidth.toFixed(2)} w`, dashCmd];
+    const parts = ['q', `${lineWidth.toFixed(2)} w`];
     if (fill) {
       parts.push(`${fill[0].toFixed(3)} ${fill[1].toFixed(3)} ${fill[2].toFixed(3)} rg`);
     }
@@ -141,37 +102,8 @@ class PdfDocBuilder {
     this.currentOps.push(parts.join(' '));
   }
 
-  circle(cx, topY, r, { stroke = [0.2, 0.25, 0.35], fill = null, lineWidth = 0.75 } = {}) {
-    const cy = PAGE_H - topY;
-    const k = 0.5522847498 * r;
-    const parts = ['q', `${lineWidth.toFixed(2)} w`];
-    if (fill) {
-      parts.push(`${fill[0].toFixed(3)} ${fill[1].toFixed(3)} ${fill[2].toFixed(3)} rg`);
-    }
-    if (stroke) {
-      parts.push(`${stroke[0].toFixed(3)} ${stroke[1].toFixed(3)} ${stroke[2].toFixed(3)} RG`);
-    }
-    parts.push(
-      `${(cx + r).toFixed(2)} ${cy.toFixed(2)} m`,
-      `${(cx + r).toFixed(2)} ${(cy + k).toFixed(2)} ${(cx + k).toFixed(2)} ${(cy + r).toFixed(2)} ${cx.toFixed(2)} ${(cy + r).toFixed(2)} c`,
-      `${(cx - k).toFixed(2)} ${(cy + r).toFixed(2)} ${(cx - r).toFixed(2)} ${(cy + k).toFixed(2)} ${(cx - r).toFixed(2)} ${cy.toFixed(2)} c`,
-      `${(cx - r).toFixed(2)} ${(cy - k).toFixed(2)} ${(cx - k).toFixed(2)} ${(cy - r).toFixed(2)} ${cx.toFixed(2)} ${(cy - r).toFixed(2)} c`,
-      `${(cx + k).toFixed(2)} ${(cy - r).toFixed(2)} ${(cx + r).toFixed(2)} ${(cy - k).toFixed(2)} ${(cx + r).toFixed(2)} ${cy.toFixed(2)} c`,
-      fill && stroke ? 'B' : fill ? 'f' : 'S',
-      'Q'
-    );
-    this.currentOps.push(parts.join(' '));
-  }
-
-  buildBytes() {
+  buildBytes({ title = '' } = {}) {
     const pageCount = this.pages.length;
-    // Object IDs:
-    // 1: Catalog
-    // 2: Pages
-    // 3: Font Helvetica (F1)
-    // 4: Font Helvetica-Bold (F2)
-    // 5: Font Courier-Bold (F3)
-    // For each page i (0..pageCount-1): pageObj = 6 + i*2, contentObj = 7 + i*2
     const pageIds = [];
     const bodyStrings = {};
 
@@ -179,23 +111,10 @@ class PdfDocBuilder {
     bodyStrings[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>';
     bodyStrings[5] = '<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>';
 
-    for (let i = 0; i < pageCount; i++) {
+    for (let i = 0; i < pageCount; i += 1) {
       const pageId = 6 + i * 2;
       const contentId = 7 + i * 2;
       pageIds.push(pageId);
-
-      // Footer page stamp
-      this.currentOps = this.pages[i];
-      this.text(MARGIN, PAGE_H - MARGIN + 4, `Campus 360 AI Seating Generator - GEC Mosalehosahalli`, {
-        font: 'F1',
-        size: 7.5,
-        color: [0.45, 0.5, 0.6],
-      });
-      this.text(PAGE_W - MARGIN - 54, PAGE_H - MARGIN + 4, `Page ${i + 1} of ${pageCount}`, {
-        font: 'F2',
-        size: 7.5,
-        color: [0.35, 0.4, 0.5],
-      });
 
       const streamText = this.pages[i].join('\n');
       const streamBytesLen = new TextEncoder().encode(streamText).length;
@@ -208,7 +127,16 @@ class PdfDocBuilder {
     bodyStrings[1] = '<< /Type /Catalog /Pages 2 0 R >>';
     bodyStrings[2] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageCount} >>`;
 
-    const totalObjs = 5 + pageCount * 2;
+    const cleanDocTitle = String(title || '').trim();
+    let totalObjs = 5 + pageCount * 2;
+    let infoRef = '';
+    if (cleanDocTitle) {
+      const infoId = totalObjs + 1;
+      totalObjs = infoId;
+      bodyStrings[infoId] = `<< /Title (${escPdfText(cleanDocTitle)}) /Producer (Campus 360 AI Seating Generator) >>`;
+      infoRef = ` /Info ${infoId} 0 R`;
+    }
+
     const encoder = new TextEncoder();
     const parts = [];
     const offsets = new Array(totalObjs + 1).fill(0);
@@ -221,7 +149,7 @@ class PdfDocBuilder {
     };
 
     pushChunk('%PDF-1.4\n');
-    for (let id = 1; id <= totalObjs; id++) {
+    for (let id = 1; id <= totalObjs; id += 1) {
       offsets[id] = byteLen;
       pushChunk(`${id} 0 obj\n${bodyStrings[id]}\nendobj\n`);
     }
@@ -229,10 +157,10 @@ class PdfDocBuilder {
     const xrefStart = byteLen;
     pushChunk(`xref\n0 ${totalObjs + 1}\n`);
     pushChunk('0000000000 65535 f \r\n');
-    for (let id = 1; id <= totalObjs; id++) {
+    for (let id = 1; id <= totalObjs; id += 1) {
       pushChunk(`${String(offsets[id]).padStart(10, '0')} 00000 n \r\n`);
     }
-    pushChunk(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`);
+    pushChunk(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R${infoRef} >>\nstartxref\n${xrefStart}\n%%EOF\n`);
 
     const merged = new Uint8Array(byteLen);
     let cursor = 0;
@@ -244,249 +172,298 @@ class PdfDocBuilder {
   }
 }
 
-/**
- * Generates an official GEC Mosalehosahalli A4 PDF seating sheet directly in-memory
- * from AI-analyzed exam schedule & room/bench data (zero external dependencies).
- */
-export function generateAllocationPdfBytes(schedule, { includeBenchDiagrams = true } = {}) {
-  const doc = new PdfDocBuilder();
-  const dateFormatted = formatPdfDate(schedule);
-  const semFormatted = formatRomanSem(schedule?.semester);
-  const subjectTitle = `${schedule?.subjectCode || 'EXAM'} - ${schedule?.subjectName || 'Examination Schedule'}`;
-  const contTitle = `GEC Mosalehosahalli | ${schedule?.subjectCode || 'Exam'} (${dateFormatted})`;
+function drawRoomNoticeSlip(doc, model, x, topY, slipW, maxSlipH, baseScale = 1) {
+  const isNarrow = slipW < 220;
+  const headerH = isNarrow ? 58 : 64;
+  const thH = isNarrow ? 15 : 16;
+  const footerRowH = isNarrow ? 15 : 16;
+  const footerTotalH = footerRowH * 3;
+  const availTableH = Math.max(120, maxSlipH - headerH - thH - footerTotalH - 8);
+  const rowCount = Math.max(1, model.rows.length);
+  const rowH = Math.min(18, Math.max(10.5, Number((availTableH / rowCount).toFixed(2))));
 
-  // Page 1 Header
-  doc.centeredText(PAGE_W / 2, doc.cursorY, 'GOVERNMENT ENGINEERING COLLEGE, MOSALEHOSAHALLI', {
-    font: 'F2',
-    size: 13.5,
-    color: [0.06, 0.14, 0.3],
-  });
-  doc.cursorY += 18;
-  doc.centeredText(PAGE_W / 2, doc.cursorY, 'Official Examination Hall & Vertical Bench Seating Allocation Sheet', {
-    font: 'F2',
-    size: 9.5,
-    color: [0.22, 0.3, 0.42],
-  });
-  doc.cursorY += 15;
-  doc.line(MARGIN, doc.cursorY, PAGE_W - MARGIN, doc.cursorY, { width: 1.4, color: [0.1, 0.2, 0.38] });
-  doc.cursorY += 8;
+  const c1W = Math.round(slipW * 0.13);
+  const c2W = Math.round(slipW * 0.37);
+  const c3W = Math.round(slipW * 0.13);
+  const c4W = slipW - c1W - c2W - c3W;
 
-  // Exam Metadata Summary Box
-  const branchLines = wrapLines(`Branches: ${schedule?.department || 'All Branches'}`, 88);
-  const metaHeight = 46 + branchLines.length * 12;
-  doc.rect(MARGIN, doc.cursorY, CONTENT_W, metaHeight, {
-    fill: [0.95, 0.97, 0.99],
-    stroke: [0.75, 0.82, 0.9],
+  const x0 = x;
+  const x1 = x0 + c1W;
+  const x2 = x1 + c2W;
+  const x3 = x2 + c3W;
+  const x4 = x0 + slipW;
+
+  const fontSizeMeta = isNarrow ? 6.6 : 7.4;
+  const fontSizeCell = rowH >= 15 ? (isNarrow ? 7.3 : 8.2) : Math.max(5.8, rowH * 0.56);
+
+  // Outer Slip Header Text Block (matches GEC Mosalehosahalli board sheets)
+  doc.centeredText(x0 + slipW / 2, topY + 2, model.collegeName, {
+    font: 'F2',
+    size: isNarrow ? 7.2 : 8.2,
+    maxW: slipW - 8,
+  });
+  doc.centeredText(x0 + slipW / 2, topY + 13, model.heading, {
+    font: 'F1',
+    size: isNarrow ? 7.2 : 8.0,
+    maxW: slipW - 8,
+  });
+
+  doc.fitText(x0 + 3, topY + 25, `Date : ${model.dateDisplay}`, {
+    font: 'F1',
+    size: fontSizeMeta,
+    maxW: slipW * 0.48,
+  });
+  doc.fitText(x0 + slipW * 0.49, topY + 25, `Time : ${model.timeDisplay}`, {
+    font: 'F1',
+    size: fontSizeMeta,
+    maxW: slipW * 0.50,
+  });
+
+  doc.fitText(x0 + 3, topY + 36, `Sub code : ${model.subCodeDisplay}`, {
+    font: 'F1',
+    size: fontSizeMeta,
+    maxW: slipW * 0.52,
+  });
+  doc.fitText(x0 + slipW * 0.54, topY + 36, `R No : ${model.roomNumber}`, {
+    font: 'F2',
+    size: fontSizeMeta,
+    maxW: slipW * 0.45,
+  });
+
+  doc.centeredText(x0 + slipW / 2, topY + 48, model.examBanner, {
+    font: 'F2',
+    size: isNarrow ? 7.0 : 7.8,
+    maxW: slipW - 6,
+  });
+
+  // Table Top Y
+  const tblTopY = topY + headerH;
+  const thBottomY = tblTopY + thH;
+  const rowsBottomY = thBottomY + rowCount * rowH;
+  const footerBottomY = rowsBottomY + footerTotalH;
+
+  // Header shaded band
+  doc.rect(x0, tblTopY, slipW, thH, {
+    fill: [0.94, 0.95, 0.97],
+    stroke: [0.15, 0.2, 0.28],
     lineWidth: 0.75,
   });
+  doc.centeredText(x0 + c1W / 2, tblTopY + 4, 'Sl NO', { font: 'F2', size: isNarrow ? 6.2 : 7.0, maxW: c1W - 2 });
+  doc.centeredText(x1 + c2W / 2, tblTopY + 4, 'USN', { font: 'F2', size: isNarrow ? 6.5 : 7.2, maxW: c2W - 4 });
+  doc.centeredText(x2 + c3W / 2, tblTopY + 4, 'SL NO', { font: 'F2', size: isNarrow ? 6.2 : 7.0, maxW: c3W - 2 });
+  doc.centeredText(x3 + c4W / 2, tblTopY + 4, 'USN', { font: 'F2', size: isNarrow ? 6.5 : 7.2, maxW: c4W - 4 });
 
-  let my = doc.cursorY + 7;
-  doc.text(MARGIN + 10, my, `Date: ${dateFormatted} (${schedule?.session || 'Morning'})`, { font: 'F2', size: 9 });
-  doc.text(MARGIN + 215, my, `Sem: ${semFormatted}`, { font: 'F2', size: 9 });
-  doc.text(MARGIN + 315, my, `Scheme: ${schedule?.scheme || '2022'}`, { font: 'F2', size: 9 });
-  doc.text(MARGIN + 405, my, `Type: ${schedule?.examMode || 'Regular'}`, { font: 'F2', size: 9 });
+  // Outer rectangle of complete table + footer
+  doc.rect(x0, tblTopY, slipW, footerBottomY - tblTopY, {
+    stroke: [0.15, 0.2, 0.28],
+    lineWidth: 0.85,
+  });
 
-  my += 14;
-  doc.text(MARGIN + 10, my, `Subject: ${subjectTitle.slice(0, 62)}`, { font: 'F2', size: 9 });
-  doc.text(MARGIN + 355, my, `Duration: ${schedule?.duration || '2 Hours 30 Minutes'}`, { font: 'F1', size: 8.5 });
+  // Vertical column dividers all the way down through rows & footer
+  doc.line(x1, tblTopY, x1, footerBottomY, { width: 0.6 });
+  doc.line(x2, tblTopY, x2, footerBottomY, { width: 0.75 });
+  doc.line(x3, tblTopY, x3, footerBottomY, { width: 0.6 });
 
-  my += 14;
-  doc.text(MARGIN + 10, my, `Sections: ${schedule?.sections || 'All'}`, { font: 'F1', size: 8.5 });
-  doc.text(MARGIN + 185, my, `Category: ${schedule?.examType || 'Semester End Exam (SEE)'}`, { font: 'F1', size: 8.5 });
+  // USN Data Rows
+  for (let i = 0; i < rowCount; i += 1) {
+    const r = model.rows[i];
+    const ry = thBottomY + i * rowH;
+    const textOffsetY = (rowH - fontSizeCell) * 0.42;
 
-  my += 13;
-  for (const bl of branchLines) {
-    doc.text(MARGIN + 10, my, bl, { font: 'F1', size: 8.5, color: [0.15, 0.22, 0.35] });
-    my += 12;
-  }
-  doc.cursorY += metaHeight + 14;
-
-  const rooms = Array.isArray(schedule?.roomAllocations) ? schedule.roomAllocations : [];
-  if (rooms.length === 0) {
-    doc.text(MARGIN, doc.cursorY, 'No examination rooms allocated for this schedule yet.', { font: 'F1', size: 10 });
-    return doc.buildBytes();
-  }
-
-  for (const room of rooms) {
-    const sheetRows = buildColumnSheetRows(room);
-    const rowsPerCol = room.rowsPerCol || Math.ceil((room.desksCount || sheetRows.length || 2) / 2);
-    const rangesText =
-      Array.isArray(room.branchUsnRanges) && room.branchUsnRanges.length > 0
-        ? room.branchUsnRanges.map((b) => `${b.branch}: ${b.rangeDisplay} (${b.count})`).join(' | ')
-        : room.usnRangeSummary || room.usnRange || 'USN Range TBA';
-    const rangeWrapped = wrapLines(rangesText, 86);
-
-    const headerHeight = 28 + rangeWrapped.length * 11;
-    doc.ensureSpace(headerHeight + 70, contTitle);
-
-    // Room Header Strip
-    doc.rect(MARGIN, doc.cursorY, CONTENT_W, headerHeight, {
-      fill: [0.92, 0.95, 0.99],
-      stroke: [0.2, 0.3, 0.48],
-      lineWidth: 0.9,
-    });
-    doc.text(MARGIN + 10, doc.cursorY + 6, `${room.roomNumber || 'Room'} (${room.floor || ''})`, {
-      font: 'F2',
-      size: 10.5,
-      color: [0.05, 0.12, 0.28],
-    });
-    doc.text(MARGIN + 225, doc.cursorY + 7, `Desks: ${room.desksCount || sheetRows.length} | Seated: ${room.assignedCount ?? room.capacity ?? 0}`, {
+    doc.centeredText(x0 + c1W / 2, ry + textOffsetY, String(r.leftSl), {
       font: 'F1',
-      size: 8.5,
+      size: fontSizeCell,
+      maxW: c1W - 2,
     });
-    doc.text(MARGIN + 365, doc.cursorY + 7, `Invigilator: ${room.invigilatorName || 'TBA'}`, {
-      font: 'F2',
-      size: 8.5,
-      color: [0.55, 0.1, 0.18],
+    if (r.leftUsn) {
+      doc.centeredText(x1 + c2W / 2, ry + textOffsetY, r.leftUsn, {
+        font: 'F1',
+        size: fontSizeCell,
+        maxW: c2W - 4,
+      });
+    }
+
+    doc.centeredText(x2 + c3W / 2, ry + textOffsetY, String(r.rightSl), {
+      font: 'F1',
+      size: fontSizeCell,
+      maxW: c3W - 2,
     });
-    let ry = doc.cursorY + 21;
-    for (const rl of rangeWrapped) {
-      doc.text(MARGIN + 10, ry, rl, { font: 'F3', size: 8, color: [0.12, 0.25, 0.42] });
-      ry += 11;
-    }
-    doc.cursorY += headerHeight + 8;
-
-    // Two-column paired USN listing (matching handwritten GEC Mosalehosahalli sheet)
-    if (sheetRows.length > 0) {
-      const colW = (CONTENT_W - 14) / 2;
-      const drawTableHeader = () => {
-        doc.ensureSpace(32, contTitle);
-        doc.text(MARGIN + 4, doc.cursorY, `${room.roomNumber} - Col 1 (Desks 1-${rowsPerCol})`, {
-          font: 'F2',
-          size: 8.5,
-          color: [0.08, 0.22, 0.45],
-        });
-        doc.text(MARGIN + colW + 18, doc.cursorY, `${room.roomNumber} - Col 2 (Desks ${rowsPerCol + 1}-${room.desksCount || sheetRows.length})`, {
-          font: 'F2',
-          size: 8.5,
-          color: [0.08, 0.22, 0.45],
-        });
-        doc.line(MARGIN, doc.cursorY + 11, MARGIN + colW, doc.cursorY + 11, { width: 0.6, color: [0.4, 0.5, 0.65] });
-        doc.line(MARGIN + colW + 14, doc.cursorY + 11, PAGE_W - MARGIN, doc.cursorY + 11, { width: 0.6, color: [0.4, 0.5, 0.65] });
-        doc.cursorY += 15;
-      };
-
-      drawTableHeader();
-      for (const row of sheetRows) {
-        if (doc.ensureSpace(15, contTitle)) {
-          drawTableHeader();
-        }
-        doc.text(MARGIN + 4, doc.cursorY, row.col1Text || '', { font: 'F3', size: 8.5, color: [0.08, 0.1, 0.16] });
-        doc.text(MARGIN + colW + 18, doc.cursorY, row.col2Text || '', { font: 'F3', size: 8.5, color: [0.08, 0.1, 0.16] });
-        doc.line(MARGIN, doc.cursorY + 11.5, MARGIN + colW, doc.cursorY + 11.5, { width: 0.3, color: [0.85, 0.88, 0.92] });
-        doc.line(MARGIN + colW + 14, doc.cursorY + 11.5, PAGE_W - MARGIN, doc.cursorY + 11.5, { width: 0.3, color: [0.85, 0.88, 0.92] });
-        doc.cursorY += 13.5;
-      }
-      doc.cursorY += 6;
+    if (r.rightUsn) {
+      doc.centeredText(x3 + c4W / 2, ry + textOffsetY, r.rightUsn, {
+        font: 'F1',
+        size: fontSizeCell,
+        maxW: c4W - 4,
+      });
     }
 
-    // Vector Vertical Bench Diagram (matching Image 3: bottom-to-top columns + Invigilator + Door)
-    const matrix = Array.isArray(room.seatMatrix) ? room.seatMatrix : [];
-    if (includeBenchDiagrams && matrix.length > 0 && matrix.length <= 50) {
-      const col1 = matrix.filter((d) => (d.columnIndex || (d.deskNo <= rowsPerCol ? 1 : 2)) === 1).reverse();
-      const col2 = matrix.filter((d) => (d.columnIndex || (d.deskNo <= rowsPerCol ? 1 : 2)) === 2).reverse();
-      const maxDiagramRows = Math.max(col1.length, col2.length, 1);
-      const rowH = 19;
-      const boxH = 15;
-      const diagramH = 22 + maxDiagramRows * rowH + 34;
-
-      if (diagramH < 640) {
-        doc.ensureSpace(diagramH + 8, contTitle);
-        const startY = doc.cursorY;
-        doc.rect(MARGIN, startY, CONTENT_W, diagramH, {
-          fill: [0.99, 0.99, 1],
-          stroke: [0.22, 0.34, 0.52],
-          lineWidth: 0.9,
-          dash: [3, 2],
-        });
-
-        doc.centeredText(
-          PAGE_W / 2,
-          startY + 5,
-          `${room.roomNumber} Vertical Seating Diagram (${room.leftLabel || 'L'} Left / ${room.rightLabel || 'R'} Right - Front at Bottom)`,
-          { font: 'F2', size: 8, color: [0.2, 0.28, 0.42] }
-        );
-
-        const dColW = (CONTENT_W - 60) / 2;
-        const leftColX = MARGIN + 18;
-        const rightColX = MARGIN + 42 + dColW;
-        const gridTop = startY + 20;
-
-        const drawBench = (desk, x, y) => {
-          if (!desk) return;
-          doc.rect(x, y, dColW, boxH, {
-            fill: [0.97, 0.98, 1],
-            stroke: [0.3, 0.4, 0.56],
-            lineWidth: 0.7,
-          });
-          const lTxt = desk.leftSeat?.occupied ? (desk.leftSeat.shortNo || getUsnShortDisplay(desk.leftSeat.usn)) : '--';
-          const rTxt = desk.rightSeat?.occupied ? (desk.rightSeat.shortNo || getUsnShortDisplay(desk.rightSeat.usn)) : '--';
-
-          // Left dot + USN short number
-          doc.circle(x + 9, y + boxH / 2, 2.3, {
-            fill: desk.leftSeat?.occupied ? [0.05, 0.45, 0.65] : null,
-            stroke: [0.2, 0.3, 0.45],
-          });
-          doc.text(x + 15, y + 3.5, lTxt, { font: 'F3', size: 7.5, color: [0.05, 0.2, 0.45] });
-
-          // Center desk label
-          doc.centeredText(x + dColW / 2, y + 4, `D${desk.deskNo}`, { font: 'F1', size: 6.8, color: [0.45, 0.5, 0.6] });
-
-          // Right USN short number + dot (right-aligned inside bench box)
-          const rTxtX = x + dColW - 15 - rTxt.length * 4.5;
-          doc.text(rTxtX, y + 3.5, rTxt, { font: 'F3', size: 7.5, color: [0.6, 0.3, 0.05] });
-          doc.circle(x + dColW - 9, y + boxH / 2, 2.3, {
-            fill: desk.rightSeat?.occupied ? [0.85, 0.48, 0.05] : null,
-            stroke: [0.45, 0.3, 0.15],
-          });
-        };
-
-        for (let r = 0; r < maxDiagramRows; r++) {
-          const y = gridTop + r * rowH;
-          drawBench(col2[r], leftColX, y);
-          drawBench(col1[r], rightColX, y);
-        }
-
-        // Branch labels under left & right columns
-        const footerY = gridTop + maxDiagramRows * rowH + 2;
-        const lLabel = room.leftLabel || matrix[0]?.leftSeat?.branch || 'CS';
-        const rLabel = room.rightLabel || matrix[0]?.rightSeat?.branch || 'EC';
-        doc.text(leftColX + 12, footerY, lLabel, { font: 'F2', size: 8, color: [0.05, 0.35, 0.55] });
-        doc.text(leftColX + dColW - 26, footerY, rLabel, { font: 'F2', size: 8, color: [0.65, 0.35, 0.05] });
-        doc.text(rightColX + 12, footerY, lLabel, { font: 'F2', size: 8, color: [0.05, 0.35, 0.55] });
-        doc.text(rightColX + dColW - 26, footerY, rLabel, { font: 'F2', size: 8, color: [0.65, 0.35, 0.05] });
-
-        // Bottom Invigilator & Door row
-        const bottomLineY = startY + diagramH - 16;
-        doc.line(MARGIN + 10, bottomLineY - 3, PAGE_W - MARGIN - 10, bottomLineY - 3, {
-          width: 0.4,
-          color: [0.82, 0.85, 0.9],
-        });
-        doc.circle(MARGIN + 18, bottomLineY + 5, 2.8, { fill: [0.75, 0.12, 0.2], stroke: [0.55, 0.1, 0.15] });
-        doc.text(MARGIN + 25, bottomLineY + 1, `Invigilator: ${room.invigilatorName || 'TBA'}`, {
-          font: 'F2',
-          size: 8.5,
-          color: [0.55, 0.1, 0.18],
-        });
-        doc.rect(PAGE_W - MARGIN - 54, bottomLineY - 1, 42, 13, {
-          fill: [0.9, 0.98, 0.93],
-          stroke: [0.1, 0.55, 0.35],
-          lineWidth: 0.8,
-        });
-        doc.centeredText(PAGE_W - MARGIN - 33, bottomLineY + 2, 'DOOR', {
-          font: 'F2',
-          size: 7.5,
-          color: [0.06, 0.45, 0.28],
-        });
-
-        doc.cursorY += diagramH + 12;
-      }
-    } else {
-      doc.cursorY += 8;
-    }
+    doc.line(x0, ry + rowH, x4, ry + rowH, { width: 0.45, color: [0.35, 0.4, 0.48] });
   }
 
-  return doc.buildBytes();
+  // Thick separator above branch count summary footer
+  doc.line(x0, rowsBottomY, x4, rowsBottomY, { width: 0.85, color: [0.15, 0.2, 0.28] });
+
+  // 3-Row Footer Matrix: CS/CV/EC counts on left, EE/ME/Room No on right
+  for (let fIdx = 0; fIdx < model.footerRows.length; fIdx += 1) {
+    const f = model.footerRows[fIdx];
+    const fy = rowsBottomY + fIdx * footerRowH;
+    const fyText = fy + (footerRowH - (fontSizeCell + 0.3)) * 0.4;
+
+    doc.centeredText(x0 + c1W / 2, fyText, f.c1Label || '', {
+      font: 'F2',
+      size: fontSizeMeta + 0.4,
+      maxW: c1W - 2,
+    });
+    doc.centeredText(x1 + c2W / 2, fyText, String(f.c1Count ?? ''), {
+      font: 'F2',
+      size: fontSizeMeta + 0.4,
+      maxW: c2W - 4,
+    });
+    doc.centeredText(x2 + c3W / 2, fyText, f.c2Label || '', {
+      font: 'F2',
+      size: fontSizeMeta + 0.4,
+      maxW: c3W - 2,
+    });
+    doc.centeredText(x3 + c4W / 2, fyText, String(f.c2Count ?? ''), {
+      font: f.isRoomCell ? 'F2' : 'F2',
+      size: fontSizeMeta + 0.4,
+      maxW: c4W - 4,
+    });
+
+    if (fIdx < model.footerRows.length - 1) {
+      doc.line(x0, fy + footerRowH, x4, fy + footerRowH, { width: 0.55 });
+    }
+  }
+}
+
+/**
+ * Resolves the human-readable PDF document title and safe download filename.
+ */
+export function resolvePdfBaseTitle(schedule, opts = {}) {
+  const custom = String(opts?.pdfTitle || schedule?.pdfTitle || schedule?.aiAnalysis?.pdfTitle || '').trim();
+  if (custom) return custom.replace(/\.pdf$/i, '').trim();
+  const code = String(schedule?.subjectCode || 'Exam').trim();
+  const datePart = String(schedule?.examDate || 'Schedule').replace(/[^0-9-]/g, '');
+  return `GEC_Seating_${code}_${datePart || 'AI'}`;
+}
+
+export function resolvePdfFilename(schedule, opts = {}) {
+  const baseTitle = resolvePdfBaseTitle(schedule, opts);
+  const custom = String(opts?.pdfTitle || schedule?.pdfTitle || schedule?.aiAnalysis?.pdfTitle || '').trim();
+  if (custom) {
+    const cleaned = baseTitle
+      .replace(/[<>:"/\\|?*\x00-\x1F]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/[. ]+$/, '')
+      .trim();
+    return `${cleaned || 'GEC_Seating_Arrangement'}.pdf`;
+  }
+  const code = String(schedule?.subjectCode || 'Exam').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const datePart = String(schedule?.examDate || 'Schedule').replace(/[^0-9-]/g, '');
+  return `GEC_Seating_${code}_${datePart || 'AI'}.pdf`;
+}
+
+/**
+ * Generates A4 Landscape Notice-Board Seating PDF with 3-4 hall columns side by side per page,
+ * matching the official Government Engineering College, Mosalehosahalli board format.
+ */
+export function generateAllocationPdfBytes(schedule, opts = {}) {
+  const doc = new LandscapePdfBuilder();
+  const pdfDocTitle = resolvePdfBaseTitle(schedule, opts);
+  const rooms = Array.isArray(schedule?.roomAllocations) ? schedule.roomAllocations : [];
+
+  if (rooms.length === 0) {
+    doc.centeredText(PAGE_W / 2, 100, 'GOVT. ENGINEERING COLLEGE, Mosalehosahalli - No rooms allocated yet.', {
+      font: 'F2',
+      size: 12,
+    });
+    return doc.buildBytes({ title: pdfDocTitle });
+  }
+
+  // Match real board sheets: 3 columns if divisible by 3 (or 3 rooms), otherwise up to 4 columns side by side
+  const perPage = rooms.length === 3 ? 3 : Math.min(4, Math.max(2, rooms.length));
+  const chunks = [];
+  for (let i = 0; i < rooms.length; i += perPage) {
+    chunks.push(rooms.slice(i, i + perPage));
+  }
+
+  chunks.forEach((group, pageIdx) => {
+    if (pageIdx > 0) doc.newPage();
+
+    const activeCols = rooms.length === 1 ? 1 : (group.length <= 3 && rooms.length <= 3 ? group.length : perPage);
+    const gap = activeCols >= 4 ? 6 : 10;
+    const slipW = rooms.length === 1
+      ? Math.min(310, CONTENT_W)
+      : (CONTENT_W - gap * (activeCols - 1)) / activeCols;
+    const startOffsetX = rooms.length === 1 ? MARGIN + (CONTENT_W - slipW) / 2 : MARGIN;
+    const maxSlipH = PAGE_H - MARGIN * 2 - 20;
+
+    group.forEach((room, colIdx) => {
+      const model = buildNoticeBoardRoomModel(room, schedule);
+      const sx = startOffsetX + colIdx * (slipW + gap);
+      drawRoomNoticeSlip(doc, model, sx, MARGIN, slipW, maxSlipH);
+    });
+
+    // Compute branch subject key + audit footer strips cleanly below slips
+    const branchMetaList = Array.isArray(schedule?.aiAnalysis?.branchSummary) && schedule.aiAnalysis.branchSummary.length > 0
+      ? schedule.aiAnalysis.branchSummary
+      : (Array.isArray(schedule?.branchConfigs) ? schedule.branchConfigs : []);
+    const subjectKeyParts = branchMetaList
+      .map((b) => {
+        const sc = String(b.shortCode || getBranchShortCode(b.department)).toUpperCase();
+        const code = String(b.branchSubjectCode || '').trim();
+        const name = String(b.branchSubjectName || '').trim();
+        if (!code && !name) return '';
+        return `${sc}: ${code || schedule?.subjectCode || ''}${name ? ` (${name})` : ''}`;
+      })
+      .filter(Boolean);
+    const subjectLine = subjectKeyParts.length > 0 ? `Papers: ${subjectKeyParts.join('  |  ')}` : '';
+
+    let skippedList = Array.isArray(schedule?.aiAnalysis?.skippedUsns) ? schedule.aiAnalysis.skippedUsns : [];
+    let addedList = Array.isArray(schedule?.aiAnalysis?.addedUsns) ? schedule.aiAnalysis.addedUsns : [];
+    if (skippedList.length === 0 && addedList.length === 0 && Array.isArray(schedule?.branchConfigs)) {
+      const metas = schedule.branchConfigs.map((b) => buildBranchStudentQueueWithMeta(b));
+      skippedList = metas.flatMap((m) => m.skippedUsns || []);
+      addedList = metas.flatMap((m) => m.addedUsns || []);
+    }
+    const auditParts = [];
+    if (skippedList.length > 0) auditParts.push(`Skipped (${skippedList.length}): ${skippedList.join(', ')}`);
+    if (addedList.length > 0) auditParts.push(`Added (${addedList.length}): ${addedList.join(', ')}`);
+    const auditLine = auditParts.join('  |  ');
+
+    if (subjectLine && auditLine) {
+      doc.fitText(MARGIN, PAGE_H - MARGIN - 15, subjectLine, {
+        font: 'F2',
+        size: 6.8,
+        maxW: CONTENT_W - 64,
+        color: [0.18, 0.28, 0.42],
+      });
+      doc.fitText(MARGIN, PAGE_H - MARGIN - 6, auditLine, {
+        font: 'F1',
+        size: 6.5,
+        maxW: CONTENT_W - 64,
+        color: [0.35, 0.42, 0.5],
+      });
+    } else {
+      doc.fitText(
+        MARGIN,
+        PAGE_H - MARGIN - 8,
+        subjectLine || auditLine || 'GOVT. ENGINEERING COLLEGE, Mosalehosahalli - Seating Arrangement',
+        {
+          font: subjectLine ? 'F2' : 'F1',
+          size: 6.8,
+          maxW: CONTENT_W - 64,
+          color: subjectLine ? [0.18, 0.28, 0.42] : [0.35, 0.42, 0.5],
+        }
+      );
+    }
+    doc.text(PAGE_W - MARGIN - 54, PAGE_H - MARGIN - 8, `Page ${pageIdx + 1} of ${chunks.length}`, {
+      font: 'F2',
+      size: 7,
+      color: [0.32, 0.38, 0.46],
+    });
+  });
+
+  return doc.buildBytes({ title: pdfDocTitle });
 }
 
 export function generateAllocationPdfBlob(schedule, opts = {}) {
@@ -498,10 +475,8 @@ export function triggerPdfDownload(schedule, opts = {}) {
   const blob = generateAllocationPdfBlob(schedule, opts);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  const code = String(schedule?.subjectCode || 'Exam').replace(/[^a-zA-Z0-9_-]/g, '_');
-  const datePart = String(schedule?.examDate || 'Schedule').replace(/[^0-9-]/g, '');
   a.href = url;
-  a.download = `GEC_Seating_${code}_${datePart || 'AI'}.pdf`;
+  a.download = resolvePdfFilename(schedule, opts);
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
